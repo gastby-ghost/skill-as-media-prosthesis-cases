@@ -1,0 +1,62 @@
+{
+  "topic_id": "GENERATED_UNIQUE_ID",
+  "title": "选题标题",
+  "created_at": "TEMPLATE_TIME",
+  "updated_at": "TEMPLATE_TIME",
+  "current_stage": 1,
+  "stages": {
+    "idea_capture": {
+      "status": "in_progress",
+      "started_at": "TEMPLATE_TIME",
+      "keywords": [],
+      "selected_direction": null,
+      "notes": ""
+    },
+    "search_directions": {
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "databases": [],
+      "search_terms": {},
+      "material_library_used": false
+    },
+    "literature_review": {
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "papers_imported": 0,
+      "papers_analyzed": 0,
+      "key_papers": []
+    },
+    "topic_optimization": {
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "evaluation_dimensions": [],
+      "optimization_iterations": 0
+    },
+    "final_proposal": {
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "proposal_ready": false
+    }
+  },
+  "settings": {
+    "research_type": null,
+    "discipline": null,
+    "target_audience": []
+  },
+  "resources": {
+    "material_library_path": null,
+    "databases_access": []
+  },
+  "version_history": [
+    {
+      "version": "1.0",
+      "date": "TEMPLATE_TIME",
+      "change": "项目初始化",
+      "reason": "选题探索开始"
+    }
+  ]
+}
