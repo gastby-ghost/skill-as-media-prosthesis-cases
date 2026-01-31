@@ -8,9 +8,9 @@
 
 ## 支持的素材库系统
 
-### 1. material-library skill
+### 1. reference-library skill
 
-如果用户已安装 `material-library` skill，可以直接使用其素材库。
+如果用户已安装 `reference-library` skill，可以直接使用其素材库。
 
 **检查素材库**：
 ```bash
@@ -62,7 +62,7 @@ Skill: 【前置建议】在确定研究问题之前，建议先建立素材库�
      你有外部资料（PDF、书籍、数据）吗？
 
      A. 有，让我导入素材
-        → 使用 material-library skill 建立素材库
+        → 使用 reference-library skill 建立素材库
         → 素材库可被选题探索使用
 
      B. 没有，我想先确定研究问题再说
@@ -73,13 +73,13 @@ Skill: 【前置建议】在确定研究问题之前，建议先建立素材库�
 
 User: A
 
-Skill: 好的，请使用 material-library skill 导入素材：
+Skill: 好的，请使用 reference-library skill 导入素材：
 
      导入素材 /path/to/folder/*.pdf
 
      导入完成后，返回选题探索，素材库将自动可用。
 
-User: [切换到 material-library skill，导入素材]
+User: [切换到 reference-library skill，导入素材]
 
 用户：[返回选题探索] 继续
 
@@ -135,10 +135,10 @@ Skill: 正在导入文献...
 ### 场景 3：跨 skill 使用素材库
 
 ```
-# 用户先使用 material-library skill 建立素材库
+# 用户先使用 reference-library skill 建立素材库
 用户：导入素材 /path/to/folder/*.pdf
 
-[material-library skill 处理...]
+[reference-library skill 处理...]
 
 # 然后使用选题探索 skill
 用户：选题探索 技术
@@ -286,7 +286,7 @@ Skill: 【素材库检索】
 
 ### 素材库 vs 文献矩阵
 
-- **素材库**（material-library）：
+- **素材库**（reference-library）：
   - 原始文件存储
   - 全文索引
   - 快速检索
@@ -302,7 +302,7 @@ Skill: 【素材库检索】
 
 ### 兼容性
 
-本选题探索 skill 与 material-library skill 兼容：
+本选题探索 skill 与 reference-library skill 兼容：
 - 自动检测素材库
 - 读取素材库索引
 - 调用素材库检索功能

@@ -239,7 +239,7 @@ C. 你已经想好了，直接告诉我，我来批判性地评估
 本 skill 可与现有素材库系统集成：
 
 ```bash
-# 如果已有 material-library skill 的素材库
+# 如果已有 reference-library skill 的素材库
 导入素材 /path/to/folder/*.pdf
 → 自动建立索引
 → 检索方向阶段可直接使用
