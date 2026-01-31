@@ -403,3 +403,17 @@ Skill: 读取 idea-log.md 和 literature-matrix.md...
 - 只在 `topics/` 目录下工作
 - 保持 project.json 与实际文件状态同步
 - 从模板创建文件，保留元数据区
+
+---
+
+## 相关文档
+
+- [接口格式定义](../shared/interfaces.md) - 所有接口文件的详细格式定义
+- [工作流程示例](../shared/workflow-examples.md) - 完整的工作流程示例，包括线性流程、非线性迭代、灵活衔接和跳跃式流程
+- [研究层 skills](../) - 研究层 skills 目录
+  - [search-planner](../search-planner/) - 检索方向规划 skill
+  - [research-designer](../research-designer/) - 研究设计 skill
+  - [research-iterator](../research-iterator/) - 迭代优化 skill
+- [输出层 skills](../) - 输出层 skills 目录
+  - [paper-writing-sop](../paper-writing-sop/) - 社会科学论文写作 skill
+  - [humanities-paper-writing-sop](../humanities-paper-writing-sop/) - 人文学科论文写作 skill
