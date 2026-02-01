@@ -22,6 +22,162 @@
 
 ---
 
+## 符合 structure.md 的输出格式
+
+### YAML Front Matter 要求
+
+`research-proposal.md` 必须包含完整的 YAML Front Matter：
+
+```yaml
+---
+title: "选题标题"
+version: 1.0
+created: "TEMPLATE_TIME"
+modified: "TEMPLATE_TIME"
+author: "研究者姓名"
+stage: exploration
+status: in_progress
+depends_on:
+  - "../planning/literature-matrix.md"
+  - "exploration/idea-log.md"
+changelog:
+  - version: 1.0
+    date: "TEMPLATE_TIME"
+    description: "初始研究方案"
+lineage:
+  - epoch-001
+  - current
+---
+```
+
+### 字段说明
+
+| 字段 | 类型 | 必需 | 说明 |
+|------|------|------|------|
+| `title` | string | ✅ | 选题标题 |
+| `version` | number | ✅ | 版本号 |
+| `created` | string | ✅ | 创建时间（ISO 8601） |
+| `modified` | string | ✅ | 修改时间（ISO 8601） |
+| `author` | string | ✅ | 研究者姓名 |
+| `stage` | string | ✅ | 当前阶段 |
+| `status` | string | ✅ | 状态（in_progress/completed） |
+| `depends_on` | array[string] | ✅ | 依赖文件路径 |
+| `changelog` | array[object] | ✅ | 版本变更历史 |
+| `lineage` | array[string] | ✅ | 演化路径（epoch 列表） |
+
+### 输出文件路径
+
+根据 `structure.md` 定义的嵌套目录结构：
+
+```
+topics/{选题}/
+└── exploration/
+    └── research-proposal.md  # 输出位置
+```
+
+详见：`templates/research-proposal.md.template`
+
+---
+
+## 版本管理规则
+
+### 版本号递增规则
+
+**小版本号递增**（1.0 → 1.1 → 1.2...）：
+- 场景：内容修订、补充、优化
+- 示例：基于文献对话调整选题、补充研究设计细节
+
+**大版本号递增**（1.0 → 2.0 → 3.0...）：
+- 场景：重大变更、研究问题调整、研究转向
+- 示例：mutation 创建后的大版本更新、研究问题根本性改变
+
+### 版本更新流程
+
+```python
+def update_proposal_version(topic_path: str, change_type: str, description: str):
+    """
+    更新 research-proposal.md 版本
+
+    Args:
+        topic_path: 选题目录路径
+        change_type: 变更类型（minor/major）
+        description: 变更描述
+    """
+    proposal_path = os.path.join(topic_path, 'exploration/research-proposal.md')
+
+    # 读取现有版本
+    with open(proposal_path, 'r', encoding='utf-8') as f:
+        content = f.read()
+        frontmatter, body = split_frontmatter(content)
+        current_version = frontmatter.get('version', 1.0)
+
+    # 确定新版本号
+    if change_type == 'major':
+        new_version = int(current_version) + 1
+    else:
+        new_version = current_version + 0.1
+
+    # 更新 frontmatter
+    frontmatter['version'] = new_version
+    frontmatter['modified'] = datetime.now().isoformat()
+
+    # 添加 changelog 条目
+    changelog_entry = {
+        'version': new_version,
+        'date': datetime.now().isoformat(),
+        'description': description
+    }
+    frontmatter['changelog'].insert(0, changelog_entry)
+
+    # 更新 lineage
+    if change_type == 'major':
+        # 创建新 epoch 时更新
+        frontmatter['lineage'].append(f'epoch-{new_version:03d}')
+
+    # 写回文件
+    new_content = merge_frontmatter_body(frontmatter, body)
+    with open(proposal_path, 'w', encoding='utf-8') as f:
+        f.write(new_content)
+```
+
+### 与 .growth/ 的联动
+
+**创建 mutation 时自动更新版本**：
+
+```python
+# 当创建 mutation 时
+if change_type == 'major':
+    create_mutation(...)
+    update_proposal_version(topic_path, 'major', description)
+    # 创建新的 epoch
+    create_epoch(...)
+```
+
+### 版本历史示例
+
+```yaml
+changelog:
+  - version: 2.0
+    date: "2026-02-10T10:00:00Z"
+    description: "基于初步数据调整研究问题"
+  - version: 1.2
+    date: "2026-02-05T14:30:00Z"
+    description: "根据文献对话缩小选题范围"
+  - version: 1.1
+    date: "2026-02-03T09:00:00Z"
+    description: "补充研究设计细节"
+  - version: 1.0
+    date: "2026-02-01T10:00:00Z"
+    description: "初始研究方案"
+
+lineage:
+  - epoch-001  # 初始探索
+  - epoch-002  # 文献对话
+  - current    # 当前版本
+```
+
+---
+
 ## 执行流程
 
 ### 步骤 1：整合所有阶段产物

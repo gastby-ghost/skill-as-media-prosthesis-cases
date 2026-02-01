@@ -1,0 +1,17 @@
+# Epoch {{EPOCH_NUMBER}}: {{STAGE}}
+
+**时间范围**：{{TIME_RANGE}}
+**前置条件**：无
+**触发事件**：{{TRIGGER_EVENT}}
+
+## 阶段目标
+{{OBJECTIVES}}
+
+## 主要产出
+{{OUTPUTS}}
+
+## 关键决策
+{{KEY_DECISIONS}}
+
+## 下一步
+{{NEXT_STEPS}}

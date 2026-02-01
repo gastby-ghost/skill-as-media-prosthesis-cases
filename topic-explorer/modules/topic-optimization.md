@@ -21,6 +21,134 @@
 
 ---
 
+## 阶段感知优化
+
+Topic Explorer 根据项目所处阶段，动态调整选题优化策略。
+
+### 五种优化场景
+
+**场景 A：选题处于 exploration 阶段**
+- **重点**：选题聚焦、问题提炼
+- **输入文件**：`idea-log.md`、`research-proposal.md`（如存在）
+- **优化目标**：从模糊 idea 提炼为可操作研究问题
+- **典型对话**：
+  ```
+  当前选题处于探索阶段，让我们聚焦研究问题。
+
+  你希望：
+  A. 缩小选题范围（聚焦具体语境/概念/机制）
+  B. 明确研究问题（从宽泛到具体）
+  C. 选择研究类型（实证/阐释/批判）
+  ```
+
+**场景 B：选题处于 planning 阶段**
+- **重点**：基于文献对话优化选题
+- **输入文件**：`research-proposal.md`、`literature-matrix.md`、`research-gap.md`
+- **优化目标**：根据研究空白调整选题方向
+- **典型对话**：
+  ```
+  已有文献基础（N 篇），发现研究空白：
+  - [空白 1]
+  - [空白 2]
+
+  你希望如何调整选题？
+
+  A. 基于研究空白 1 调整
+  B. 基于研究空白 2 调整
+  C. 综合多个空白重新定位
+  D. 保持当前方向，但在讨论中回应空白
+  ```
+
+**场景 C：选题处于 design 阶段**
+- **重点**：研究设计可行性优化
+- **输入文件**：`research-proposal.md`、`research-plan.md`、`literature-matrix.md`
+- **优化目标**：验证方法论可行性，调整研究设计
+- **典型对话**：
+  ```
+  研究设计已初步完成，但可能需要调整选题以匹配设计。
+
+  设计可行性分析：
+  - 数据可获得性：[评估]
+  - 方法掌握度：[评估]
+  - 时间可行性：[评估]
+
+  你希望如何调整？
+
+  A. 缩小选题范围以匹配设计能力
+  B. 增强研究设计以匹配选题野心
+  C. 调整研究问题以优化可行性
+  ```
+
+**场景 D：选题处于 execution 阶段**
+- **重点**：基于初步结果调整选题
+- **输入文件**：`iteration-history.md`、`analysis/*`、`research-proposal.md`
+- **优化目标**：根据研究发现调整研究问题或方向
+- **典型对话**：
+  ```
+  初步结果已获得，可能需要调整选题。
+
+  发现摘要：
+  - [发现 1]
+  - [发现 2]
+
+  与原假设的差异：
+  - [差异描述]
+
+  你希望如何调整？
+
+  A. 修订研究问题以匹配发现
+  B. 调整假设以解释发现
+  C. 保持原问题，调整解释框架
+  D. 考虑研究转向（pivot）
+  ```
+
+**场景 E：选题处于 output 阶段**
+- **重点**：整合研究成果，准备写作
+- **输入文件**：`arguments.yaml`、所有阶段产物
+- **优化目标**：确保选题与研究成果一致
+- **典型对话**：
+  ```
+  研究已完成，准备生成最终论证。
+
+  研究成果与原选题的匹配度：
+  - 完全匹配：[部分列表]
+  - 部分调整：[部分列表]
+  - 意外发现：[部分列表]
+
+  你希望如何优化选题表述？
+
+  A. 基于实际发现调整选题标题
+  B. 保持原选题，在讨论中说明偏差
+  C. 突出意外发现作为贡献
+  ```
+
+### 阶段检测逻辑
+
+```python
+def determine_optimization_scenario(topic_path: str) -> str:
+    """
+    根据项目所处阶段确定优化场景
+
+    Returns:
+        str: scenario_name (exploration/planning/design/execution/output)
+    """
+    # 检测阶段
+    if os.path.exists(os.path.join(topic_path, 'output/arguments.yaml')):
+        return 'output'
+    elif os.path.exists(os.path.join(topic_path, 'execution/iteration-history.md')):
+        return 'execution'
+    elif os.path.exists(os.path.join(topic_path, 'design/research-plan.md')):
+        return 'design'
+    elif os.path.exists(os.path.join(topic_path, 'planning/literature-matrix.md')):
+        return 'planning'
+    elif os.path.exists(os.path.join(topic_path, 'exploration/')):
+        return 'exploration'
+    else:
+        return 'new'  # 新选题
+```
+
+---
+
 ## 执行流程
 
 ### 步骤 1：综合评估

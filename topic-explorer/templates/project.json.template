@@ -3,16 +3,21 @@
   "title": "选题标题",
   "created_at": "TEMPLATE_TIME",
   "updated_at": "TEMPLATE_TIME",
-  "current_stage": 1,
+
+  "current_stage": "exploration",
+  "current_epoch": 0,
+  "current_mutation": 0,
+  "growth_initialized": false,
+
   "stages": {
-    "idea_capture": {
+    "exploration": {
       "status": "in_progress",
       "started_at": "TEMPLATE_TIME",
       "keywords": [],
       "selected_direction": null,
       "notes": ""
     },
-    "search_directions": {
+    "planning": {
       "status": "pending",
       "started_at": null,
       "completed_at": null,
@@ -20,37 +25,46 @@
       "search_terms": {},
       "material_library_used": false
     },
-    "literature_review": {
+    "design": {
       "status": "pending",
       "started_at": null,
       "completed_at": null,
-      "papers_imported": 0,
-      "papers_analyzed": 0,
-      "key_papers": []
+      "methodology": null,
+      "feasibility_assessed": false
     },
-    "topic_optimization": {
+    "execution": {
       "status": "pending",
       "started_at": null,
       "completed_at": null,
-      "evaluation_dimensions": [],
-      "optimization_iterations": 0
+      "iterations": 0,
+      "results_obtained": false
     },
-    "final_proposal": {
+    "output": {
       "status": "pending",
       "started_at": null,
       "completed_at": null,
-      "proposal_ready": false
+      "arguments_generated": false
     }
   },
+
+  "growth": {
+    "timeline_entries": 0,
+    "epochs_created": [],
+    "mutations_created": [],
+    "last_mutation_number": 0
+  },
+
   "settings": {
     "research_type": null,
     "discipline": null,
     "target_audience": []
   },
+
   "resources": {
     "material_library_path": null,
     "databases_access": []
   },
+
   "version_history": [
     {
       "version": "1.0",

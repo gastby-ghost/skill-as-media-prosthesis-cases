@@ -9,6 +9,67 @@
 
 ---
 
+## 上下文感知的 Idea 捕获
+
+### 新选题 vs 已有选题
+
+Topic Explorer 采用**增量优化模式**，根据项目状态自动调整 idea 捕获流程。
+
+**场景 A：新选题**（首次调用）
+- 检测：`.growth/` 文件夹不存在或为空
+- 执行模式：完整的 idea 捕获流程（从零开始）
+- 输出：新建 `exploration/idea-log.md`
+
+**场景 B：已有选题**（后续调用）
+- 检测：`exploration/research-proposal.md` 存在
+- 执行模式：基于现有方案进行优化（增量模式）
+- 输出：更新 `exploration/research-proposal.md` 或 `exploration/idea-log.md`
+
+### 增量优化模式
+
+当检测到已有选题时，AI 行为调整为：
+
+```python
+def detect_and_adjust_mode(topic_path: str) -> str:
+    """
+    检测项目状态并调整执行模式
+    """
+    # 检查现有文件
+    has_proposal = os.path.exists(os.path.join(topic_path, 'exploration/research-proposal.md'))
+    has_idea_log = os.path.exists(os.path.join(topic_path, 'exploration/idea-log.md'))
+    has_literature = os.path.exists(os.path.join(topic_path, 'planning/literature-matrix.md'))
+
+    if not has_proposal and not has_idea_log:
+        return 'new_topic'  # 新选题，完整流程
+    elif has_proposal and has_literature:
+        return 'optimization_with_literature'  # 有文献基础的优化
+    elif has_proposal:
+        return 'optimization_basic'  # 基础优化
+    else:
+        return 'continue_idea_capture'  # 继续 idea 捕获
+```
+
+**优化模式下的对话引导**：
+
+```
+【检测到已有选题】
+
+当前选题：[从 research-proposal.md 提取]
+
+研究问题：[...]
+研究阶段：exploration
+
+你希望如何继续？
+
+A. 优化当前选题（基于新想法调整）
+B. 查看当前选题详情
+C. 开始新的研究方向
+
+你的选择？
+```
+
+---
+
 ## 执行流程
 
 ### 步骤 1：开放性捕获

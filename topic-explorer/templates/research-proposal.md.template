@@ -1,8 +1,21 @@
 ---
-created_at: TEMPLATE_TIME
+title: "选题标题"
 version: 1.0
-stage: final_proposal
-status: completed
+created: "TEMPLATE_TIME"
+modified: "TEMPLATE_TIME"
+author: "研究者姓名"
+stage: exploration
+status: in_progress
+depends_on:
+  - "../planning/literature-matrix.md"
+  - "exploration/idea-log.md"
+changelog:
+  - version: 1.0
+    date: "TEMPLATE_TIME"
+    description: "初始研究方案"
+lineage:
+  - epoch-001
+  - current
 ---
 
 # 研究方案

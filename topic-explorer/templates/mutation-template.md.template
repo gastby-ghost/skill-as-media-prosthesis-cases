@@ -1,0 +1,21 @@
+# Mutation {{MUTATION_NUMBER}}: {{TYPE}}
+
+**时间**：{{TIMESTAMP}}
+**触发者**：topic-explorer
+**类型**：{{TYPE}}
+
+## 修改内容
+- 旧内容：
+{{OLD_CONTENT}}
+
+- 新内容：
+{{NEW_CONTENT}}
+
+## 修改理由
+{{REASON}}
+
+## 影响分析
+{{IMPACT_ANALYSIS}}
+
+## 关联 Mutation
+{{RELATED_MUTATIONS}}
