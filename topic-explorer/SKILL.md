@@ -493,7 +493,7 @@ topics/{选题}/
 **B. AI 分析主导** - 基于素材库严谨分析
 **C. 用户主导** - 用户提出，AI 批判
 
-详见：`modules/collaborative-interaction.md`
+详见：`references/interaction-patterns.md`（包含 A/B/C 模式、上下文感知、阶段感知等完整交互说明）
 
 ---
 
@@ -523,7 +523,7 @@ topics/{选题}/
 ### 初始化时
 
 1. 读取 SKILL.md（本文件）
-2. 读取协作交互原则（`modules/collaborative-interaction.md`）
+2. 读取交互模式说明（`references/interaction-patterns.md`）
 3. 读取 Skill 集成指南（`skill-integration.md`）
 4. 创建项目目录结构
 
@@ -549,11 +549,20 @@ topics/{选题}/
 
 | 模块 | 用途 | 阶段 |
 |------|------|------|
+| `modules/context-loader.md` | 项目上下文加载（9优先级） | 全阶段 |
+| `modules/history-manager.md` | .growth/ 历史维护 | 全阶段 |
 | `modules/idea-capture.md` | Idea 捕获与提炼 | 阶段 1 |
 | `modules/topic-optimization.md` | 选题优化讨论 | 阶段 4 |
 | `modules/final-proposal.md` | 研究方向形成 | 阶段 5 |
-| `modules/collaborative-interaction.md` | A/B/C 交互原则 | 共用 |
-| `skill-integration.md` | Skill 协作指南 | 共用 |
+| `modules/templates.md` | 模板使用说明 | 全阶段 |
+| `skill-integration.md` | Skill 协作指南 | 全阶段 |
+
+### 参考文档
+
+| 文档 | 用途 |
+|------|------|
+| `references/interaction-patterns.md` | 交互模式详细说明（A/B/C、上下文感知、阶段感知） |
+| `references/examples.md` | 完整工作流程示例 |
 
 ### 模板文件
 
