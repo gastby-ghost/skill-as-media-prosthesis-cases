@@ -9,6 +9,17 @@
   "current_mutation": 0,
   "growth_initialized": false,
 
+  "discussion_progress": {
+    "enabled": true,
+    "current_phase": null,
+    "last_checkpoint": null,
+    "completed_items": [],
+    "pending_items": [],
+    "open_questions": [],
+    "key_insights": [],
+    "user_agreements": []
+  },
+
   "stages": {
     "exploration": {
       "status": "in_progress",

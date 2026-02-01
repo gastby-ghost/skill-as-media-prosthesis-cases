@@ -39,17 +39,73 @@ description: 学术研究选题打磨系统，专注于选题的讨论与优化�
 文献对话 [选题]        # 调用 literature-dialogue
 ```
 
+## 断点续传机制
+
+### 核心原理
+
+讨论可能在任何阶段中断，系统通过「讨论进度追踪」区块记录进度，实现无缝续接。
+
+### 进度追踪点
+
+| 文件 | 追踪内容 |
+|------|----------|
+| `project.json` | `discussion_progress` 字段：当前阶段、已完成项、待讨论项、待澄清问题 |
+| `idea-log.md` | 阶段 1 的子阶段进度：概念提炼、矛盾分析、方向探索 |
+| `optimization-notes.md` | 阶段 4 的子阶段进度：四维度评估、优化方案比较 |
+
+### 续接流程
+
+```
+用户: 继续选题
+
+【检测】→ 读取 idea-log.md / optimization-notes.md 的「讨论进度追踪」
+        → 读取 project.json 的 discussion_progress
+
+【定位】→ 找到「待讨论项」列表
+        → 显示「上次讨论摘要」
+
+【恢复】→ 从「当前讨论点」继续
+        → 先处理「待澄清问题」
+        → 再完成「待讨论项」
+
+【更新】→ 讨论后更新「已完成项」和「待讨论项」
+        → 记录「关键共识」和「用户决策」
+        → 更新 project.json 的 discussion_progress
+```
+
+### 续接提示语
+
+系统恢复讨论时，应向用户展示：
+
+```
+【断点续传】上次讨论到「[阶段名称]」，摘要：
+- 讨论内容：[...]
+- 已完成：[已完成项 1, 已完成项 2]
+- 待继续：[待讨论项]
+
+准备继续：...
+```
+
+### 触发续接场景
+
+| 命令 | 适用情况 |
+|------|----------|
+| `继续选题` | 从上次中断处继续讨论 |
+| `选题状态` | 查看当前进度，不继续讨论 |
+| `继续 [具体环节]` | 跳转到特定环节继续 |
+
 ## 上下文加载（按优先级）
 
 1. `exploration/research-proposal.md` - 现有方案
-2. `exploration/idea-log.md` - 想法记录
-3. `planning/literature-matrix.md` - 文献矩阵
-4. `planning/research-gap.md` - 研究空白
-5. `design/research-plan.md` - 研究设计
-6. `execution/iteration-history.md` - 迭代历史
-7. `.growth/timeline.md` - 时间线
-8. `assets/material_cards/*.md` - 素材卡片
-9. `project.json` - 项目元数据
+2. `exploration/idea-log.md` - 想法记录（含讨论进度追踪）
+3. `exploration/optimization-notes.md` - 优化记录（含讨论进度追踪）
+4. `planning/literature-matrix.md` - 文献矩阵
+5. `planning/research-gap.md` - 研究空白
+6. `design/research-plan.md` - 研究设计
+7. `execution/iteration-history.md` - 迭代历史
+8. `.growth/timeline.md` - 时间线
+9. `assets/material_cards/*.md` - 素材卡片
+10. `project.json` - 项目元数据（含 discussion_progress）
 
 ## 协作式交互
 
@@ -92,6 +148,10 @@ topics/{选题}/
 【阶段3】→ 调用 literature-dialogue → literature-matrix.md, research-gap.md
 
 用户: 继续选题
+【断点续传】→ 读取「讨论进度追踪」，定位到「四维度评估」
+        → 显示：上次讨论到「可行性评估」，已完成 2.1，待继续 2.2
+        → 继续分析风险因素
+
 【阶段4】→ 优化选题 → optimization-notes.md
 【阶段5】→ 形成方案 → research-proposal.md
 ```
