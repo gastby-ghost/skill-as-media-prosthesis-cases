@@ -1,6 +1,6 @@
 ---
 name: search-planner
-description: 为研究选题生成系统性检索方向，支持多次迭代优化。读取项目完整上下文（历史检索记录、研究方案、文献矩阵、研究设计等），生成 planning/search-plan-v{N}.md（版本号自动递增）。增量优化：基于历史版本迭代，避免重复检索。适用于选题探索后的研究规划阶段。
+description: 为研究选题生成系统性检索方向，支持多次迭代优化。读取项目完整上下文（历史检索记录、研究方案、文献矩阵、研究设计等），生成 planning/search-plan-v{N}.md（版本号自动递增）。增量优化：基于历史版本迭代，避免重复检索。适用于选题探索后的研究规划阶段。**输出包含各数据库的高级检索式、布尔逻辑组合、必读书目分级清单（含ISBN）及z-lib下载建议**。
 ---
 
 # Search Planner - 检索方向规划
@@ -12,6 +12,8 @@ description: 为研究选题生成系统性检索方向，支持多次迭代优�
 ## 触发命令
 
 - `检索方向 [选题]` - 为指定选题生成或更新检索方向
+- `检索方向 @topics/xxx` - 基于 topic 目录生成检索方向
+- `检索方向 @论文.pdf` - 基于单篇论文生成检索方向
 
 ## 输入输出说明
 
@@ -41,9 +43,269 @@ description: 为研究选题生成系统性检索方向，支持多次迭代优�
 - 新版本号 = 最新版本号 + 1
 - 保留所有历史版本，便于追溯和对比
 
+## 高级检索输出规范
+
+### 输出结构
+
+```yaml
+---
+title: "检索方向规划 v{N}"
+version: {N}
+created: "2026-02-01T10:00:00Z"
+modified: "2026-02-01T10:00:00Z"
+author: "search-planner"
+depends_on:
+  - "../exploration/research-proposal.md"
+changelog:
+  - version: {N}
+    date: "2026-02-01"
+    description: "生成初始检索方向" 或 "基于 v{N-1} 优化，调整...维度"
+lineage:
+  - epoch-001
+  - current
+---
+
+# 检索方向规划 v{N}
+
+## 研究问题
+
+[从 exploration/research-proposal.md 提取]
+
+## 检索维度
+
+### 1. 理论维度
+
+**检索目标**：
+- 构建理论框架
+- 识别核心概念和关键学者
+
+**核心必读书目（必读，按优先级排序）**：
+| 优先级 | 书名 | 作者 | ISBN | z-lib建议 | 备注 |
+|--------|------|------|------|-----------|------|
+| P0 | [书名] | [作者] | [ISBN] | 必下载 | 核心理论基础 |
+
+**高级检索式**：
+- **知网（CNKI）**：
+  ```
+  ( 关键词1 + 关键词2 ) * ( 关键词3 + 关键词4 )
+  ```
+- **谷歌学术**：
+  ```
+  "exact phrase" OR (keyword1 AND keyword2) -exclude
+  ```
+- **Web of Science**：
+  ```
+  (TS=(keyword1 OR keyword2)) AND TS=(keyword3 OR keyword4)
+  ```
+
+**预期产出**：
+- [如：经典理论文献 10-15 篇]
+
+### 2. 方法维度
+
+**检索目标**：
+- 寻找合适的研究方法
+- 学习数据收集和分析方法
+
+**核心必读书目**：
+| 优先级 | 书名 | 作者 | ISBN | 备注 |
+|--------|------|------|------|------|
+| P0 | [书名] | [作者] | [ISBN] | 方法论基础 |
+
+**高级检索式**：
+[同上格式]
+
+**预期产出**：
+- [如：方法论文献 5-8 篇]
+
+### 3. 实证维度
+
+**检索目标**：
+- 获取实证证据
+- 了解最新研究进展
+
+**核心必读书目**：
+| 优先级 | 书名 | 作者 | ISBN | 备注 |
+|--------|------|------|------|------|
+| P1 | [书名] | [作者] | [ISBN] | 案例研究 |
+
+**高级检索式**：
+[同上格式]
+
+**预期产出**：
+- [如：实证研究 15-20 篇]
+```
+
+## 高级检索语法指南
+
+### 1. 通用布尔逻辑
+
+| 运算符 | 含义 | 示例 |
+|--------|------|------|
+| AND / + | 同时包含 | `media AND materiality` |
+| OR | 任一包含 | `media OR medium` |
+| NOT / - | 排除 | `television -broadcast` |
+| "" | 精确短语 | `"media archaeology"` |
+| () | 优先级分组 | `(media OR medium) AND archaeology` |
+| * | 截词符 | `communic*` 匹配 communication 等 |
+| ? | 单字符通配 | `wom?n` 匹配 women, woman |
+
+### 2. 知网（CNKI）高级检索
+
+**检索式模板**：
+```
+( 关键词A + 关键词B ) * ( 关键词C + 关键词D )
+```
+- `+` = OR，`*` = AND
+
+**主题检索**：
+```
+SU=( '媒介物质性'+'media materiality' ) * ( '考古学'+'archaeology' )
+```
+
+**期刊检索示例**：
+```
+SU=('媒介环境学' OR 'media ecology') AND SU=('技术哲学' OR 'philosophy of technology')
+```
+
+**学位论文检索**：
+```
+(DD=硕士 OR DD=博士) AND SU=(行动者网络 OR 'Actor-Network Theory')
+```
+
+### 3. 谷歌学术（Google Scholar）高级检索
+
+**检索式模板**：
+```
+"exact phrase" OR (keyword1 AND keyword2) -exclude_word
+```
+
+**引文追踪**：
+```
+"title of paper" -cited by 查看引用
+cites:10.1234/journal.article 精确定位引用
+```
+
+**时间范围**：
+```
+"media archaeology" after:2015 before:2024
+```
+
+**学科筛选**：
+```
+"media materiality" site:edu OR site:ac.uk
+```
+
+**精确作者检索**：
+```
+author:"Lisa Gitelman" OR author:"John Durham Peters"
+```
+
+### 4. Web of Science 高级检索
+
+**检索式模板**：
+```
+TS=(keyword1 OR keyword2) AND TS=(keyword3 OR keyword4)
+```
+
+**主题检索**：
+```
+TS=("media materiality" OR "material turn") AND TS=(archaeology OR genealogy)
+```
+
+**作者检索**：
+```
+AU=(Gitelman L OR Peters JD) AND TS=(media OR medium)
+```
+
+**期刊检索**：
+```
+SO=(New Media & Society OR Media, Culture & Society) AND TS=(digital OR platform)
+```
+
+**时间限定**：
+```
+TS=(media archaeology) AND PY=(2010-2024)
+```
+
+### 5. 核心著者检索策略
+
+**引文树构建**：
+1. 找到领域奠基之作
+2. 查看其引用文献（references）
+3. 查看引用它的文献（cited by）
+4. 追踪高被引文献的作者
+5. 检索这些作者的后续著作
+
+**示例 - 媒介物质性**：
+```
+Gitelman L[Author] OR Peters JD[Author] OR Hayles NK[Author]
+```
+
+## 必读书目分级标准
+
+### 分级定义
+
+| 级别 | 符号 | 定义 | 下载建议 |
+|------|------|------|----------|
+| 核心必读 | ⭐⭐⭐ | 奠基之作，不读无法理解该领域 | 必须下载 |
+| 重要参考 | ⭐⭐ | 关键补充，理解深化 | 建议下载 |
+| 一般参考 | ⭐ | 背景知识，可选阅读 | 可选下载 |
+
+### 常见核心理论书目标注
+
+```
+⭐⭐⭐ 核心必读
+├── Geoffrey Ingham - The Nature of Technology [ISBN: 978-0141013917]
+├── Lisa Gitelman - Always Already New [ISBN: 978-0262572490]
+├── John Durham Peters - The Marvelous Clouds [ISBN: 978-0226386069]
+├── Marshall McLuhan - Understanding Media [ISBN: 978-0262631593]
+└── Bruno Latour - We Have Never Been Modern [ISBN: 978-0674496144]
+
+⭐⭐ 重要参考
+├── N. Katherine Hayles - How We Became Posthuman [ISBN: 978-0226321466]
+├── Wolfgang Ernst - Digital Memory and the Archive [ISBN: 978-0816687302]
+└── Walter Ong - Orality and Literacy [ISBN: 978-0415038402]
+
+⭐ 一般参考
+├── 相关领域专著和论文集
+```
+
+### z-lib 下载建议
+
+**使用方式**：
+1. 访问 z-lib（注意：可能需要代理）
+2. 搜索书名或 ISBN
+3. 下载 EPUB/PDF 格式
+
+**快速检索格式**：
+```
+书名 + 作者名 + ISBN
+```
+
+**优先级**：
+1. ⭐⭐⭐ 必读书目全部下载
+2. ⭐⭐ 按需下载核心章节
+3. ⭐ 仅下载无法通过其他渠道获取的
+
 ## 工作流程
 
 ### 第1步：读取项目上下文
+
+支持两种输入模式：
+
+**模式 A：轻量模式（用户只提供 @topic 或 @论文）**
+```
+检索方向 @人机物共进化传播史
+检索方向 @topics/xxx/exploration/research-proposal.md
+检索方向 @某篇论文.pdf
+```
+- 识别输入类型：topic 目录路径 或 论文文件
+- 读取并解析引用内容，提取核心概念和关键词
+- 从文件名推断研究领域
+- 基于核心概念生成检索方向
+
+**模式 B：完整模式（有完整项目上下文）**
 
 按优先级顺序加载项目状态文件：
 
