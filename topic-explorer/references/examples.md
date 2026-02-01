@@ -1,452 +1,52 @@
 # 工作流程示例
 
-本文档包含完整的工作流程示例，展示如何在实际场景中使用选题探索系统。
-
----
-
-## 示例 1：从零开始的完整流程（新架构）
-
-**场景**：用户对"技术对教育的影响"感兴趣，从 idea 到研究方案的完整流程，展示完整的上下文加载和 `.growth/` 维护。
-
-### 初始化
+## 完整流程概述
 
 ```
-用户：选题探索 技术对教育的影响
-
-Skill：【检测项目状态】
-
-     检测结果：新选题
-     → 需要创建项目目录结构
-     → 初始化 .growth/ 文件夹
-
-     【正在初始化...】
-
-     ✓ 创建目录：topics/技术对教育的影响/
-     ✓ 初始化 .growth/ 文件夹
-     ✓ 创建 timeline.md
-     ✓ 创建 epochs/ 和 mutations/
-     ✓ 初始化 project.json
-
-     【添加时间线记录】
-     2026-02-01T10:00:00Z | 选题创建 | exploration | 从模糊idea出发 | exploration/idea-log.md
-
-     【阶段 1：Idea 捕获】
-
-     让我们先把你感兴趣的现象描述清楚。
-
-     A. 自由描述（建议）
-     B. 我有一个初步想法，但不确定
-     C. 从素材库中寻找灵感
-
-用户：A。我注意到学校买了大量 iPad，但学生批判性思维并没有提升
-
-Skill: 很好的观察！这是一个有趣的矛盾。
-
-     【关键词提炼】
-     核心概念：
-     - 智慧教育（smart education）
-     - 教育技术（educational technology）
-     - 批判性思维（critical thinking）
-     - 技术依赖（technology dependency）
-
-     潜在矛盾：
-     - 技术投入增加 vs 思维能力下降
-     - 教师期望 vs 实际效果
-
-     [创建 idea-log.md]
+选题探索 [想法]
+  ↓
+【阶段1】Idea捕获 → idea-log.md
+  ↓
+【阶段2】检索规划 → search-planner → search-plan-v{N}.md
+  ↓
+【阶段3】文献对话 → literature-dialogue → research-gap.md
+  ↓
+【阶段4】选题优化 → optimization-notes.md
+  ↓
+【阶段5】提案形成 → research-proposal.md
 ```
 
-### 阶段 2：检索方向（调用 search-planner）
+## 新选题流程
+
+1. **初始化**: 检测新选题 → 创建目录结构 → 初始化 .growth/
+2. **Idea捕获**: 关键词提炼 → 矛盾识别 → 创建 idea-log.md
+3. **检索规划**: 调用 search-planner
+4. **文献对话**: 调用 literature-dialogue
+5. **优化讨论**: 基于研究空白调整选题
+6. **提案形成**: 整合所有产出生成最终方案
+
+## 增量优化流程
+
+已有选题时：
+1. **上下文加载**: 按优先级读取现有文件
+2. **阶段检测**: 确定当前所处阶段
+3. **增量优化**: 基于新想法/发现调整
+
+## 阶段感知优化
+
+| 阶段 | 优化重点 | 推荐模式 |
+|------|----------|----------|
+| exploration | 选题聚焦 | A 或 B |
+| planning | 基于文献空白 | B |
+| execution | 基于初步结果 | C |
+
+## .growth/ 历史结构
 
 ```
-用户：继续选题
-
-Skill：【上下文加载】
-
-     正在按优先级加载项目上下文...
-     ✓ exploration/idea-log.md
-     ✓ .growth/timeline.md
-     ✓ project.json
-
-     【当前项目状态】
-     阶段：exploration
-     已有文件：idea-log.md
-     缺失文件：search-plan, literature-matrix, research-gap
-
-     下一步建议：
-     A. 生成检索方向（调用 search-planner）
-     B. 先导入已有文献
-     C. 暂停
-
-用户：A
-
-Skill：【准备调用 search-planner】
-
-     【上下文准备】
-     - 选题标题：技术对教育的影响
-     - 关键词：智慧教育、教育技术、批判性思维
-     - 研究问题（初步）：技术投入是否真正提升了学习能力？
-     - 历史检索：无（首次调用）
-     - 素材卡片：0篇
-     - 输出版本：v1
-
-     【正在调用 search-planner skill...】
-
-     search-planner:
-     [基于完整上下文生成检索方向]
-
-     ✓ planning/search-plan-v1.md 已创建
-
-     【验证输出】
-     ✓ 文件格式正确（YAML front matter）
-     ✓ 内容完整（关键词、检索式、数据库）
-
-     【更新项目状态】
-     ✓ project.json 已更新
-     ✓ timeline 已添加记录：
-       2026-02-01T11:00:00Z | 检索方向生成 | planning | 调用 search-planner | planning/search-plan-v1.md
-
-     下一步：
-     A. 根据检索计划手动检索文献
-     B. 先导入已有文献（如有）
+.growth/
+├── timeline.md      # 每次调用自动更新
+├── epochs/          # 阶段完成时创建
+└── mutations/       # 重要变更时创建
 ```
 
-### 阶段 3：文献整理（调用 reference-library + literature-dialogue）
-
-```
-用户：导入文献 topics/技术对教育的影响/
-       [用户已根据 search-plan-v1.md 检索了 15 篇文献]
-
-Skill：【调用 reference-library】
-
-     【上下文准备】
-     - 项目类型：研究项目（自动检测）
-     - 上下文文件：exploration/research-proposal.md, exploration/idea-log.md
-     - 输出目录：topics/技术对教育的影响/assets/
-
-     【正在调用 reference-library skill...】
-
-     reference-library:
-     [API 驱动筛选 → DeepSeek API 总结 → 深度分析]
-     ✓ 生成 15 篇素材卡片
-     ✓ 创建符号链接
-
-     【验证输出】
-     ✓ assets/material_cards/：15 篇
-     ✓ assets/materials/：15 个符号链接
-
-     【更新项目状态】
-     ✓ timeline 已添加记录
-
-Skill：【检测素材卡片】
-
-     素材卡片数量：15 篇（满足≥3篇要求）
-
-     下一步建议：
-     A. 进行文献对话（调用 literature-dialogue）
-     B. 先查看素材卡片
-
-用户：A
-
-Skill：【调用 literature-dialogue】
-
-     【上下文准备】
-     - 研究问题：技术对教育的影响
-     - 素材卡片：15 篇
-     - 素材卡片摘要：
-       * Smith et al. (2023) - 教育技术综述
-       * Johnson (2022) - 批判性思维测量
-       * ...
-
-     【正在调用 literature-dialogue skill...】
-
-     literature-dialogue:
-     [基于素材卡片进行文献对话]
-
-     ✓ planning/literature-matrix.md 已创建
-     ✓ planning/research-gap.md 已创建
-     ✓ planning/conversation-position.md 已创建
-
-     【验证输出】
-     ✓ 三个文件全部生成
-     ✓ 研究空白已识别：
-       1. 缺乏高等教育语境下的实证研究
-       2. "批判性思维"概念未被历史化
-
-     【更新项目状态】
-     ✓ project.json 已更新
-     ✓ timeline 已添加记录
-     ✓ 创建 epoch-002-planning.md（阶段完成）
-```
-
-### 阶段 4-5：选题优化与形成
-
-```
-用户：继续选题
-
-Skill：【上下文加载（阶段感知）】
-
-     检测阶段：planning
-     重点加载：
-     ✓ exploration/idea-log.md
-     ✓ planning/literature-matrix.md
-     ✓ planning/research-gap.md
-
-     【阶段感知优化】
-
-     当前选题处于 planning 阶段，基于文献对话优化选题。
-
-     已有文献基础：15 篇
-     发现研究空白：
-     - 空白 1：缺乏高等教育语境下的实证研究
-     - 空白 2："批判性思维"概念未被历史化
-
-     你希望如何调整选题？
-
-     A. 基于研究空白 1 调整
-     B. 基于研究空白 2 调整
-     C. 综合多个空白重新定位
-
-用户：A
-
-Skill: 【选题优化】
-
-     [优化讨论...]
-
-     【更新版本】
-     research-proposal.md：v1.0 → v1.1
-
-     【添加 changelog】
-     - version: 1.1
-       date: 2026-02-05
-       description: 根据文献对话调整选题 - 聚焦高等教育语境
-
-     【创建 epoch-003-exploration】（探索阶段完成）
-
-     下一步：
-     A. 形成最终研究方案
-     B. 继续优化
-
-[... 最终生成完整的研究方案 ...]
-```
-
----
-
-## 示例 2：增量优化（已有选题）
-
-**场景**：用户之前已完成选题探索，现在想基于新想法优化选题。
-
-```
-用户：优化选题 移动设备与论证评估
-
-Skill：【上下文加载 - 增量模式】
-
-     检测项目状态：已有选题
-     当前阶段：execution
-     已有文件：
-     ✓ exploration/research-proposal.md (v2.0)
-     ✓ planning/literature-matrix.md
-     ✓ design/research-plan.md
-     ✓ execution/iteration-history.md
-
-     【读取现有研究方案】
-     标题：移动设备使用对论证评估能力的影响
-     研究问题：RQ1: 移动设备使用频率与论证评估能力是否呈负相关？
-                RQ2: 注意力分散是否在其中起中介作用？
-
-     【增量优化模式】
-     检测到已有选题，进入优化模式。
-
-     你希望如何继续？
-
-     A. 优化当前选题（基于新想法调整）
-     B. 查看当前选题详情
-     C. 开始新的研究方向
-
-用户：A。我有了新想法：可能不是所有移动设备都有负面影响，可能取决于使用类型
-
-Skill: 【基于新想法的优化】
-
-     【上下文感知分析】
-     当前研究假设：H1: 移动设备使用频率与论证评估能力呈负相关
-
-     新想法维度：使用类型（学习相关 vs 娱乐相关）
-
-     【阶段感知优化】
-     当前选题处于 execution 阶段，基于初步结果调整选题。
-
-     发现摘要（从 iteration-history.md）：
-     - 发现 1：使用时长与论证评估呈正相关（与假设相反）
-     - 发现 2：学习类应用与娱乐类应用效果不同
-
-     与原假设的差异：
-     - 简单的负相关假设不支持
-     - 需要考虑使用类型作为调节变量
-
-     你希望如何调整？
-
-     A. 修订研究问题以匹配发现
-     B. 调整假设以解释发现
-     C. 考虑研究转向（pivot）
-
-用户：A
-
-Skill: 【创建 mutation 记录】
-
-     mutation-001.md：修订研究问题
-
-     【更新版本】
-     research-proposal.md：v2.0 → v3.0（大版本递增）
-
-     【更新 lineage】
-     - epoch-001
-     - epoch-002
-     - current
-
-     【添加 timeline 记录】
-```
-
----
-
-## 示例 3：阶段感知优化
-
-**场景**：选题处于不同阶段时的优化差异。
-
-### 场景 A：选题处于 exploration 阶段
-
-```
-Skill: 【阶段检测】exploration
-
-     【优化重点】选题聚焦、问题提炼
-
-     当前选题：技术对教育的影响
-
-     你希望：
-     A. 缩小选题范围（聚焦具体语境/概念/机制）
-     B. 明确研究问题（从宽泛到具体）
-     C. 选择研究类型（实证/阐释/批判）
-```
-
-### 场景 B：选题处于 planning 阶段
-
-```
-Skill: 【阶段检测】planning
-
-     【优化重点】基于文献对话优化选题
-
-     已有文献基础：15 篇
-     发现研究空白：
-     - [空白 1] 缺乏高等教育语境下的实证研究
-     - [空白 2] "批判性思维"概念未被历史化
-
-     你希望如何调整选题？
-
-     A. 基于研究空白 1 调整
-     B. 基于研究空白 2 调整
-     C. 综合多个空白重新定位
-     D. 保持当前方向，但在讨论中回应空白
-```
-
-### 场景 C：选题处于 execution 阶段
-
-```
-Skill: 【阶段检测】execution
-
-     【优化重点】基于初步结果调整选题
-
-     初步结果已获得，可能需要调整选题。
-
-     发现摘要：
-     - 发现 1：使用时长与论证评估呈正相关（意外）
-     - 发现 2：娱乐类应用使用频率更高，但学习类应用与论证评估正相关
-
-     与原假设的差异：
-     - 原假设：负相关
-     - 实际：使用类型起调节作用
-
-     你希望如何调整？
-
-     A. 修订研究问题：移动设备使用类型对论证评估的差异化影响
-     B. 调整假设：考虑使用类型的中介/调节作用
-     C. 保持原问题，调整解释框架
-     D. 考虑研究转向（pivot）
-```
-
----
-
-## 示例 4：完整的历史维护
-
-**场景**：展示 `.growth/` 文件夹如何记录项目演化。
-
-### timeline.md 的累积记录
-
-```markdown
-# Timeline: 项目时间线
-
-| 时间戳 | 事件 | 阶段 | 详细说明 | 关联文件 |
-|--------|------|------|----------|----------|
-| 2026-02-01T10:00:00Z | 选题创建 | exploration | 从模糊idea出发 | exploration/idea-log.md |
-| 2026-02-01T11:00:00Z | 检索方向生成 | planning | 调用 search-planner | planning/search-plan-v1.md |
-| 2026-02-03T14:00:00Z | 素材库导入 | planning | 导入 15 篇素材 | assets/material_cards/ |
-| 2026-02-05T10:00:00Z | 文献对话完成 | planning | 发现研究空白 | planning/research-gap.md |
-| 2026-02-08T09:00:00Z | 研究问题调整 | exploration | 选题优化 | exploration/research-proposal.md (v1.1) |
-| 2026-02-15T10:00:00Z | 研究设计完成 | design | 基于文献优化方案 | design/research-plan.md |
-| 2026-03-01T10:00:00Z | 迭代转向 | execution | 基于数据调整 | execution/iteration-history.md |
-| 2026-03-15T16:00:00Z | 研究问题修订 | execution | 修订研究问题 | exploration/research-proposal.md (v3.0) |
-| 2026-04-01T10:30:00Z | 论证生成 | output | 整合研究成果 | output/arguments.yaml |
-```
-
-### epochs/ 的阶段划分
-
-```
-.growth/epochs/
-├── epoch-001-exploration.md
-│   └── 2026-02-01 ~ 2026-02-08 | 从idea到研究方案（v1.0 → v1.1）
-├── epoch-002-planning.md
-│   └── 2026-02-01 ~ 2026-02-05 | 文献检索与对话
-├── epoch-003-design.md
-│   └── 2026-02-08 ~ 2026-02-15 | 研究设计与初次执行
-└── epoch-004-execution.md
-    └── 2026-02-15 ~ 2026-03-15 | 研究迭代与转向
-```
-
-### mutations/ 的变更记录
-
-```
-.growth/mutations/
-├── mutation-001.md
-│   └── 2026-03-15 | 研究问题调整 | 从"使用频率的影响"到"使用类型的差异化影响"
-└── mutation-002.md
-    └── 2026-03-20 | 研究设计调整 | 增加使用类型的调节变量
-```
-
----
-
-## 交互模式总结
-
-### 协作式对话特点
-
-1. **始终提供选项** - A/B/C 模式
-2. **AI 自我批判** - 给建议时说明局限
-3. **鼓励迭代** - 随时可以回退调整
-4. **跳跃式工作** - 不强制线性流程
-5. **上下文感知** - 自动加载相关文件
-6. **阶段感知** - 根据所处阶段调整策略
-7. **历史意识** - 通过 `.growth/` 了解演化
-
-### 典型交互模式
-
-| 场景 | 推荐模式 | 理由 |
-|------|----------|------|
-| 从零开始 | A（AI建议） | 快速头脑风暴 |
-| 有素材库 | B（AI分析） | 基于具体材料 |
-| 已有明确想法 | C（用户主导） | 用户提供，AI批判 |
-| 优化选题（exploration） | A 或 B | 选题聚焦 |
-| 优化选题（planning） | B | 基于文献空白 |
-| 优化选题（execution） | C | 基于初步结果 |
-| 生成检索方向 | A 或 B | 视素材库情况 |
-| 文献对话 | B（必须） | 需要素材卡片 |
-
----
-
-更多交互模式说明，见 `references/interaction-patterns.md`
+更多交互模式说明，见 `interaction-patterns.md`
