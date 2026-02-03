@@ -2,6 +2,22 @@
 
 本文档提供交互式检索执行的完整工作流程。
 
+## 环境准备（首次使用必需）
+
+```bash
+# 1. 确保在项目根目录（包含 .venv 的目录）
+cd <项目根目录>
+
+# 2. 安装 CNKI 工具依赖（使用根目录 .venv）
+uv pip install -r .claude/skills/search-planner/scripts/cnki-search-tool/requirements.txt
+
+# 3. 安装 Playwright 浏览器
+uv run playwright install
+
+# 4. 安装 Semantic Scholar 工具依赖
+uv pip install -r .claude/skills/search-planner/scripts/paper-search-tool/requirements.txt
+```
+
 ## 工作流程概览
 
 ```
@@ -86,15 +102,16 @@
 
 ```bash
 # 检索式 1
-python3 .claude/skills/search-planner/scripts/cnki-search-tool/main.py \
+cd .claude/skills/search-planner/scripts/cnki-search-tool
+uv run main.py \
     adv "TI='媒介物质性'" \
-    -o topics/人机物共进化传播史/planning/temp/cnki_01.yaml \
+    -o topics/<选题名称>/planning/temp/cnki_01.yaml \
     --articles 20
 
 # 检索式 2
-python3 .claude/skills/search-planner/scripts/cnki-search-tool/main.py \
+uv run main.py \
     adv "SU='媒介环境学'+'技术哲学'" \
-    -o topics/人机物共进化传播史/planning/temp/cnki_02.yaml \
+    -o topics/<选题名称>/planning/temp/cnki_02.yaml \
     --articles 20
 
 # ... 其他检索式
@@ -104,15 +121,16 @@ python3 .claude/skills/search-planner/scripts/cnki-search-tool/main.py \
 
 ```bash
 # 检索式 1
-python3 .claude/skills/search-planner/scripts/paper-search-tool/search_papers.py \
+cd .claude/skills/search-planner/scripts/paper-search-tool
+uv run search_papers.py \
     -s "media materiality" \
-    -o topics/人机物共进化传播史/planning/temp/s2_01.yaml \
+    -o topics/<选题名称>/planning/temp/s2_01.yaml \
     --max-results 30
 
 # 检索式 2
-python3 .claude/skills/search-planner/scripts/paper-search-tool/search_papers.py \
+uv run search_papers.py \
     -s "media archaeology" \
-    -o topics/人机物共进化传播史/planning/temp/s2_02.yaml \
+    -o topics/<选题名称>/planning/temp/s2_02.yaml \
     --max-results 30
 
 # ... 其他检索式

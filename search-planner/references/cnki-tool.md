@@ -4,10 +4,30 @@
 
 `cnki-search-tool` 是 CNKI（中国知网）的高级检索工具，支持复杂的检索式和中文论文元数据获取。
 
+## 环境准备
+
+**首次使用前，需要安装依赖**：
+
+```bash
+# 1. 确保在项目根目录（包含 .venv 的目录）
+cd <项目根目录>
+
+# 2. 使用 uv 安装 CNKI 工具的依赖（使用根目录 .venv）
+uv pip install -r .claude/skills/search-planner/scripts/cnki-search-tool/requirements.txt
+
+# 3. 安装 Playwright 浏览器
+uv run playwright install
+```
+
 ## 命令格式
 
 ```bash
-python3 .claude/skills/search-planner/scripts/cnki-search-tool/main.py \
+# 切换到工具目录
+cd .claude/skills/search-planner/scripts/cnki-search-tool
+
+# 使用 uv run 执行检索（使用根目录 .venv）
+# 注意：全局选项（如 --headless）必须放在子命令之前
+uv run main.py --headless \
     adv <检索式> \
     -o <输出文件.yaml> \
     --articles <数量> \
@@ -18,11 +38,14 @@ python3 .claude/skills/search-planner/scripts/cnki-search-tool/main.py \
 
 | 参数 | 说明 | 必需 | 示例 |
 |------|------|------|------|
+| `--headless` | 无头模式（不显示浏览器） | 否，默认 True | `--headless` 或 `--no-headless` |
 | `adv` | 高级检索模式 | 是 | `adv` |
 | `<检索式>` | CNKI 高级检索式 | 是 | `"TI='媒介物质性'"` |
 | `-o, --output` | 输出文件路径（YAML 格式） | 是 | `output.yaml` |
-| `--articles` | 每个检索式获取的论文数 | 否，默认 20 | `50` |
+| `--articles` | 每个检索式获取的论文数 | 否，默认 5 | `20` |
 | `--pool-size` | 浏览器并发数 | 否，默认 5 | `3` |
+
+**重要**：全局选项（如 `--headless`）必须放在子命令（如 `adv`）之前。
 
 ## CNKI 高级检索语法
 
@@ -110,9 +133,11 @@ articles:
 ### 场景1：单次检索
 
 ```bash
-python3 .claude/skills/search-planner/scripts/cnki-search-tool/main.py \
+cd .claude/skills/search-planner/scripts/cnki-search-tool
+
+uv run main.py --headless \
     adv "TI='媒介物质性'" \
-    -o topics/人机物共进化传播史/planning/cnki_results.yaml \
+    -o topics/<选题名称>/planning/cnki_results.yaml \
     --articles 30
 ```
 
@@ -121,6 +146,11 @@ python3 .claude/skills/search-planner/scripts/cnki-search-tool/main.py \
 在 Claude 中调用多次命令：
 
 ```python
+import subprocess
+import os
+
+os.chdir('.claude/skills/search-planner/scripts/cnki-search-tool')
+
 queries = [
     "TI='媒介物质性'",
     "SU='媒介环境学'",
@@ -129,9 +159,9 @@ queries = [
 
 for query in queries:
     subprocess.run([
-        "python3", "cnki-search-tool/main.py",
+        "uv", "run", "main.py", "--headless",
         "adv", query,
-        "-o", f"results_{query.replace(\"'\", \"\")}.yaml",
+        "-o", f"topics/<选题名称>/planning/results_{query.replace(\"'\", \"\")}.yaml",
         "--articles", "20"
     ])
 ```
@@ -142,11 +172,12 @@ for query in queries:
 
 ## 注意事项
 
-1. **并发数限制**：`--pool-size` 不宜过大（建议 3-5），否则可能触发反爬
-2. **验证码处理**：如遇到验证码，降低并发数或手动处理
-3. **检索式引号**：检索式中的字符串必须用单引号包裹（如 `TI='媒介物质性'`）
-4. **输出文件格式**：建议使用 `.yaml` 格式，便于后续处理
-5. **网络要求**：需要稳定的网络连接，CNKI 访问可能需要校园网或 VPN
+1. **选项顺序**：全局选项（`--headless`）必须放在子命令之前，例如 `uv run main.py --headless adv ...`
+2. **并发数限制**：`--pool-size` 不宜过大（建议 3-5），否则可能触发反爬
+3. **验证码处理**：如遇到验证码，使用 `--no-headless` 手动处理，或降低并发数
+4. **检索式引号**：检索式中的字符串必须用单引号包裹（如 `TI='媒介物质性'`）
+5. **输出文件格式**：建议使用 `.yaml` 格式，便于后续处理
+6. **网络要求**：需要稳定的网络连接，CNKI 访问可能需要校园网或 VPN
 
 ## 故障排除
 

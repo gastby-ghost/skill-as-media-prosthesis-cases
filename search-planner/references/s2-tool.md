@@ -4,10 +4,26 @@
 
 `paper-search-tool` 是基于 Semantic Scholar API 的论文检索工具，支持英文论文的快速检索和元数据获取。
 
+## 环境准备
+
+**首次使用前，需要安装依赖**：
+
+```bash
+# 1. 确保在项目根目录（包含 .venv 的目录）
+cd <项目根目录>
+
+# 2. 使用 uv 安装 S2 工具的依赖（使用根目录 .venv）
+uv pip install -r .claude/skills/search-planner/scripts/paper-search-tool/requirements.txt
+```
+
 ## 命令格式
 
 ```bash
-python3 .claude/skills/search-planner/scripts/paper-search-tool/search_papers.py \
+# 切换到工具目录
+cd .claude/skills/search-planner/scripts/paper-search-tool
+
+# 使用 uv run 执行检索（使用根目录 .venv）
+uv run search_papers.py \
     -s <检索词> \
     -o <输出文件.yaml> \
     --max-results <数量>
@@ -142,15 +158,22 @@ search_expressions:
 ### 场景1：单次检索
 
 ```bash
-python3 .claude/skills/search-planner/scripts/paper-search-tool/search_papers.py \
+cd .claude/skills/search-planner/scripts/paper-search-tool
+
+uv run search_papers.py \
     -s "media materiality" \
-    -o topics/人机物共进化传播史/planning/s2_results.yaml \
+    -o topics/<选题名称>/planning/s2_results.yaml \
     --max-results 50
 ```
 
 ### 场景2：多检索式批量检索
 
 ```python
+import subprocess
+import os
+
+os.chdir('.claude/skills/search-planner/scripts/paper-search-tool')
+
 queries = [
     "media materiality",
     "media archaeology",
@@ -159,9 +182,9 @@ queries = [
 
 for query in queries:
     subprocess.run([
-        "python3", "paper-search-tool/search_papers.py",
+        "uv", "run", "search_papers.py",
         "-s", query,
-        "-o", f"s2_results_{query.replace(' ', '_')}.yaml",
+        "-o", f"topics/<选题名称>/planning/s2_results_{query.replace(' ', '_')}.yaml",
         "--max-results", "30"
     ])
 ```
@@ -170,10 +193,12 @@ for query in queries:
 
 ```bash
 # 1. 先检索 CNKI 中文文献
-python3 cnki-search-tool/main.py adv "TI='媒介物质性'" -o cnki.yaml
+cd .claude/skills/search-planner/scripts/cnki-search-tool
+uv run main.py adv "TI='媒介物质性'" -o topics/<选题名称>/planning/cnki.yaml
 
 # 2. 再检索 Semantic Scholar 英文文献
-python3 paper-search-tool/search_papers.py -s "media materiality" -o s2.yaml
+cd ../paper-search-tool
+uv run search_papers.py -s "media materiality" -o topics/<选题名称>/planning/s2.yaml
 
 # 3. Claude 合并并去重
 ```
