@@ -58,6 +58,10 @@ def article_to_result_dict(article, source: str) -> Dict[str, Any]:
     # 添加 BibTeX（已包含作者信息）
     result["bibtex"] = article_to_bibtex(article)
 
+    # 添加期刊分区信息（如果有）
+    if hasattr(article, 'journal_ranking') and article.journal_ranking:
+        result["journal_ranking"] = article.journal_ranking
+
     return result
 
 
@@ -68,7 +72,8 @@ def search_semantic_scholar(
     venue: Optional[List[str]] = None,
     fields_of_study: Optional[List[str]] = None,
     min_citation_count: Optional[int] = None,
-    max_results: int = 100
+    max_results: int = 100,
+    enable_ranking: bool = True
 ) -> List[Dict[str, Any]]:
     """
     搜索 Semantic Scholar
@@ -80,6 +85,7 @@ def search_semantic_scholar(
     :param fields_of_study: 研究领域列表
     :param min_citation_count: 最小引用数
     :param max_results: 最大结果数
+    :param enable_ranking: 是否启用期刊分区查询
     :return: 结果字典列表
     """
     if query is None:
@@ -91,9 +97,11 @@ def search_semantic_scholar(
         print(f"  年份: {year}")
     if max_results:
         print(f"  最大结果: {max_results}")
+    if enable_ranking:
+        print(f"  期刊分区查询: 已启用")
 
     try:
-        searcher = SemanticScholarSearcher()
+        searcher = SemanticScholarSearcher(enable_ranking=enable_ranking)
         articles = searcher.search(
             query=query,
             year=year,
@@ -138,6 +146,7 @@ def main():
     parser.add_argument('--field', nargs='+', help="研究领域列表")
     parser.add_argument('--min-citation', type=int, help="最小引用数")
     parser.add_argument('--max-results', type=int, default=100, help="最大结果数（默认: 100）")
+    parser.add_argument('--no-ranking', action='store_true', help="禁用期刊分区查询")
 
     args = parser.parse_args()
 
@@ -168,7 +177,8 @@ def main():
         venue=args.venue,
         fields_of_study=args.field,
         min_citation_count=args.min_citation,
-        max_results=args.max_results
+        max_results=args.max_results,
+        enable_ranking=not args.no_ranking
     )
 
     search_expressions.append({

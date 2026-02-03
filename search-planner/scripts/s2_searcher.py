@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 sys.path.insert(0, '/home/shan/Humans_Mechines_Evolution/.claude/skills/search-planner/scripts/semanticscholar')
 
 from semanticscholar import SemanticScholar
+from journal_ranker import get_journal_ranking
 
 
 @dataclass
@@ -19,7 +20,7 @@ class Article:
     """论文数据结构"""
     title: str
     url: str
-    authors: List[str] = field(default_factory=list)
+    authors: List[str] = field(default_factory=list)  # 仅用于生成 BibTeX
     journal: str = ""
     year: str = ""
     abstract: str = ""
@@ -27,23 +28,29 @@ class Article:
     venue: str = ""
     citation_count: int = 0
     paper_id: str = ""
+    journal_ranking: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
         """转换为字典"""
-        return {
+        result = {
             "title": self.title,
             "url": self.url,
-            "authors": self.authors,
             "journal": self.journal,
-            "year": self.year,
             "detail": {
                 "abstract": self.abstract,
                 "keywords": self.keywords,
                 "venue": self.venue,
-                "citation_count": self.citation_count
+                "citation_count": self.citation_count,
+                "year": self.year
             },
             "paper_id": self.paper_id
         }
+
+        # 添加期刊分区信息（如果有）
+        if self.journal_ranking:
+            result["journal_ranking"] = self.journal_ranking
+
+        return result
 
 
 class SemanticScholarSearcher:
@@ -51,13 +58,15 @@ class SemanticScholarSearcher:
 
     API_URL = "https://api.semanticscholar.org"
 
-    def __init__(self, api_key: Optional[str] = None):
+    def __init__(self, api_key: Optional[str] = None, enable_ranking: bool = True):
         """
         初始化 Semantic Scholar 搜索器
 
         :param api_key: 可选的 API 密钥（用于提高请求限制）
+        :param enable_ranking: 是否启用期刊分区查询
         """
         self.sch = SemanticScholar(api_key=api_key)
+        self.enable_ranking = enable_ranking
 
     def search(
         self,
@@ -204,6 +213,13 @@ class SemanticScholarSearcher:
         if hasattr(paper, 'paperId'):
             paper_id = paper.paperId
 
+        # 查询期刊分区信息
+        journal_ranking = {}
+        if self.enable_ranking and journal:
+            ranking = get_journal_ranking(journal)
+            if ranking and (ranking.get('jcr') or ranking.get('cas')):
+                journal_ranking = ranking
+
         return Article(
             title=paper.title if hasattr(paper, 'title') else "N/A",
             url=url,
@@ -213,7 +229,8 @@ class SemanticScholarSearcher:
             abstract=abstract,
             keywords=keywords,
             citation_count=citation_count,
-            paper_id=paper_id
+            paper_id=paper_id,
+            journal_ranking=journal_ranking
         )
 
 
@@ -224,7 +241,8 @@ def search_semantic_scholar(
     fields_of_study: Optional[List[str]] = None,
     min_citation_count: Optional[int] = None,
     limit: int = 100,
-    max_results: int = 100
+    max_results: int = 100,
+    enable_ranking: bool = True
 ) -> List[Article]:
     """
     搜索 Semantic Scholar 的便捷函数
@@ -236,9 +254,10 @@ def search_semantic_scholar(
     :param min_citation_count: 最小引用数
     :param limit: 每次请求返回的最大结果数
     :param max_results: 总共要获取的最大结果数
+    :param enable_ranking: 是否启用期刊分区查询
     :return: 论文列表
     """
-    searcher = SemanticScholarSearcher()
+    searcher = SemanticScholarSearcher(enable_ranking=enable_ranking)
     articles = searcher.search(
         query=query,
         year=year,
@@ -268,8 +287,16 @@ if __name__ == '__main__':
     for i, article in enumerate(articles[:5], 1):
         print(f"\n论文 {i}:")
         print(f"  标题: {article.title}")
-        print(f"  作者: {', '.join(article.authors)}")
         print(f"  年份: {article.year}")
         print(f"  期刊: {article.journal}")
+        if article.journal_ranking:
+            print(f"  期刊分区信息:")
+            if article.journal_ranking.get('jcr'):
+                jcr = article.journal_ranking['jcr']
+                print(f"    JCR影响因子: {jcr.get('impact_factor', 'N/A')}")
+                print(f"    JCR分区: {jcr.get('quartile', 'N/A')}")
+            if article.journal_ranking.get('cas'):
+                cas = article.journal_ranking['cas']
+                print(f"    中科院分区: {cas.get('main_category')} {cas.get('main_zone')}区")
         if article.abstract:
             print(f"  摘要: {article.abstract[:100]}...")
