@@ -137,13 +137,15 @@ cd .claude/skills/search-planner/scripts/cnki-search-tool
 
 uv run main.py --headless \
     adv "TI='媒介物质性'" \
-    -o topics/<选题名称>/planning/cnki_results.yaml \
+    -o /tmp/cnki_01.yaml \
     --articles 30
 ```
 
+**注意**：在 search-planner 工作流中，本工具由 **subagent 调用**，只需输出到临时文件（`/tmp/`）。主任务负责读取临时文件、合并结果、保存到统一路径。
+
 ### 场景2：多检索式批量检索
 
-在 Claude 中调用多次命令：
+**重要**：每次命令只执行一个检索表达式并保存到一个文件。如需多个检索，请多次调用命令：
 
 ```python
 import subprocess
@@ -152,23 +154,29 @@ import os
 os.chdir('.claude/skills/search-planner/scripts/cnki-search-tool')
 
 queries = [
-    "TI='媒介物质性'",
-    "SU='媒介环境学'",
-    "KY='技术哲学'"
+    ("TI='媒介物质性'", "/tmp/cnki_01.yaml"),
+    ("SU='媒介环境学'", "/tmp/cnki_02.yaml"),
+    ("KY='技术哲学'", "/tmp/cnki_03.yaml")
 ]
 
-for query in queries:
+for query, output_file in queries:
     subprocess.run([
         "uv", "run", "main.py", "--headless",
         "adv", query,
-        "-o", f"topics/<选题名称>/planning/results_{query.replace(\"'\", \"\")}.yaml",
+        "-o", output_file,
         "--articles", "20"
     ])
 ```
 
+**为什么这样设计**：
+- 每个检索式对应独立的输出文件，便于追溯和管理
+- 避免混合不同检索词的结果
+- 更容易在后续分析中定位来源
+- **临时文件**：输出到 `/tmp/`，由主任务负责合并到统一路径
+
 ### 场景3：与 Semantic Scholar 结合
 
-先检索 CNKI 中文文献，再检索 Semantic Scholar 英文文献，最后合并结果。
+先检索 CNKI 中文文献，再检索 Semantic Scholar 英文文献。两个工具都由 subagent 调用，输出到临时文件，最后由主任务合并并保存到统一路径 `planning/search-results.yaml`。
 
 ## 注意事项
 

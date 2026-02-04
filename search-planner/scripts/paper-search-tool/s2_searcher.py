@@ -4,15 +4,19 @@ Semantic Scholar 搜索器
 使用官方 semanticscholar Python 库
 """
 import sys
+import os
 from datetime import datetime
 from typing import List, Dict, Any, Optional
 from dataclasses import dataclass, field
 
-# 设置路径以使用本地 semanticscholar 库
-sys.path.insert(0, '/home/shan/Humans_Mechines_Evolution/.claude/skills/search-planner/scripts/semanticscholar')
+# 设置路径以使用本地 semanticscholar 库（paper-search-tool 下的版本）
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'semanticscholar'))
+# 添加当前目录以导入 proxy_manager
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from semanticscholar import SemanticScholar
 from journal_ranker import get_journal_ranking
+from proxy_manager import ProxyManager
 
 
 @dataclass
@@ -58,15 +62,26 @@ class SemanticScholarSearcher:
 
     API_URL = "https://api.semanticscholar.org"
 
-    def __init__(self, api_key: Optional[str] = None, enable_ranking: bool = True):
+    def __init__(self, api_key: Optional[str] = None, enable_ranking: bool = True, use_proxy: bool = True):
         """
         初始化 Semantic Scholar 搜索器
 
         :param api_key: 可选的 API 密钥（用于提高请求限制）
         :param enable_ranking: 是否启用期刊分区查询
+        :param use_proxy: 是否使用代理（默认 True）
         """
-        self.sch = SemanticScholar(api_key=api_key)
+        # 创建代理管理器（如果启用）
+        proxy_manager = None
+        if use_proxy:
+            proxy_manager = ProxyManager(proxy_lifetime=300, max_failures=20)
+            if proxy_manager.is_enabled:
+                print(f"✓ 代理已启用")
+            else:
+                print(f"⚠ 代理未配置，将使用直连")
+
+        self.sch = SemanticScholar(api_key=api_key, proxy_manager=proxy_manager)
         self.enable_ranking = enable_ranking
+        self.proxy_manager = proxy_manager
 
     def search(
         self,
@@ -242,7 +257,8 @@ def search_semantic_scholar(
     min_citation_count: Optional[int] = None,
     limit: int = 100,
     max_results: int = 100,
-    enable_ranking: bool = True
+    enable_ranking: bool = True,
+    use_proxy: bool = True
 ) -> List[Article]:
     """
     搜索 Semantic Scholar 的便捷函数
@@ -255,9 +271,10 @@ def search_semantic_scholar(
     :param limit: 每次请求返回的最大结果数
     :param max_results: 总共要获取的最大结果数
     :param enable_ranking: 是否启用期刊分区查询
+    :param use_proxy: 是否使用代理（默认 True）
     :return: 论文列表
     """
-    searcher = SemanticScholarSearcher(enable_ranking=enable_ranking)
+    searcher = SemanticScholarSearcher(enable_ranking=enable_ranking, use_proxy=use_proxy)
     articles = searcher.search(
         query=query,
         year=year,

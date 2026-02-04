@@ -162,9 +162,11 @@ cd .claude/skills/search-planner/scripts/paper-search-tool
 
 uv run search_papers.py \
     -s "media materiality" \
-    -o topics/<选题名称>/planning/s2_results.yaml \
+    -o /tmp/s2_01.yaml \
     --max-results 50
 ```
+
+**注意**：在 search-planner 工作流中，本工具由 **subagent 调用**，只需输出到临时文件（`/tmp/`）。主任务负责读取临时文件、合并结果、保存到统一路径。
 
 ### 场景2：多检索式批量检索
 
@@ -175,32 +177,34 @@ import os
 os.chdir('.claude/skills/search-planner/scripts/paper-search-tool')
 
 queries = [
-    "media materiality",
-    "media archaeology",
-    "actor-network theory media"
+    ("media materiality", "/tmp/s2_01.yaml"),
+    ("media archaeology", "/tmp/s2_02.yaml"),
+    ("actor-network theory media", "/tmp/s2_03.yaml")
 ]
 
-for query in queries:
+for query, output_file in queries:
     subprocess.run([
         "uv", "run", "search_papers.py",
         "-s", query,
-        "-o", f"topics/<选题名称>/planning/s2_results_{query.replace(' ', '_')}.yaml",
+        "-o", output_file,
         "--max-results", "30"
     ])
 ```
 
+**临时文件**：输出到 `/tmp/`，由主任务负责合并到统一路径。
+
 ### 场景3：与 CNKI 结合
 
 ```bash
-# 1. 先检索 CNKI 中文文献
+# 1. 先检索 CNKI 中文文献（输出到临时文件）
 cd .claude/skills/search-planner/scripts/cnki-search-tool
-uv run main.py adv "TI='媒介物质性'" -o topics/<选题名称>/planning/cnki.yaml
+uv run main.py adv "TI='媒介物质性'" -o /tmp/cnki_01.yaml
 
-# 2. 再检索 Semantic Scholar 英文文献
+# 2. 再检索 Semantic Scholar 英文文献（输出到临时文件）
 cd ../paper-search-tool
-uv run search_papers.py -s "media materiality" -o topics/<选题名称>/planning/s2.yaml
+uv run search_papers.py -s "media materiality" -o /tmp/s2_01.yaml
 
-# 3. Claude 合并并去重
+# 3. 主任务读取临时文件、合并并去重，保存到统一路径 planning/search-results.yaml
 ```
 
 ## 最佳实践

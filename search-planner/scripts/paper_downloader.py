@@ -37,11 +37,13 @@ class PaperDownloadHelper:
         download_dir: Path,
         headless: bool = False,
         browser_type: str = "chromium",
+        batch_size: int = 5,
     ):
         self.input_file = Path(input_file)
         self.download_dir = Path(download_dir)
         self.headless = headless
         self.browser_type = browser_type
+        self.batch_size = batch_size
         self.console = Console()
 
         self.papers: List[Dict] = []
@@ -59,14 +61,31 @@ class PaperDownloadHelper:
         with open(self.input_file, "r", encoding="utf-8") as f:
             data = yaml.safe_load(f)
 
-        self.papers = data.get("papers", [])
-        metadata = data.get("metadata", {})
+        # 兼容两种格式：
+        # 1. 字典格式（旧）: {papers: [...], metadata: {...}}
+        # 2. 列表格式（新）: 直接的论文列表 [...]
+        if isinstance(data, dict):
+            self.papers = data.get("papers", [])
+            metadata = data.get("metadata", {})
+        elif isinstance(data, list):
+            self.papers = data
+            metadata = {}
+        else:
+            self.console.print(f"[red]错误: 不支持的 YAML 格式[/red]")
+            sys.exit(1)
+
+        # 统计等级信息
+        grade_counts = {}
+        for paper in self.papers:
+            grade = paper.get('grade', 'N/A')
+            grade_counts[grade] = grade_counts.get(grade, 0) + 1
+
+        grade_info = ', '.join([f"{k}: {v}" for k, v in sorted(grade_counts.items())])
 
         self.console.print(
             Panel(
-                f"[green]语言:[/green] {metadata.get('language', 'N/A')}\n"
                 f"[green]论文数量:[/green] {len(self.papers)}\n"
-                f"[green]优先级:[/green] {', '.join(metadata.get('priorities', []))}",
+                f"[green]等级分布:[/green] {grade_info}",
                 title="[cyan]加载论文列表[/cyan]",
             )
         )
@@ -77,18 +96,18 @@ class PaperDownloadHelper:
         table.add_column("序号", style="cyan", width=4)
         table.add_column("标题", style="white")
         table.add_column("期刊", style="yellow")
-        table.add_column("优先级", style="green")
+        table.add_column("等级", style="green")
         table.add_column("状态", style="blue")
 
         for i, paper in enumerate(self.papers, 1):
             status = "✓ 已下载" if paper.get("title") in self.downloaded_files else "待下载"
+            title = paper.get("title", "")
+            journal = paper.get("journal") or ""
             table.add_row(
                 str(i),
-                paper.get("title", "")[:50] + "..."
-                if len(paper.get("title", "")) > 50
-                else paper.get("title", ""),
-                paper.get("journal", "")[:30],
-                paper.get("priority", "N/A"),
+                title[:50] + "..." if len(title) > 50 else title,
+                journal[:30],
+                paper.get("grade", "N/A"),
                 status,
             )
 
@@ -127,15 +146,19 @@ class PaperDownloadHelper:
 
         return browser, context
 
-    async def open_paper_pages(self, context: BrowserContext):
-        """为每篇论文打开一个页面"""
+    async def open_batch(self, context: BrowserContext, papers: List[Dict], batch_num: int, total_batches: int) -> List[Page]:
+        """打开一批论文页面"""
         pages: List[Page] = []
 
-        for i, paper in enumerate(self.papers):
+        self.console.print(
+            f"\n[bold cyan]正在打开第 {batch_num}/{total_batches} 批论文 ({len(papers)} 篇)...[/bold cyan]"
+        )
+
+        for i, paper in enumerate(papers):
             url = paper.get("url", "")
             if not url:
                 self.console.print(
-                    f"[yellow]警告: 论文 #{i + 1} 没有 URL，跳过[/yellow]"
+                    f"[yellow]警告: 论文没有 URL，跳过[/yellow]"
                 )
                 continue
 
@@ -145,13 +168,12 @@ class PaperDownloadHelper:
                 pages.append(page)
 
                 self.console.print(
-                    f"[green]✓[/green] 已打开 [cyan]{i + 1}/{len(self.papers)}[/cyan]: "
-                    f"{paper.get('title', '')[:50]}..."
+                    f"[green]✓[/green] 已打开: {paper.get('title', '')[:50]}..."
                 )
 
             except Exception as e:
                 self.console.print(
-                    f"[red]✗[/red] 打开论文 #{i + 1} 失败: {e}"
+                    f"[red]✗[/red] 打开失败: {paper.get('title', '')[:50]}... - {e}"
                 )
 
         return pages
@@ -193,58 +215,101 @@ class PaperDownloadHelper:
             await asyncio.sleep(1)
 
     async def download_interactive(self):
-        """交互式下载流程"""
+        """交互式下载流程（分批处理）"""
         browser, context = await self.setup_browser()
 
         try:
-            # 打开所有论文页面
-            pages = await self.open_paper_pages(context)
+            # 将论文分批
+            total_papers = len(self.papers)
+            total_batches = (total_papers + self.batch_size - 1) // self.batch_size
 
-            if not pages:
-                self.console.print("[yellow]没有成功打开任何页面[/yellow]")
-                return
-
-            # 显示说明
             self.console.print(
                 Panel(
-                    "[cyan]使用说明:[/cyan]\n"
-                    "1. 浏览器窗口已打开，包含所有论文页面\n"
-                    "2. 请在每个页面上手动点击下载链接\n"
-                    "3. 处理可能出现的反爬验证\n"
-                    "4. 下载完成后，输入 'done' 结束\n"
-                    "5. 输入 'status' 查看下载状态",
-                    title="[bold]下载助手[/bold]",
+                    f"[cyan]共 {total_papers} 篇论文，分 {total_batches} 批，每批 {self.batch_size} 个标签页[/cyan]\n\n"
+                    f"[cyan]工作流程:[/cyan]\n"
+                    f"1. 每批打开 {self.batch_size} 个浏览器标签页\n"
+                    "2. 手动点击下载链接，处理反爬验证\n"
+                    "3. 下载完成后输入 'next' 继续下一批\n"
+                    "4. 输入 'skip' 跳过当前批，'done' 提前结束",
+                    title="[bold]论文下载助手[/bold]",
                 )
             )
 
-            # 监控下载
-            monitor_task = asyncio.create_task(
-                self.monitor_downloads(context, timeout=600)
-            )
+            # 分批处理
+            for batch_num in range(total_batches):
+                start_idx = batch_num * self.batch_size
+                end_idx = min(start_idx + self.batch_size, total_papers)
+                batch_papers = self.papers[start_idx:end_idx]
 
-            # 等待用户输入
-            while True:
-                response = await asyncio.get_event_loop().run_in_executor(
-                    None, input, "[yellow]下载助手>[/yellow] "
+                # 打开当前批次的页面
+                pages = await self.open_batch(context, batch_papers, batch_num + 1, total_batches)
+
+                if not pages:
+                    self.console.print("[yellow]当前批次没有成功打开任何页面[/yellow]")
+                    continue
+
+                # 等待用户完成当前批次
+                self.console.print(
+                    f"\n[yellow]请在浏览器中手动下载 {len(pages)} 篇论文[/yellow]"
+                )
+                self.console.print(
+                    f"[dim]下载目录: {self.download_dir}[/dim]"
                 )
 
-                response = response.strip().lower()
+                while True:
+                    try:
+                        response = await asyncio.get_event_loop().run_in_executor(
+                            None, input, "[yellow]完成后输入 'next' 继续，'skip' 跳过，'done' 结束>[/yellow] "
+                        )
 
-                if response == "done":
-                    monitor_task.cancel()
-                    break
-                elif response == "status":
-                    self.print_paper_list()
-                elif response == "help":
-                    self.console.print(
-                        "[cyan]命令: done (结束), status (状态), help (帮助)[/cyan]"
-                    )
-                else:
-                    self.console.print(
-                        "[yellow]未知命令。输入 'help' 查看帮助[/yellow]"
-                    )
+                        response = response.strip().lower()
+
+                        if response == "next" or response == "n":
+                            # 关闭当前批次的所有页面
+                            for page in pages:
+                                try:
+                                    await page.close()
+                                except:
+                                    pass
+                            break
+                        elif response == "skip":
+                            # 跳过当前批次
+                            for page in pages:
+                                try:
+                                    await page.close()
+                                except:
+                                    pass
+                            self.console.print("[yellow]已跳过当前批次[/yellow]")
+                            break
+                        elif response == "done":
+                            # 结束全部下载
+                            for page in pages:
+                                try:
+                                    await page.close()
+                                except:
+                                    pass
+                            self.console.print("[cyan]提前结束下载[/cyan]")
+                            return
+                        else:
+                            self.console.print(
+                                "[yellow]命令: next/继续, skip/跳过, done/结束[/yellow]"
+                            )
+                    except EOFError:
+                        # 非交互式环境，等待用户操作
+                        self.console.print("[yellow]按 Ctrl+C 结束当前批次...[/yellow]")
+                        try:
+                            await asyncio.sleep(300)  # 等待5分钟
+                        except asyncio.CancelledError:
+                            pass
+                        for page in pages:
+                            try:
+                                await page.close()
+                            except:
+                                pass
+                        break
 
             # 最终状态
+            self.console.print("\n[cyan bold]✓ 所有批次已完成！[/cyan bold]")
             self.console.print("\n[cyan]最终下载状态:[/cyan]")
             self.print_paper_list()
 
@@ -278,16 +343,22 @@ async def main_async(args):
         download_dir=args.download_dir,
         headless=args.headless,
         browser_type=args.browser,
+        batch_size=args.batch_size,
     )
 
     helper.load_papers()
     helper.print_paper_list()
 
-    # 确认开始
-    response = input("\n[yellow]是否开始下载？(y/n): [/yellow]")
-    if response.lower() != "y":
-        print("已取消")
-        return
+    # 确认开始（除非使用了 --yes 参数）
+    if not args.yes:
+        try:
+            response = input("\n[yellow]是否开始下载？(y/n): [/yellow]")
+            if response.lower() != "y":
+                print("已取消")
+                return
+        except EOFError:
+            # 非交互式环境，自动开始
+            print("\n[yellow]自动开始下载...[/yellow]")
 
     await helper.download_interactive()
     helper.save_download_record()
@@ -326,6 +397,18 @@ def main():
         choices=["chromium", "firefox", "webkit"],
         default="chromium",
         help="浏览器类型（默认：chromium）",
+    )
+    parser.add_argument(
+        "-y",
+        "--yes",
+        action="store_true",
+        help="跳过确认，直接开始下载",
+    )
+    parser.add_argument(
+        "--batch-size",
+        type=int,
+        default=5,
+        help="每批打开的标签页数量（默认：5）",
     )
 
     args = parser.parse_args()

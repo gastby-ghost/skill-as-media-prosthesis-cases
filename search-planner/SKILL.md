@@ -1,216 +1,240 @@
 ---
 name: search-planner
-description: 智能检索执行系统 - Claude 直接调用 CNKI 和 Semantic Scholar 检索工具，智能分析论文质量并标注等级，自动过滤低质量文献，生成必读书目清单。
+description: 智能检索执行系统 - Claude 直接调用 CNKI 和 Semantic Scholar 检索工具，智能分析论文质量并自动删除低质量论文。使用场景：(1) 执行文献检索并生成必读书目清单，(2) 迭代优化检索策略直到达到质量目标，(3) 合并多轮检索结果并去重，(4) 批量下载高质量论文。触发命令：「检索执行 [选题名称]」、「检索执行 [选题名称] --iteration [N]」、「检索执行 @topics/xxx」
 ---
 
 # Search Planner - 智能检索执行系统
 
 ## 核心功能
 
-智能检索执行系统，Claude 直接调用检索工具并智能分析：
+智能检索执行系统，基于项目上下文自动执行文献检索：
 
-- 基于项目上下文动态生成检索策略
+- 动态生成中英文检索策略
 - 直接调用 CNKI 和 Semantic Scholar 检索工具
-- 智能评估论文相关性并标注等级（P0/P1/P2/P3）
-- **自动移除 P3 论文**（不相关），保留 P0/P1/P2
-- **生成必读书目清单**（P0 核心必读 + P1 重要参考）
-- 基于分析结果决定优化策略并判断是否继续迭代
+- 使用 DeepSeek API 并发分析论文质量（20并发）
+- **自动删除 P2/P3 论文**，原文件只保留 P0/P1
+- **自动判断是否继续迭代**（无需用户确认）
+- 最终合并后由用户审查确认才下载
 
 ## 触发命令
 
-- `检索执行 [选题]` - 执行检索后由 Claude 智能分析
-- `检索执行 @topics/xxx` - 基于 topic 目录执行检索
-- `检索执行 [选题] --dimension 理论` - 只检索指定维度
-- `检索执行 [选题] --iteration 2` - 执行第 N 轮迭代
+```bash
+# 执行检索
+检索执行 [选题名称]
+
+# 指定迭代轮次
+检索执行 [选题名称] --iteration 2
+
+# 基于 topic 目录
+检索执行 @topics/xxx
+```
 
 ## 快速开始
 
-### 检索执行工作流程
+### 3步完成文献检索
+
+1. **生成检索策略**
+   ```
+   Claude 自动分析研究问题 → 生成中英文检索式
+   ```
+
+2. **查找并分析**
+   ```
+   执行检索（CNKI + S2） → 智能分析（DeepSeek） → 生成书籍清单 + 检索总结
+   ```
+
+3. **自动迭代 + 最终下载**
+   ```
+   基于检索总结自动判断是否继续 → 达标后合并 → 用户审查 → 下载
+   ```
+
+**无需手动干预**：迭代过程全自动，只需最终审查和确认下载
+
+## 工作流程概览
 
 ```
-用户请求 → Claude生成策略 → 调用检索工具 → 智能分析 → 优化决策 → 继续迭代/完成
+┌─────────────────────────────────────────────────────────────────┐
+│ 1. 生成检索策略（Claude）                                         │
+│    参见：[02-retrieval-strategy.md](references/steps/02-retrieval-strategy.md) │
+└────────────────────────────┬────────────────────────────────────┘
+                             ↓
+┌─────────────────────────────────────────────────────────────────┐
+│ 2. 查找并分析（⚠️ 必须使用 subagent）                            │
+│    参见：[03-execution-quality-analysis.md](references/steps/03-execution-quality-analysis.md) │
+│    ├─ Subagent 自主读取检索策略文档并执行完整流程                │
+│    ├─ 执行检索（CNKI + Semantic Scholar）                       │
+│    ├─ 智能分析（DeepSeek API并发，自动删除P2/P3）                │
+│    ├─ 生成必读书籍清单（基于论文引用提取）                       │
+│    └─ 生成检索总结（为优化决策提供上下文）                       │
+└────────────────────────────┬────────────────────────────────────┘
+                             ↓
+┌─────────────────────────────────────────────────────────────────┐
+│ 3. 自动优化与迭代（Claude 自动判断，无需用户确认）               │
+│    参见：[04-optimization-decision.md](references/steps/04-optimization-decision.md) │
+│    ├─ 评估检索质量（论文数量 + P0/P1比例）                       │
+│    ├─ 识别研究空白与覆盖不足                                     │
+│    └─ 决定优化策略：                                             │
+│       ├─ ✅ 达标 → 停止迭代，进入下一步                          │
+│       └─ ⚠️ 未达标 → 回到步骤1，生成优化后的检索策略（循环）     │
+└────────────────────────────┬────────────────────────────────────┘
+                             ↓ (达标后)
+┌─────────────────────────────────────────────────────────────────┐
+│ 4. 最终合并（所有迭代）                                          │
+│    参见：[05-merge-download.md](references/steps/05-merge-download.md) │
+│    ├─ 合并所有迭代的 P0/P1 论文                                  │
+│    └─ 去重并输出 merged-papers.yaml                             │
+└────────────────────────────┬────────────────────────────────────┘
+                             ↓
+┌─────────────────────────────────────────────────────────────────┐
+│ 5. 用户审查与确认（⚠️ 必须执行）                                  │
+│    └─ 用户审查 merged-papers.yaml 并确认                        │
+└────────────────────────────┬────────────────────────────────────┘
+                             ↓
+┌─────────────────────────────────────────────────────────────────┐
+│ 6. 下载论文（需用户确认）                                        │
+│    └─ 批量下载 P0/P1 论文到 material/ 目录                      │
+└─────────────────────────────────────────────────────────────────┘
 ```
 
-**详细工作流程**：见 [workflow.md](references/workflow.md)
-
-### 工具使用方法
-
-- **CNKI 检索工具**：见 [cnki-tool.md](references/cnki-tool.md)
-- **Semantic Scholar 检索工具**：见 [s2-tool.md](references/s2-tool.md)
-
-### 检索策略示例
-
-常见研究领域的检索策略：见 [retrieval-strategies.md](references/retrieval-strategies.md)
-
-## 输入输出说明
-
-### 输入：项目上下文（按优先级自动加载）
-
-**优先级 1: 历史检索记录**（最高优先级）
-- 自动检测并读取最新的 `planning/reading-list-v{N}.md`
-- 首次调用：无历史记录
-- 后续调用：读取所有历史版本，基于最新版本迭代
-
-**优先级 2-10: 项目状态文件**
-1. `exploration/research-proposal.md` - 现有研究方案
-2. `exploration/idea-log.md` - 选题想法记录
-3. `planning/literature-matrix.md` - 文献整理矩阵
-4. `planning/research-gap.md` - 研究空白分析
-5. `design/research-plan.md` - 研究设计
-6. `execution/iteration-history.md` - 迭代历史
-7. `.growth/timeline.md` - 项目时间线
-8. `assets/material_cards/*.md` - 素材卡片
-9. `project.json` - 项目元数据
-
-### 输出文件
-
-| 文件路径 | 内容 | 保留论文 |
-|---------|------|----------|
-| `planning/search-results-v{N}-iter{M}-{维度}.yaml` | 原始检索结果 | 全部 |
-| `planning/search-analysis-v{N}-iter{M}-{维度}.yaml` | 智能分析报告 | P0/P1/P2 |
-| `planning/search-decision-v{N}-iter{M}-{维度}.md` | 优化决策报告 | - |
-| `planning/reading-list-v{N}.md` | **必读书目清单** | P0/P1 |
-| `planning/search-summary-v{N}.md` | 检索总结报告 | - |
-
-**重要**：
-- 自动移除 P3（不相关）论文
-- **`reading-list-v{N}.md`** 是独立文件，包含 **P0 核心必读** 和 **P1 重要参考**，附带下载链接
+**迭代循环**：步骤1 → 步骤2 → 步骤3 → （如需继续）→ 步骤1
 
 ## 论文等级标准
 
-**详细标准**：见 [paper-grading.md](references/paper-grading.md)
-
-### 快速参考
-
-| 等级 | 定义 | 阅读建议 |
+| 等级 | 定义 | 处理方式 |
 |------|------|----------|
-| **P0 核心必读** | 奠基性文献、顶级期刊高被引 | 必须下载并精读 |
-| **P1 重要参考** | 重要理论补充、Q1/Q2期刊 | 建议下载并阅读 |
-| **P2 相关文献** | 背景知识、相关领域 | 保留，需要时参考 |
-| **P3 不相关** | 主题偏离、质量不足 | 自动移除 |
+| **P0 核心必读** | 奠基性文献、开创性理论/方法 | **保留**，必须下载并精读 |
+| **P1 重要参考** | 重要理论补充、论证扎实 | **保留**，建议下载并阅读 |
+| **P2 相关文献** | 主题相关但贡献有限 | **自动删除** |
+| **P3 不相关** | 主题偏离、质量不足 | **自动删除** |
 
-## 工作流程
+**详细评估标准**：见 [paper-grading.md](references/paper-grading.md)
 
-**详细流程**：见 [workflow.md](references/workflow.md)
+## 输出文件
 
-**概览**：
+### 迭代目录（每轮独立）
+| 路径 | 内容 |
+|------|------|
+| `planning/temp/iter-{N}/*.yaml` | 第N轮检索结果（**仅P0/P1**） |
+| `planning/temp/iter-{N}/analysis_summary.json` | 分析摘要（含完整论文信息） |
+| `planning/books-reading-list-v{N}.md` | 必读书籍清单 |
+| `planning/search-summary-v{N}.md` | 检索信息总结 |
 
-1. **生成检索策略**（Claude）
-   - 读取项目上下文
-   - 分析研究问题和关键词
-   - 生成中英文检索式
+### 最终文件（用户审查后下载）
+| 路径 | 内容 |
+|------|------|
+| `planning/merged-papers.yaml` | 所有迭代的P0/P1论文（已去重）|
 
-2. **执行检索**（Claude 调用工具）
-   - 调用 CNKI 工具检索中文文献
-   - 调用 Semantic Scholar 工具检索英文文献
-   - 合并结果并保存
+**重要特性**：
+- ✅ 每轮独立隔离（`temp/iter-{N}/`）
+- ✅ 自动删除低质量论文
+- ✅ 生成书籍清单（指导深度阅读）
+- ✅ 生成检索总结（为优化决策提供上下文）
+- ✅ 自动迭代优化
+- ✅ 用户最终审查确认
 
-3. **智能分析**（Claude）
-   - 评估每篇论文的相关性和质量
-   - 标注等级（P0/P1/P2/P3）
-   - **移除 P3 论文**（不相关）
-   - 生成分析报告（包含 P0/P1/P2）
+## 详细文档
 
-4. **生成必读书目清单**（Claude）
-   - 提取 **P0 核心必读** 论文
-   - 提取 **P1 重要参考** 论文
-   - 输出 `reading-list-v{N}.md`（包含下载链接）
+### 环境准备（首次使用）
+参见：[01-environment-setup.md](references/steps/01-environment-setup.md)
 
-5. **优化决策**（Claude）
-   - 评估检索质量是否达标
-   - 识别研究空白和覆盖不足
-   - 决定：停止 OR 继续迭代
+### 各阶段详细流程
+1. **生成检索策略**：[02-retrieval-strategy.md](references/steps/02-retrieval-strategy.md)
+2. **查找并分析**：[03-execution-quality-analysis.md](references/steps/03-execution-quality-analysis.md)
+   - 执行检索（CNKI + Semantic Scholar）
+   - 智能分析（DeepSeek API并发，自动删除P2/P3）
+   - 生成必读书籍清单
+   - 生成检索总结
+3. **优化决策**：[04-optimization-decision.md](references/steps/04-optimization-decision.md)
+4. **合并与下载**：[05-merge-download.md](references/steps/05-merge-download.md)
 
-6. **继续迭代**（如需要）
-   - 基于分析结果调整检索策略
-   - 重复步骤 2-5
+### 文件管理
+**迭代目录结构**：见 [06-iteration-management.md](references/steps/06-iteration-management.md)
 
-## 设计理念
+### 工具使用文档
+- **CNKI 工具**：[cnki-tool.md](references/cnki-tool.md)
+- **Semantic Scholar 工具**：[s2-tool.md](references/s2-tool.md)
+- **论文评级标准**：[paper-grading.md](references/paper-grading.md)
+- **检索策略模板**：[retrieval-strategies.md](references/retrieval-strategies.md)
 
-### 1. Claude 智能优先
+## 关键设计原则
 
-充分利用 Claude 的智能能力，无需硬编码规则或中间脚本：
-- **检索策略生成**：Claude 基于项目上下文动态思考
-- **质量评估**：Claude 智能判断论文相关性
-- **优化决策**：Claude 基于分析结果推理
-- **工具调用**：Claude 直接调用检索工具的命令行接口
+### ⚠️ 必须使用 subagent 的场景
 
-### 2. 最小化 Scripts
+**查找并分析（阶段2）**
+- 主任务需要维护长对话上下文
+- 检索+分析+生成清单是完整流程，不应占用主上下文
+- subagent 可自主读取检索策略文档并执行全流程
+- 包含：执行检索、智能分析、生成书籍清单、生成检索总结
 
-遵循 skill-creator 原则，scripts/ 只包含真正需要的代码：
-- **保留**：检索工具（cnki-search-tool、paper-search-tool）- 实际 API 调用
-- **删除**：intelligent_search.py - 不必要的包装器
-- **原则**：能用 Claude 直接做的就不要写脚本
+**正确用法**：
+```python
+# 查找并分析（阶段2）
+Task(
+    subagent_type="Bash",
+    prompt=f"""
+执行查找并分析任务（阶段2）：
 
-### 3. 直接工具调用
+**当前状态**：
+- 选题名称：{topic_name}
+- 迭代轮次：{iteration}
+- 检索策略：planning/search-strategy-v{iteration}.md
 
-Claude 直接调用现有工具，而非通过中间层：
+**任务目标**：
+1. 读取检索策略文档
+2. 生成检索任务配置 JSON
+3. 调用批量检索执行器脚本
+4. 执行智能分析（DeepSeek API）
+5. 生成必读书籍清单和检索总结
+"""
+)
 ```
-❌ 错误：用户 → 脚本 → 检索工具
-✅ 正确：用户 → Claude → 检索工具
+
+**说明**：subagent 会自主读取检索策略文档，生成配置 JSON，然后调用批量检索执行器脚本来完成检索。
+
+**错误用法**：
+```python
+# ❌ 不要在主任务中直接调用检索工具或脚本
+# cnki_search_tool.search(...)
+# python .claude/skills/search-planner/scripts/cnki-search-tool ...
+
+# ❌ 不要在主任务中逐步执行每个阶段
+# 这样会占用主上下文，无法维护长对话历史
+
+# ✅ 应该调用批量检索执行器，让它自主读取配置并执行
 ```
 
-### 4. 上下文优化
+### 迭代循环流程
 
-**自动移除不相关论文**：
-- 移除 P3 论文（主题偏离、质量不足）
-- 保留 P0/P1/P2 论文用于后续分析
-- 原始检索结果保留所有论文（用于追溯）
+**优化决策（阶段3）不使用 subagent**，由 Claude 主任务直接判断：
 
-### 5. 完整上下文感知
+1. **读取检索总结**：`planning/search-summary-vN.md`
+2. **评估检索质量**：
+   - 数量充足性（原始检索结果是否 ≥ 50篇）
+   - 质量命中率（P0+P1 比例是否 ≥ 30%）
+   - 迭代优化效果（连续2轮P0+P1增长情况）
+3. **决定是否继续**：
+   - ✅ 达标 → 进入下一步（合并）
+   - ⚠️ 未达标 → 生成优化后的检索策略，继续迭代
 
-基于整个项目状态进行检索和分析：
-- 从研究方案了解核心问题
-- 从文献矩阵识别已有文献
-- 从研究空白调整检索重点
-- 从研究设计匹配方法需求
+**迭代循环**：步骤1 → 步骤2 → 步骤3 → （如需继续）→ 步骤1
 
-### 6. 历史意识与增量优化
+### 串行执行检索
 
-每次迭代都基于历史结果：
-- 避免重复检索相同内容
-- 追溯检索策略的演化
-- 对比不同版本的效果
-- 持续改进检索方向
+避免同时调用多个工具导致限流：
+1. 先执行所有 CNKI 检索（一个接一个）
+2. 等 CNKI 全部完成，再执行 Semantic Scholar 检索（一个接一个）
+3. ❌ 不要同时执行 CNKI 和 Semantic Scholar
+4. ❌ 不要同时执行多个检索式
 
-## 与其他 Skills 的关系
+### 自动迭代优化
 
-### 调用者
-- **topic-explorer** - 在选题探索后调用 search-planner 执行检索
+系统自动判断是否继续迭代，无需用户确认：
+- **数量达标**：高质量论文（P0+P1）≥ 预期目标的 80%
+- **质量饱和**：连续 2 轮高质量论文增长 < 10%
+- **检索耗尽**：连续 2 轮新增高质量论文 < 3 篇
 
-### 协作者
-- **literature-dialogue** - 基于检索结果进行文献对话
-- **reference-library** - 将检索到的文献导入素材库
+### 用户确认环节
 
-### 消费者
-- **research-designer** - 基于检索结果和研究空白进行研究设计
-- **research-iterator** - 在迭代过程中可能需要补充检索
-
-## 质量保证
-
-生成检索和分析时，确保：
-
-1. **覆盖全面**：三个维度（理论/方法/实证）全面覆盖研究领域
-2. **关键词准确**：基于研究主题和学术规范生成关键词
-3. **工具正确使用**：按照工具文档正确调用 CNKI 和 Semantic Scholar
-4. **智能过滤**：准确识别并移除 P3 不相关论文
-5. **增量优化**：基于历史版本持续改进，而非重复生成
-
-## 检索结果整理与下载
-
-**详细指南**：见 [paper-management.md](references/paper-management.md)
-
-当 `planning/` 目录中有多个检索结果文件后，可以使用辅助工具进行论文筛选和下载：
-- 论文筛选和合并工具（`paper_filter.py`）
-- 论文下载助手（`paper_downloader.py`）
-
-## 相关文档
-
-- [详细工作流程](references/workflow.md) - 完整的检索执行流程
-- [CNKI 工具使用指南](references/cnki-tool.md) - CNKI 检索工具详细说明
-- [Semantic Scholar 工具使用指南](references/s2-tool.md) - Semantic Scholar 检索工具详细说明
-- [检索策略示例](references/retrieval-strategies.md) - 常见领域的检索策略
-- [论文等级标准](references/paper-grading.md) - 详细的论文评估标准
-- **[论文管理工具](references/paper-management.md)** - 论文筛选与下载指南
-- [共享接口格式定义](../shared/interfaces.md)
-- [项目总体架构](../../../structure.md)
+只有两个环节需要用户确认：
+1. **最终合并后**：审查 `merged-papers.yaml` 并确认
+2. **下载前**：确认是否开始批量下载

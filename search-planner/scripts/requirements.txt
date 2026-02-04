@@ -8,3 +8,7 @@ rich>=13.7.0
 
 # 浏览器自动化
 playwright>=1.40.0
+
+# DeepSeek API
+openai>=1.0.0
+python-dotenv>=1.0.0

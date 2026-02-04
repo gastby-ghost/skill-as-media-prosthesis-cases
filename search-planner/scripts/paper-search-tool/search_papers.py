@@ -73,7 +73,8 @@ def search_semantic_scholar(
     fields_of_study: Optional[List[str]] = None,
     min_citation_count: Optional[int] = None,
     max_results: int = 100,
-    enable_ranking: bool = True
+    enable_ranking: bool = True,
+    use_proxy: bool = True
 ) -> List[Dict[str, Any]]:
     """
     搜索 Semantic Scholar
@@ -86,6 +87,7 @@ def search_semantic_scholar(
     :param min_citation_count: 最小引用数
     :param max_results: 最大结果数
     :param enable_ranking: 是否启用期刊分区查询
+    :param use_proxy: 是否使用代理（默认 True）
     :return: 结果字典列表
     """
     if query is None:
@@ -99,9 +101,11 @@ def search_semantic_scholar(
         print(f"  最大结果: {max_results}")
     if enable_ranking:
         print(f"  期刊分区查询: 已启用")
+    if use_proxy:
+        print(f"  代理: 已启用")
 
     try:
-        searcher = SemanticScholarSearcher(enable_ranking=enable_ranking)
+        searcher = SemanticScholarSearcher(enable_ranking=enable_ranking, use_proxy=use_proxy)
         articles = searcher.search(
             query=query,
             year=year,
@@ -147,6 +151,7 @@ def main():
     parser.add_argument('--min-citation', type=int, help="最小引用数")
     parser.add_argument('--max-results', type=int, default=100, help="最大结果数（默认: 100）")
     parser.add_argument('--no-ranking', action='store_true', help="禁用期刊分区查询")
+    parser.add_argument('--no-proxy', action='store_true', help="禁用代理（默认启用代理）")
 
     args = parser.parse_args()
 
@@ -178,7 +183,8 @@ def main():
         fields_of_study=args.field,
         min_citation_count=args.min_citation,
         max_results=args.max_results,
-        enable_ranking=not args.no_ranking
+        enable_ranking=not args.no_ranking,
+        use_proxy=not args.no_proxy
     )
 
     search_expressions.append({
