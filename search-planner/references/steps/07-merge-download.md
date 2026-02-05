@@ -1,28 +1,35 @@
 # 阶段6-7: 合并与下载
 
+## 路径说明
+
+**所有路径都是基于选题目录的相对路径**：
+- **选题目录格式**: `topics/<选题名称>/`
+- **完整路径示例**: `topics/人机物共进化传播史/`
+- **Planning 目录**: `topics/<选题名称>/planning/`
+
 ## 工作流程
 
 ```
 ┌─────────────────────────────────────────────┐
 │ 步骤1：合并所有迭代的检索结果                  │
-│ ├─ 扫描 temp/iter-*/ 中所有迭代                │
+│ ├─ 扫描 planning/temp/iter-*/ 中所有迭代      │
 │ ├─ 提取所有 P0/P1 论文（含 grade 和 reason）  │
 │ ├─ 去重（基于论文标题）                      │
-│ └─ 输出 merged-papers.yaml                    │
+│ └─ 输出 planning/merged-papers.yaml          │
 └────────────────┬────────────────────────────┘
                  │
                  ▼
 ┌─────────────────────────────────────────────┐
 │ 步骤2：用户审查与确认（⚠️ 必须执行）           │
 │ ├─ 查看统计信息                              │
-│ ├─ 可选：手动修改 merged-papers.yaml          │
+│ ├─ 可选：手动修改 planning/merged-papers.yaml │
 │ └─ 确认后继续                                │
 └────────────────┬────────────────────────────┘
                  │
                  ▼
 ┌─────────────────────────────────────────────┐
 │ 步骤3：批量下载（需用户确认）                  │
-│ ├─ 使用 merged-papers.yaml                   │
+│ ├─ 使用 planning/merged-papers.yaml          │
 │ ├─ 每批打开 5 个浏览器标签                    │
 │ └─ 用户手动下载                               │
 └─────────────────────────────────────────────┘
@@ -31,11 +38,9 @@
 ## 步骤1：合并所有迭代的检索结果
 
 ```bash
-cd topics/<选题名称>/planning
-
-# 合并所有迭代的检索结果到一个 YAML 文件
-uv run ../../.claude/skills/search-planner/scripts/merge_search_results.py \
-    --planning-dir .
+# ⚠️ 从项目根目录执行（符合项目 Python 环境规范）
+uv run python .claude/skills/search-planner/scripts/merge_search_results.py \
+    --planning-dir topics/<选题名称>/planning
 ```
 
 ### 脚本功能
