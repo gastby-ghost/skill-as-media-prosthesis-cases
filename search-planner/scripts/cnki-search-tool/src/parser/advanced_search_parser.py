@@ -217,7 +217,8 @@ class AdvancedSearchParser:
                 'title': article.title,
                 'url': article.detail_page_url,
                 'authors': article.authors,
-                'journal': article.journal
+                'journal': article.journal,
+                'year': article.year  # 添加年份信息
             }
             for article in articles
         ]

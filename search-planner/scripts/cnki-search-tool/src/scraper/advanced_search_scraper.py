@@ -185,6 +185,9 @@ class AdvancedSearchScraper:
             )
             logger.info(f"提取 {len(article_urls)} 篇文章URL")
 
+            # 11.5 在搜索结果页点击引用按钮，获取完整的 GB/T 7714 引用
+            article_urls = await self._extract_citations_from_results_page(page, article_urls)
+
             # 12. 并发爬取文章详情
             articles = await self._scrape_articles_concurrent(article_urls)
 
@@ -510,19 +513,43 @@ class AdvancedSearchScraper:
         articles = []
         for i, result in enumerate(results):
             if result and not result.get('error'):
-                # 如果 detail 中没有 bibtex，从元数据生成
-                if 'bibtex' not in result or not result['bibtex']:
-                    # 从 article_urls 获取基本信息
-                    basic_info = article_urls[i]
+                basic_info = article_urls[i]
+
+                # 优先使用从搜索结果页提取的 GB/T 7714 引用
+                if 'gbt7714' in basic_info and basic_info['gbt7714']:
+                    # 使用完整的 GB/T 7714 引用生成 bibtex（包含卷期页码）
+                    result['bibtex'] = self.citation_converter.convert_to_bibtex(basic_info['gbt7714'])
+                    logger.debug(f"使用搜索结果页的 GB/T 7714 引用生成 BibTeX")
+
+                    # 同时解析 GB/T 7714 引用，提取完整的期刊信息到 detail 中
+                    parsed = self.citation_converter._parse(basic_info['gbt7714'])
+                    if parsed.volume and 'volume' not in result:
+                        result['volume'] = parsed.volume
+                    if parsed.number and 'number' not in result:
+                        result['number'] = parsed.number
+                    if parsed.pages and 'pages' not in result:
+                        result['pages'] = parsed.pages
+                    if parsed.year and 'year' not in result:
+                        result['year'] = parsed.year
+                elif 'bibtex' not in result or not result['bibtex']:
+                    # 如果没有 GB/T 7714 引用，从元数据生成
+                    detail_info = result
+
                     result['bibtex'] = self.citation_converter.create_bibtex_from_metadata(
-                        title=basic_info.get('title', ''),
-                        authors=basic_info.get('authors', []),
-                        journal=basic_info.get('journal', '')
+                        title=detail_info.get('title') or basic_info.get('title', ''),
+                        authors=detail_info.get('authors') or basic_info.get('authors', []),
+                        journal=detail_info.get('journal') or basic_info.get('journal', ''),
+                        year=detail_info.get('year') or basic_info.get('year', ''),
+                        volume=detail_info.get('volume', ''),
+                        number=detail_info.get('number', ''),
+                        pages=detail_info.get('pages', ''),
+                        doi=detail_info.get('doi', ''),
+                        url=basic_info.get('url', '')
                     )
 
                 # 合并列表信息和详情
                 article = {
-                    **article_urls[i],
+                    **basic_info,
                     'detail': result
                 }
                 articles.append(article)
@@ -585,6 +612,119 @@ class AdvancedSearchScraper:
 
         except Exception as e:
             logger.debug(f"反爬检查异常（非关键）: {e}")
+
+    async def _extract_citations_from_results_page(
+        self,
+        page: Page,
+        article_urls: List[Dict[str, Any]]
+    ) -> List[Dict[str, Any]]:
+        """
+        在搜索结果页点击引用按钮，获取完整的 GB/T 7714 引用
+
+        Args:
+            page: 搜索结果页的 Playwright 页面对象
+            article_urls: 文章 URL 列表（从搜索结果解析）
+
+        Returns:
+            添加了 gbt7714 字段的文章 URL 列表
+        """
+        try:
+            logger.info("开始在搜索结果页提取引用信息...")
+
+            # 引用按钮选择器
+            citation_button_selector = "a.icon-quote"
+
+            # 获取所有引用按钮
+            citation_buttons = page.locator(citation_button_selector)
+            button_count = await citation_buttons.count()
+
+            if button_count == 0:
+                logger.warning("未找到引用按钮")
+                return article_urls
+
+            logger.debug(f"找到 {button_count} 个引用按钮")
+
+            # 只处理前 N 个按钮（N = article_urls 的数量）
+            num_to_process = min(button_count, len(article_urls))
+
+            for i in range(num_to_process):
+                try:
+                    # 重新获取按钮引用（因为页面可能已变化）
+                    button = page.locator(citation_button_selector).nth(i)
+
+                    # 点击引用按钮
+                    await button.click()
+                    logger.debug(f"点击第 {i+1} 个引用按钮")
+
+                    # 等待弹窗出现
+                    await asyncio.sleep(0.5)
+
+                    # 查找弹窗
+                    dialog_selectors = [
+                        'div.layui-layer-content',
+                        'div[style*="display"]:has-text("GB/T 7714")',
+                    ]
+
+                    dialog_found = False
+                    for dialog_selector in dialog_selectors:
+                        try:
+                            dialog = page.locator(dialog_selector).first
+                            if await dialog.count() > 0:
+                                # 获取弹窗内容
+                                dialog_html = await dialog.inner_html()
+
+                                # 解析 GB/T 7714 引用
+                                from lxml import html as lxml_html
+                                tree = lxml_html.fromstring(dialog_html)
+
+                                # XPath for GB/T 7714-2015 format citation
+                                gbt_elements = tree.xpath(
+                                    "//td[contains(text(), 'GB/T 7714-2015 格式引文')]/following-sibling::td[@class='quote-r']/text()"
+                                )
+
+                                if gbt_elements:
+                                    gbt_citation = gbt_elements[0].strip()
+                                    # 将 GB/T 7714 引用添加到对应的文章信息中
+                                    article_urls[i]['gbt7714'] = gbt_citation
+                                    logger.debug(f"成功提取第 {i+1} 篇文章的 GB/T 7714 引用: {gbt_citation[:50]}...")
+                                    dialog_found = True
+                                    break
+                        except Exception as e:
+                            logger.debug(f"弹窗选择器 {dialog_selector} 失败: {e}")
+                            continue
+
+                    if not dialog_found:
+                        logger.debug(f"第 {i+1} 个引用弹窗未找到 GB/T 7714 引用")
+
+                    # 关闭弹窗
+                    try:
+                        close_button_selectors = [
+                            'a.layui-layer-close',
+                            'button:has-text("关闭")',
+                            '.close',
+                        ]
+                        for close_selector in close_button_selectors:
+                            try:
+                                close_btn = page.locator(close_selector).first
+                                if await close_btn.count() > 0:
+                                    await close_btn.click()
+                                    await asyncio.sleep(0.2)
+                                    break
+                            except:
+                                continue
+                    except Exception as e:
+                        logger.debug(f"关闭弹窗失败（非关键）: {e}")
+
+                except Exception as e:
+                    logger.warning(f"处理第 {i+1} 个引用按钮失败: {e}")
+                    continue
+
+            logger.info(f"成功提取 {sum(1 for a in article_urls if 'gbt7714' in a)} 个 GB/T 7714 引用")
+            return article_urls
+
+        except Exception as e:
+            logger.error(f"提取引用信息失败: {e}")
+            return article_urls
 
     def _timestamp(self) -> str:
         """获取当前时间戳"""
