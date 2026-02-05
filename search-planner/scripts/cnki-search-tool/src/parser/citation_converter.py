@@ -140,39 +140,37 @@ class CitationConverter:
             year: 年份
 
         Returns:
-            citation key (如: cnki2025, cnki2025a, zhang2024)
+            citation key (如: fu2026, yixianfei2026)
         """
         if not authors:
             return f"cnki{year}" if year else "cnki"
 
-        # 取第一作者姓名
-        first_author = authors[0].strip()
-
-        # 尝试从作者名中提取拼音部分（如果有）
-        # 检查是否包含英文字母（拼音）
-        pinyin_match = re.search(r'[a-zA-Z]+', first_author)
-        if pinyin_match:
-            # 使用拼音作为基础
-            key_base = pinyin_match.group(0).lower()
-            # 移除特殊字符，只保留字母数字
-            key_base = re.sub(r'[^a-z0-9]', '', key_base)
+        # 取第一作者姓名（如果是字符串，按逗号分割）
+        if isinstance(authors, str):
+            authors_list = [a.strip() for a in authors.split(',')]
         else:
-            # 如果没有拼音，使用通用格式
-            key_base = "cnki"
+            authors_list = authors
+
+        first_author = authors_list[0].strip()
+
+        # 使用 pypinyin 转换为拼音
+        try:
+            from pypinyin import lazy_pinyin
+            # 转换为拼音，不包含声调
+            pinyin_list = lazy_pinyin(first_author)
+            # 将拼音列表连接起来
+            key_base = ''.join(pinyin_list)
+        except Exception as e:
+            logger.debug(f"拼音转换失败: {e}")
+            # 如果拼音转换失败，使用序号
+            return f"cnki{year}" if year else "cnki"
 
         # 添加年份
         if year:
-            # 如果 key_base 是 "cnki" 且有多个作者，添加序号后缀
-            if key_base == "cnki" and len(authors) > 1:
-                # 生成基于作者数量的后缀
-                suffix = chr(97 + min(len(authors) - 1, 25))  # a, b, c, ...
-                return f"{key_base}{year}{suffix}"
             return f"{key_base}{year}"
 
         # 如果没有年份，添加序号后缀避免重复
-        if key_base == "cnki":
-            return f"{key_base}_{id(self) % 10000:04d}"
-        return key_base
+        return f"{key_base}_{id(self) % 10000:04d}"
 
     def convert(self, gbt_text: str) -> Dict[str, Any]:
         """Convert GB/T 7714-2015 citation to BibTeX entry
@@ -225,6 +223,7 @@ class CitationConverter:
             # Convert Chinese separators to "and"
             author_text = author_text.replace(';', ' and ')
             author_text = author_text.replace('，', ' and ')
+            author_text = author_text.replace(',', ' and ')  # 也处理英文逗号
             entry.author = author_text
 
         # Extract title - pattern: after author, ends with [J or [OL or [J/OL]
