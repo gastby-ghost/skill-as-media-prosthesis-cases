@@ -42,8 +42,6 @@ class BibTeXEntry:
             lines.append(f'  pages = {{{self.pages}}},')
         if self.doi:
             lines.append(f'  doi = {{{self.doi}}},')
-        if self.url:
-            lines.append(f'  url = {{{self.url}}},')
         if self.publisher:
             lines.append(f'  publisher = {{{self.publisher}}},')
         if self.note:
