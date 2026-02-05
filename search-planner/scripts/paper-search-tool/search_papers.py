@@ -4,11 +4,14 @@
 使用 Semantic Scholar API 检索论文
 """
 import argparse
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
 from typing import List, Dict, Any, Optional
+from urllib.parse import quote
 
+import requests
 import yaml
 
 # 添加本地模块路径
@@ -17,16 +20,132 @@ sys.path.insert(0, str(Path(__file__).parent))
 from s2_searcher import SemanticScholarSearcher, Article as S2Article
 
 
+def get_bibtex_from_crossref(doi: str) -> Optional[str]:
+    """
+    从 CrossRef API 获取完整 BibTeX
+
+    Args:
+        doi: DOI 号（如 "10.1098/rstb.2024.0125"）
+
+    Returns:
+        BibTeX 字符串，如果失败返回 None
+    """
+    if not doi:
+        return None
+
+    try:
+        url = f"https://api.crossref.org/works/{quote(doi)}/transform/application/x-bibtex"
+        response = requests.get(url, timeout=10)
+
+        if response.status_code == 200:
+            bibtex = response.text.strip()
+            # CrossRef 返回的 BibTeX 可能包含换行符，保持原样
+            return bibtex
+        else:
+            print(f"    CrossRef API 返回错误: {response.status_code}")
+            return None
+    except Exception as e:
+        print(f"    CrossRef 请求失败: {e}")
+        return None
+
+
+def generate_citation_key(authors: List[str], year: str, title: str = "") -> str:
+    """
+    生成 BibTeX citation key
+
+    格式: first_author_lastname + year + first_word
+    例如: hahn2025coevolution
+
+    Args:
+        authors: 作者列表
+        year: 年份
+        title: 标题（可选，用于增加唯一性）
+
+    Returns:
+        citation key
+    """
+    if not authors:
+        return f"unknown{year}" if year else "unknown"
+
+    # 提取第一作者的姓氏
+    first_author = authors[0]
+    # 处理各种格式： "John Doe", "Doe, John", "JOHN DOE" 等
+    if "," in first_author:
+        # "Doe, John" -> "Doe"
+        last_name = first_author.split(",")[0].strip()
+    else:
+        # "John Doe" -> "Doe"
+        parts = first_author.strip().split()
+        last_name = parts[-1] if parts else ""
+
+    # 清理姓氏（移除空格、点号等特殊字符）
+    last_name = re.sub(r'[^a-zA-Z0-9]', '', last_name).lower()
+
+    # 年份
+    year_part = year if year else ""
+
+    # 如果有标题，提取第一个词（可选，增加唯一性）
+    title_part = ""
+    if title:
+        # 提取第一个有意义的词（忽略常见的冠词）
+        words = re.findall(r'\b[a-zA-Z]{3,}\b', title)
+        if words:
+            title_part = words[0].lower()
+
+    # 组合 key
+    key_parts = [p for p in [last_name, year_part, title_part] if p]
+    return "".join(key_parts) if key_parts else "unknown"
+
+
 def article_to_bibtex(article) -> str:
-    """将论文转换为 BibTeX 格式"""
-    authors = " and ".join(article.authors)
+    """
+    将论文转换为 BibTeX 格式
+
+    优先级：
+    1. 如果有 DOI，从 CrossRef 获取完整 BibTeX
+    2. 否则，使用本地生成逻辑
+    """
+    # 策略1：如果有 DOI，尝试从 CrossRef 获取完整 BibTeX
+    if hasattr(article, 'doi') and article.doi:
+        crossref_bibtex = get_bibtex_from_crossref(article.doi)
+        if crossref_bibtex:
+            return crossref_bibtex
+
+    # 策略2：本地生成 BibTeX（回退方案）
+    authors = " and ".join(article.authors) if hasattr(article, 'authors') and article.authors else ""
     journal = article.journal if hasattr(article, 'journal') and article.journal else ""
     year = article.year if hasattr(article, 'year') and article.year else ""
     title = article.title if hasattr(article, 'title') and article.title else ""
     url = article.url if hasattr(article, 'url') and article.url else ""
 
-    bibtex = f"@article{{{{\\n  author = {{{authors}}},\\n  journal = {{{journal}}},\\n  year = {{{year}}},\\n  title = {{{title}}},\\n  url = {{{url}}},\\n}}"
-    return bibtex
+    # 生成 citation key
+    citation_key = generate_citation_key(
+        article.authors if hasattr(article, 'authors') else [],
+        year,
+        title
+    )
+
+    # 构建 BibTeX
+    bibtex_lines = [
+        f"@article{{{citation_key},",
+        f"  author = {{{authors}}},",
+        f"  title = {{{title}}},",
+    ]
+
+    if journal:
+        bibtex_lines.append(f"  journal = {{{journal}}},")
+
+    if year:
+        bibtex_lines.append(f"  year = {{{year}}},")
+
+    if url:
+        bibtex_lines.append(f"  url = {{{url}}},")
+
+    # 闭合
+    bibtex_lines[-1] = bibtex_lines[-1].rstrip(",")  # 移除最后一个逗号
+    bibtex_lines.append("}")
+
+    return "\n".join(bibtex_lines)
 
 
 def article_to_result_dict(article, source: str) -> Dict[str, Any]:
@@ -56,6 +175,10 @@ def article_to_result_dict(article, source: str) -> Dict[str, Any]:
     # year 在顶层（统一格式）
     if hasattr(article, 'year') and article.year:
         result["year"] = article.year
+
+    # doi 在顶层（如果有）
+    if hasattr(article, 'doi') and article.doi:
+        result["doi"] = article.doi
 
     # bibtex 在顶层（统一格式）
     result["bibtex"] = article_to_bibtex(article)

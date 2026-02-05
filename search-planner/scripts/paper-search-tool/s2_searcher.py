@@ -32,6 +32,7 @@ class Article:
     venue: str = ""
     citation_count: int = 0
     paper_id: str = ""
+    doi: str = ""  # DOI 号（用于从 CrossRef 获取完整 BibTeX）
     journal_ranking: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
@@ -228,6 +229,11 @@ class SemanticScholarSearcher:
         if hasattr(paper, 'paperId'):
             paper_id = paper.paperId
 
+        # 提取 DOI（用于从 CrossRef 获取完整 BibTeX）
+        doi = ""
+        if hasattr(paper, 'externalIds') and paper.externalIds:
+            doi = paper.externalIds.get('DOI', '')
+
         # 查询期刊分区信息
         journal_ranking = {}
         if self.enable_ranking and journal:
@@ -245,6 +251,7 @@ class SemanticScholarSearcher:
             keywords=keywords,
             citation_count=citation_count,
             paper_id=paper_id,
+            doi=doi,
             journal_ranking=journal_ranking
         )
 
