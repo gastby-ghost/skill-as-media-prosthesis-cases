@@ -77,6 +77,9 @@ class ProxyManager:
         """
         从 API 获取新代理
 
+        API 返回格式：ip:port:username:password（账号密码认证）
+        兼容旧格式：ip:port（IP白名单认证）
+
         :return: 代理字典或 None（如果获取失败）
         """
         if not self._api_url:
@@ -88,33 +91,48 @@ class ProxyManager:
             response = httpx.get(self._api_url, timeout=30)
             response.raise_for_status()
 
-            # 解析响应（格式：ip:port）
+            # 解析响应
             proxy_text = response.text.strip()
             if not proxy_text:
                 logger.error("API 返回空代理")
                 return None
 
-            # 解析 IP 和端口
+            # 解析代理信息
             parts = proxy_text.split(':')
-            if len(parts) != 2:
-                logger.error(f"无效的代理格式: {proxy_text}")
+
+            # 支持两种格式
+            # 新格式（账号密码认证）：ip:port:username:password（4部分）
+            # 旧格式（IP白名单认证）：ip:port（2部分）
+            if len(parts) == 4:
+                # 新格式：账号密码认证
+                server, port, username, password = parts
+                proxy_dict = {
+                    'server': server,
+                    'port': port,
+                    'username': username,
+                    'password': password,
+                    'proxy': f"{server}:{port}"
+                }
+                logger.info(f"✓ 获取新代理成功（账号密码认证）: {server}:{port}")
+            elif len(parts) == 2:
+                # 旧格式：IP白名单认证
+                server, port = parts[0], parts[1]
+                proxy_dict = {
+                    'server': server,
+                    'port': port,
+                    'proxy': f"{server}:{port}"
+                }
+                logger.info(f"✓ 获取新代理成功（IP白名单认证）: {server}:{port}")
+            else:
+                logger.error(f"无效的代理格式: {proxy_text}（期望 ip:port 或 ip:port:username:password）")
                 return None
-
-            server, port = parts[0], parts[1]
-
-            # 构建代理字典
-            proxy_dict = {
-                'server': server,
-                'port': port,
-                'proxy': f"{server}:{port}"
-            }
 
             # 更新当前代理
             self._current_proxy = proxy_dict
             self._proxy_expires_at = datetime.now() + timedelta(seconds=self.proxy_lifetime)
             self._failure_count = 0
 
-            logger.info(f"✓ 获取新代理成功: {server}:{port} (有效期 {self.proxy_lifetime} 秒)")
+            logger.info(f"  有效期 {self.proxy_lifetime} 秒")
             return proxy_dict
 
         except httpx.TimeoutException:
