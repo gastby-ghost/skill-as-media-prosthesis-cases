@@ -137,16 +137,47 @@ def fix_yaml(yaml_file, headless, dry_run):
             result = await searcher.search(title)
 
             if result and result.get('bibtex'):
-                # 更新 bibtex（统一格式：在顶层）
                 old_bibtex = article.get('bibtex', '')
-                article['bibtex'] = result['bibtex']
+                result_bibtex = result['bibtex']
 
-                # 同时更新其他字段（统一格式：year 在顶层）
-                if result.get('year') and not article.get('year'):
-                    article['year'] = result['year']
+                # 检查 BibTeX 是否包含年份
+                has_year_in_bibtex = 'year' in result_bibtex.lower()
 
-                if result.get('journal') and not article.get('journal'):
-                    article['journal'] = result['journal']
+                # 如果 BibTeX 中没有年份，但 result 中有年份和作者，重新生成完整的 BibTeX
+                if not has_year_in_bibtex and (result.get('year') or result.get('authors')):
+                    from src.parser.citation_converter import CitationConverter
+
+                    converter = CitationConverter()
+                    enhanced_bibtex = converter.create_bibtex_from_metadata(
+                        title=result.get('title', article.get('title', '')),
+                        authors=result.get('authors', []),
+                        journal=result.get('journal', article.get('journal', '')),
+                        year=result.get('year', ''),
+                    )
+
+                    # 使用增强的 BibTeX（如果生成成功且非空）
+                    if enhanced_bibtex and not enhanced_bibtex.startswith('%'):
+                        result_bibtex = enhanced_bibtex
+                        logger.info(f"  增强了 BibTeX（添加年份/作者）")
+
+                # 更新 bibtex（统一格式：在顶层）
+                article['bibtex'] = result_bibtex
+
+                # 同时更新其他字段（统一格式：year/authors 在顶层）
+                # 更新 year（如果有值且原文章没有）
+                result_year = result.get('year', '')
+                if result_year and not article.get('year'):
+                    article['year'] = result_year
+
+                # 更新 authors（如果有值且原文章没有）
+                result_authors = result.get('authors', [])
+                if result_authors and not article.get('authors'):
+                    article['authors'] = result_authors
+
+                # 更新 journal（如果有值且原文章没有）
+                result_journal = result.get('journal', '')
+                if result_journal and not article.get('journal'):
+                    article['journal'] = result_journal
 
                 logger.info(f"  ✓ 已更新 BibTeX")
                 logger.info(f"  旧: {old_bibtex[:50] if old_bibtex else 'N/A'}...")
