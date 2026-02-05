@@ -28,10 +28,10 @@
                  │
                  ▼
 ┌─────────────────────────────────────────────┐
-│ 步骤3：批量下载（需用户确认）                  │
+│ 步骤3：生成 HTML 下载文件                     │
 │ ├─ 使用 planning/merged-papers.yaml          │
-│ ├─ 每批打开 5 个浏览器标签                    │
-│ └─ 用户手动下载                               │
+│ ├─ 生成交互式 HTML 文件                      │
+│ └─ 在浏览器中打开并下载                       │
 └─────────────────────────────────────────────┘
 ```
 
@@ -100,27 +100,31 @@ code planning/merged-papers.yaml
 
 ### 3. 用户确认后才能继续下载
 
-## 步骤3：基于合并文件批量下载（需用户确认）
+## 步骤3：生成 HTML 下载文件
 
+### 下载方式
 
-### 下载命令
+新的下载方式更加便捷和高效：
+
+1. **生成交互式 HTML 文件**：包含所有论文信息和下载链接
+2. **在浏览器中打开**：直接点击下载链接即可
+3. **自动跟踪下载状态**：点击后链接自动变色标记为"已下载"
+4. **支持筛选和导出**：按等级筛选、导出已下载列表
+
+### 生成命令
 
 ```bash
 # 从项目根目录执行
 cd /home/shan/Humans_Mechines_Evolution
 
-# 方法1：交互式下载（推荐，会打开浏览器窗口）
+# 生成 HTML 下载文件
 uv run python .claude/skills/search-planner/scripts/paper_downloader.py \
-  -i topics/<选题名称>/planning/merged-papers.yaml \
-  -d topics/<选题名称>/material \
-  --batch-size 5
+  -i topics/<选题名称>/planning/merged-papers.yaml
 
-# 方法2：自动确认，跳过提示直接开始
+# 指定输出文件名（可选）
 uv run python .claude/skills/search-planner/scripts/paper_downloader.py \
   -i topics/<选题名称>/planning/merged-papers.yaml \
-  -d topics/<选题名称>/material \
-  --batch-size 5 \
-  -y
+  -o topics/<选题名称>/planning/downloads.html
 ```
 
 ### 参数说明
@@ -128,57 +132,150 @@ uv run python .claude/skills/search-planner/scripts/paper_downloader.py \
 | 参数 | 说明 | 默认值 |
 |------|------|--------|
 | `-i, --input` | 筛选后的论文 YAML 文件路径（必需） | - |
-| `-d, --download-dir` | 下载文件保存目录 | `./downloads` |
-| `--batch-size` | 每批打开的标签页数量 | `5` |
-| `-y, --yes` | 跳过确认，直接开始下载 | 否 |
-| `--headless` | 使用无头模式（不显示浏览器窗口） | 否 |
-| `-b, --browser` | 浏览器类型（chromium/firefox/webkit） | `chromium` |
+| `-o, --output` | 输出的 HTML 文件路径 | 与输入文件同名，后缀为 `-download.html` |
 
-### 下载流程
+### 输出文件
 
-1. **加载论文列表**：脚本显示待下载论文清单（标题、期刊、等级）
-2. **分批打开浏览器**：每批打开 5 个标签页（避免内存爆炸）
-3. **手动下载**：
-   - 在浏览器中找到 PDF 下载按钮
-   - 点击下载，处理验证码/登录
-   - 文件自动保存到指定目录
-4. **继续下一批**：下载完成后，在终端输入 `next` 继续下一批
-5. **可选操作**：
-   - 输入 `skip` 跳过当前批
-   - 输入 `done` 提前结束下载
-   - 按 `Ctrl+C` 结束当前批次
+生成的文件：
+- `merged-papers-download.html`：交互式下载页面
+- `merged-papers-downloaded.json`：下载记录（元数据）
 
-### 示例输出
+### HTML 下载功能特性
+
+#### 1. 界面设计
+- 📊 **实时统计**：总论文数、已下载数、下载进度百分比
+- 🎨 **现代化 UI**：渐变背景、响应式布局、悬停动画
+- 📱 **移动端支持**：自适应不同屏幕尺寸
+
+#### 2. 智能状态跟踪
+- ✅ **点击即标记**：点击下载链接后自动标记为"已下载"
+- 🟢 **视觉反馈**：已下载的链接变为绿色，显示"✅ 已下载"
+- 💾 **持久化存储**：使用浏览器 localStorage，刷新页面状态保留
+- 🎯 **整行高亮**：已下载论文所在行背景变为浅绿色
+
+#### 3. 便捷操作
+- 🔍 **按等级筛选**：P0/P1/P2/P3/未评估/全部
+- 🔄 **重置状态**：一键清除所有下载标记
+- ✅ **标记全部**：一键标记所有论文为已下载
+- 📥 **导出列表**：导出已下载论文列表（TXT 格式）
+
+#### 4. 论文信息展示
+| 列 | 内容 |
+|----|------|
+| 序号 | 论文编号 |
+| 标题 | 论文标题 + 摘要预览（前200字） |
+| 期刊 | 期刊名称 |
+| 年份 | 发表年份 |
+| 等级 | 彩色标签（P0=红, P1=橙, P2=黄, P3=绿） |
+| 操作 | 下载按钮 |
+
+### 使用流程
+
+1. **生成 HTML 文件**
+   ```bash
+   uv run python .claude/skills/search-planner/scripts/paper_downloader.py \
+     -i topics/<选题名称>/planning/merged-papers.yaml
+   ```
+
+2. **在浏览器中打开 HTML 文件**
+   ```bash
+   # Linux/macOS
+   xdg-open topics/<选题名称>/planning/merged-papers-download.html
+
+   # 或手动双击文件在浏览器中打开
+   ```
+
+3. **开始下载论文**
+   - 浏览器会显示所有论文的列表
+   - 点击"📥 下载"按钮打开论文页面
+   - 在论文页面中下载 PDF 文件
+   - 返回下载页面，链接已自动标记为"已下载"（绿色）
+
+4. **使用辅助功能**
+   - 使用下拉菜单筛选特定等级的论文
+   - 查看实时下载进度
+   - 完成后点击"📥 导出已下载列表"保存记录
+
+### 示例界面
 
 ```
-╭──────────────────────────────── 论文下载助手 ╢───────────────────────────────╮
-│ 共 85 篇论文，分 17 批，每批 5 个标签页                                      │
-│                                                                              │
-│ 工作流程:                                                                    │
-│ 1. 每批打开 5 个浏览器标签页                                                 │
-│ 2. 手动点击下载链接，处理反爬验证                                            │
-│ 3. 下载完成后输入 'next' 继续下一批                                          │
-│ 4. 输入 'skip' 跳过当前批，'done' 提前结束                                   │
-╰──────────────────────────────────────────────────────────────────────────────╯
-
-正在打开第 1/17 批论文 (5 篇)...
-✓ 已打开: History, context and path: some key issues in cont...
-✓ 已打开: Rethinking media history in modern China: the case...
-✓ 已打开: Toward Dematerialization: Light, Medium, Environme...
-✓ 已打开: Portables, luggables, and transportables: Historic...
-✓ 已打开: Becoming Spectral: Toward a Media History of Ghost...
-
-请在浏览器中手动下载 5 篇论文
-下载目录: topics/人机物共进化传播史/material
-[yellow]完成后输入 'next' 继续，'skip' 跳过，'done' 结束>[/yellow]
+╔═══════════════════════════════════════════════════════════════╗
+║                    📚 论文下载助手                            ║
+║     点击下载链接后，链接会自动标记为已下载（绿色）              ║
+╠═══════════════════════════════════════════════════════════════╣
+║  总论文数: 186  │  已下载: 45  │  进度: 24%                   ║
+╠═══════════════════════════════════════════════════════════════╣
+║ 筛选等级: [全部 ▼] │ [🔄 重置] │ [✅ 标记全部] │ [📥 导出]    ║
+╠═══════════════════════════════════════════════════════════════╣
+║ 序号 │ 标题                    │ 期刊    │ 年份 │ 等级 │ 操作 ║
+╟───────┼─────────────────────────┼─────────┼──────┼──────┼──────╢
+║ 1     │ The History of...      │ Oxford  │ 2019 │ [P1] │ 📥   ║
+║       │ Technology has...      │         │      │      │      ║
+╟───────┼─────────────────────────┼─────────┼──────┼──────┼──────╢
+║ 2     │ Media, Materiality...   │ PMLA    │ 2024 │ [P1] │ ✅   ║ ← 已下载
+║       │ [浅绿色背景]            │         │      │      │      ║
+╚═══════════════════════════════════════════════════════════════╝
 ```
 
 ### 注意事项
 
-- **CNKI 论文**：需要先登录 CNKI 账号（环境变量中的 `CNKI_USERNAME`/`CNKI_PASSWORD`）
-- **英文期刊**：部分需要机构订阅或通过 Sci-Hub 下载
-- **下载速度**：取决于网络速度和论文来源
-- **浏览器窗口**：如果使用 `--headless` 模式，将无法手动操作下载
+- **CNKI 论文**：
+  - 点击下载链接后需要在 CNKI 页面手动下载 PDF
+  - 部分论文需要 CNKI 账号登录
+  - 下载按钮通常在页面顶部或右侧
+
+- **Semantic Scholar 论文**：
+  - 链接会自动添加 `?format=pdf` 参数
+  - 如果有 PDF 直接下载，否则跳转到论文页面
+  - 部分论文需要机构订阅
+
+- **英文期刊**：
+  - 部分需要机构订阅
+  - 可尝试通过 Sci-Hub 等渠道下载
+  - 注意版权合规性
+
+- **浏览器兼容性**：
+  - 推荐使用 Chrome/Edge/Firefox 最新版本
+  - 需要启用 JavaScript 和 localStorage
+  - 隐私模式下可能无法保存下载状态
+
+### 导出已下载列表
+
+点击"📥 导出已下载列表"按钮会生成一个 TXT 文件，包含：
+
+```
+已下载论文列表
+================================================================================
+
+总计: 45 篇论文
+
+1. The History of Technology and Education
+   期刊: The [Oxford] Handbook of the History of Education
+   年份: 2019
+   等级: P1
+   链接: https://www.semanticscholar.org/paper/...
+
+2. Media, Materiality, and Time in the History of Reading
+   期刊: PMLA/Publications of the Modern Language Association of America
+   年份: 2024
+   等级: P1
+   链接: https://www.semanticscholar.org/paper/...
+
+...
+```
+
+### 优势对比
+
+| 特性 | 旧方式（Playwright） | 新方式（HTML） |
+|------|---------------------|----------------|
+| 易用性 | 需要逐个打开标签页 | 一页显示所有论文 |
+| 状态跟踪 | 无自动跟踪 | 自动跟踪并变色 |
+| 筛选功能 | 无 | 按等级筛选 |
+| 批量操作 | 需要分批处理 | 无需分批 |
+| 导出功能 | 简单 JSON 记录 | 导出详细列表 |
+| 浏览器资源 | 占用大量内存 | 几乎不占用 |
+| 移动端支持 | 不支持 | 支持响应式 |
+| 离线使用 | 不支持 | 支持 |
 
 ## 最终汇总报告
 
@@ -213,8 +310,9 @@ uv run python .claude/skills/search-planner/scripts/paper_downloader.py \
 ...
 
 ## 下一步行动
-1. 下载 P0 级论文（32 篇）
-2. 选择性下载 P1 级论文（69 篇）
-3. 导入素材库：`导入文献 topics/<选题名称>/planning/reading-list-v1.md`
-4. 启动文献对话：`文献对话 <选题名称>`
+1. 打开下载页面：`planning/merged-papers-download.html`
+2. 下载 P0 级论文（32 篇）
+3. 选择性下载 P1 级论文（69 篇）
+4. 导入素材库：`导入文献 topics/<选题名称>/planning/reading-list-v1.md`
+5. 启动文献对话：`文献对话 <选题名称>`
 ```
