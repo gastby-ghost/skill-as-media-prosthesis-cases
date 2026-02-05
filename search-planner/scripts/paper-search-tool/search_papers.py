@@ -31,7 +31,13 @@ def article_to_bibtex(article) -> str:
 
 def article_to_result_dict(article, source: str) -> Dict[str, Any]:
     """
-    将 Article 对象转换为目标格式的字典
+    将 Article 对象转换为目标格式的字典（统一格式）
+
+    统一格式：
+    - authors 在顶层（列表格式）
+    - year 在顶层
+    - bibtex 在顶层
+    - detail 仅包含 abstract 和 keywords
 
     :param article: Article 对象
     :param source: 数据来源
@@ -43,20 +49,26 @@ def article_to_result_dict(article, source: str) -> Dict[str, Any]:
         "journal": article.journal
     }
 
-    # 处理 detail 字段
+    # authors 在顶层（统一格式）
+    if hasattr(article, 'authors') and article.authors:
+        result["authors"] = list(article.authors)
+
+    # year 在顶层（统一格式）
+    if hasattr(article, 'year') and article.year:
+        result["year"] = article.year
+
+    # bibtex 在顶层（统一格式）
+    result["bibtex"] = article_to_bibtex(article)
+
+    # detail 仅包含 abstract 和 keywords（统一格式）
     detail = {}
     if hasattr(article, 'abstract') and article.abstract:
         detail["abstract"] = article.abstract
     if hasattr(article, 'keywords') and article.keywords:
         detail["keywords"] = list(article.keywords)
-    if hasattr(article, 'year') and article.year:
-        detail["year"] = article.year
 
     if detail:
         result["detail"] = detail
-
-    # 添加 BibTeX（已包含作者信息）
-    result["bibtex"] = article_to_bibtex(article)
 
     # 添加期刊分区信息（如果有）
     if hasattr(article, 'journal_ranking') and article.journal_ranking:

@@ -118,7 +118,12 @@ class YAMLStorage:
         error_count: int = 0
     ) -> bool:
         """
-        保存完整的搜索结果
+        保存完整的搜索结果（统一格式）
+
+        统一格式规范：
+        - metadata: generated_at, total_searches, total_articles
+        - search_expressions: source, expression, execution_time, total, articles
+        - articles: authors/year/bibtex 在顶层，detail 仅包含 abstract/keywords
 
         Args:
             search_expressions: 搜索表达式结果列表
@@ -129,14 +134,24 @@ class YAMLStorage:
             是否成功保存
         """
         try:
+            # 转换为统一格式
+            unified_expressions = []
+            for expr in search_expressions:
+                unified_expr = {
+                    'source': 'cnki',
+                    'expression': expr.get('expression', ''),
+                    'execution_time': expr.get('execution_time', datetime.now().isoformat()),
+                    'total': expr.get('scraped_count', 0),  # 统一字段名
+                    'articles': self._normalize_articles(expr.get('articles', []))
+                }
+                unified_expressions.append(unified_expr)
+
             data = {
-                'search_expressions': search_expressions,
+                'search_expressions': unified_expressions,
                 'metadata': {
-                    'scraped_at': datetime.now().isoformat(),
-                    'total_expressions': len(search_expressions),
-                    'total_articles': sum(expr.get('scraped_count', 0) for expr in search_expressions),
-                    'success_count': success_count,
-                    'error_count': error_count
+                    'generated_at': datetime.now().isoformat(),  # 统一字段名
+                    'total_searches': len(unified_expressions),  # 统一字段名
+                    'total_articles': sum(expr['total'] for expr in unified_expressions)  # 统一字段名
                 }
             }
 
@@ -145,6 +160,65 @@ class YAMLStorage:
         except Exception as e:
             logger.error(f"保存搜索结果失败: {e}")
             return False
+
+    def _normalize_articles(self, articles: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """
+        将文章数据转换为统一格式
+
+        转换规则：
+        1. authors 从 detail 移到顶层
+        2. year 从 detail 移到顶层（如果有）
+        3. bibtex 从 detail 移到顶层
+        4. detail 仅保留 abstract 和 keywords
+
+        Args:
+            articles: 原始文章列表
+
+        Returns:
+            统一格式的文章列表
+        """
+        normalized = []
+        for article in articles:
+            normalized_article = {}
+
+            # 复制顶层字段
+            for key in ['title', 'url', 'journal', 'grade', 'reason']:
+                if key in article:
+                    normalized_article[key] = article[key]
+
+            # 处理 detail
+            detail = article.get('detail', {})
+            new_detail = {}
+
+            # abstract 和 keywords 保留在 detail 中
+            if 'abstract' in detail:
+                new_detail['abstract'] = detail['abstract']
+            if 'keywords' in detail:
+                new_detail['keywords'] = detail['keywords']
+
+            # authors 移到顶层
+            if 'authors' in detail:
+                normalized_article['authors'] = detail['authors']
+
+            # year 移到顶层（如果有）
+            if 'year' in detail:
+                normalized_article['year'] = detail['year']
+
+            # bibtex 移到顶层
+            if 'bibtex' in detail:
+                normalized_article['bibtex'] = detail['bibtex']
+
+            # 保留其他 detail 字段（如 doi, downloads）
+            for key, value in detail.items():
+                if key not in ['abstract', 'keywords', 'authors', 'year', 'bibtex']:
+                    new_detail[key] = value
+
+            if new_detail:
+                normalized_article['detail'] = new_detail
+
+            normalized.append(normalized_article)
+
+        return normalized
 
     def _create_metadata(self) -> Dict[str, Any]:
         """创建初始元数据"""

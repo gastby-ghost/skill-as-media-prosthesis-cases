@@ -190,7 +190,11 @@ class SearchTaskExecutor:
             }
 
     def _count_articles(self, yaml_file: Path) -> int:
-        """统计 YAML 文件中的文章数量"""
+        """
+        统计 YAML 文件中的文章数量（统一格式）
+
+        直接使用 search_expressions[0].total
+        """
         if not yaml_file.exists():
             return 0
 
@@ -200,17 +204,12 @@ class SearchTaskExecutor:
             with open(yaml_file, 'r', encoding='utf-8') as f:
                 data = yaml.safe_load(f)
 
-            # CNKI 格式：search_expressions[0].articles 列表
+            # 统一格式：search_expressions[0].total
             if 'search_expressions' in data:
                 expr = data['search_expressions'][0]
-                # 优先使用 total 字段（如果有）
-                if 'total' in expr:
-                    return expr['total']
-                # 否则统计 articles 列表长度
-                if 'articles' in expr:
-                    return len(expr['articles'])
+                return expr.get('total', 0)
 
-            # Semantic Scholar 格式：metadata.total_articles
+            # 备选：metadata.total_articles
             elif 'metadata' in data and 'total_articles' in data['metadata']:
                 return data['metadata']['total_articles']
 

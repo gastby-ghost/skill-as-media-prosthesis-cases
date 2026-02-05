@@ -32,7 +32,7 @@ def normalize_title(title: str) -> str:
 
 def load_all_iterations(temp_dir: Path) -> Dict[str, dict]:
     """
-    加载所有迭代的论文
+    加载所有迭代的论文（统一格式）
 
     Args:
         temp_dir: temp 目录路径（包含 iter-1/, iter-2/, ... 子目录）
@@ -79,7 +79,7 @@ def load_all_iterations(temp_dir: Path) -> Dict[str, dict]:
                 with open(yaml_file, 'r', encoding='utf-8') as f:
                     data = yaml.safe_load(f)
 
-                # 提取论文
+                # 提取论文（统一格式）
                 papers = []
                 if 'search_expressions' in data:
                     for expr in data['search_expressions']:
@@ -127,14 +127,21 @@ def load_all_iterations(temp_dir: Path) -> Dict[str, dict]:
 
 def save_merged_papers(all_papers: Dict[str, dict], output_file: Path):
     """
-    保存合并后的论文到 YAML 文件
+    保存合并后的论文到 YAML 文件（统一格式）
+
+    统一格式：
+    - authors/year/bibtex 在顶层
+    - detail 仅包含 abstract/keywords
 
     Args:
         all_papers: 所有论文字典
         output_file: 输出文件路径
     """
-    # 转换为列表
-    papers_list = list(all_papers.values())
+    # 转换并标准化为列表
+    papers_list = []
+    for paper_data in all_papers.values():
+        normalized_paper = _normalize_merged_paper(paper_data)
+        papers_list.append(normalized_paper)
 
     # 按迭代轮次排序
     papers_list.sort(key=lambda x: x.get('iteration', 0))
@@ -145,6 +152,59 @@ def save_merged_papers(all_papers: Dict[str, dict], output_file: Path):
 
     print(f"\n✅ 合并后的论文已保存到：{output_file}")
     print(f"   总计：{len(papers_list)} 篇论文")
+
+
+def _normalize_merged_paper(paper: dict) -> dict:
+    """
+    标准化合并后的论文数据（统一格式）
+
+    确保：
+    - authors/year/bibtex 在顶层
+    - detail 仅包含 abstract/keywords
+
+    Args:
+        paper: 原始论文数据
+
+    Returns:
+        标准化后的论文数据
+    """
+    normalized = dict(paper)  # 复制原始数据
+
+    # 处理 detail
+    detail = paper.get('detail', {})
+    new_detail = {}
+
+    # abstract 和 keywords 保留在 detail 中
+    if 'abstract' in detail:
+        new_detail['abstract'] = detail['abstract']
+    if 'keywords' in detail:
+        new_detail['keywords'] = detail['keywords']
+
+    # authors 移到顶层（优先从顶层获取，否则从 detail 获取）
+    if 'authors' not in normalized and 'authors' in detail:
+        normalized['authors'] = detail['authors']
+
+    # year 移到顶层（优先从顶层获取，否则从 detail 获取）
+    if 'year' not in normalized and 'year' in detail:
+        normalized['year'] = detail['year']
+
+    # bibtex 移到顶层（优先从顶层获取，否则从 detail 获取）
+    if 'bibtex' not in normalized and 'bibtex' in detail:
+        normalized['bibtex'] = detail['bibtex']
+
+    # 保留其他 detail 字段（如 doi, downloads）
+    for key, value in detail.items():
+        if key not in ['abstract', 'keywords', 'authors', 'year', 'bibtex']:
+            new_detail[key] = value
+
+    # 更新 detail
+    if new_detail:
+        normalized['detail'] = new_detail
+    elif 'detail' in normalized:
+        # 如果 new_detail 为空，移除 detail 字段
+        del normalized['detail']
+
+    return normalized
 
 
 def print_statistics(all_papers: Dict[str, dict]):

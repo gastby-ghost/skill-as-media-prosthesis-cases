@@ -70,10 +70,14 @@ def is_bibtex_incomplete(bibtex: str) -> bool:
 @click.option('--dry-run', is_flag=True, help='只显示会修改什么，不实际修改文件')
 def fix_yaml(yaml_file, headless, dry_run):
     """
-    修复 YAML 文件中的 BibTeX 信息
+    修复 YAML 文件中的 BibTeX 信息（统一格式）
 
     读取 YAML 文件，找到中文文章且 BibTeX 不完整的条目，
     通过 CNKI 搜索补全 BibTeX 信息（year, number, pages, doi）
+
+    统一格式：
+    - year/bibtex 在顶层
+    - detail 仅包含 abstract/keywords
     """
     async def fix():
         # Convert to Path object
@@ -133,15 +137,14 @@ def fix_yaml(yaml_file, headless, dry_run):
             result = await searcher.search(title)
 
             if result and result.get('bibtex'):
-                # 更新 bibtex
+                # 更新 bibtex（统一格式：在顶层）
                 old_bibtex = article.get('bibtex', '')
                 article['bibtex'] = result['bibtex']
 
-                # 同时更新其他字段
-                if result.get('year') and not article.get('detail', {}).get('year'):
-                    if 'detail' not in article:
-                        article['detail'] = {}
-                    article['detail']['year'] = result['year']
+                # 同时更新其他字段（统一格式：year 在顶层）
+                if result.get('year') and not article.get('year'):
+                    article['year'] = result['year']
+
                 if result.get('journal') and not article.get('journal'):
                     article['journal'] = result['journal']
 

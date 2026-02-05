@@ -127,7 +127,7 @@ class PaperDownloadHelper:
         return url
 
     def generate_html(self):
-        """生成 HTML 文件"""
+        """生成 HTML 文件（统一格式）"""
         # 准备论文数据
         papers_data = []
         for i, paper in enumerate(self.papers, 1):
@@ -135,8 +135,13 @@ class PaperDownloadHelper:
             journal = paper.get("journal") or "未知期刊"
             grade = paper.get("grade") or "未评估"
             url = paper.get("url") or paper.get("detail", {}).get("url", "")
-            year = paper.get("detail", {}).get("year", "")
-            abstract = paper.get("detail", {}).get("abstract", "")[:200]
+
+            # 统一格式：year 在顶层
+            year = paper.get("year") or paper.get("detail", {}).get("year", "")
+
+            # abstract 在 detail 内
+            detail = paper.get("detail", {})
+            abstract = detail.get("abstract", "")[:200]
 
             # 提取 PDF 链接
             pdf_url = self.extract_pdf_url(paper)
