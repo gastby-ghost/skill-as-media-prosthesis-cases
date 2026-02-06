@@ -11,7 +11,7 @@ logger = get_logger()
 
 
 @click.group()
-@click.option('--headless/--no-headless', default=False, help='Run browser in headless mode (default: NO)')
+@click.option('--headless/--no-headless', default=True, help='Run browser in headless mode (default: YES)')
 @click.option('--output', '-o', default='citations.json', help='Output JSON file')
 @click.pass_context
 def cli(ctx, headless, output):
@@ -94,7 +94,7 @@ def export(ctx, input_file, output):
 @cli.command()
 @click.argument('expressions', nargs=-1, required=True)
 @click.option('--articles', '-n', default=5, help='Number of articles per expression (default: 5)')
-@click.option('--pool-size', '-p', default=5, help='Concurrent pool size (default: 5)')
+@click.option('--pool-size', '-p', default=7, help='Concurrent pool size (default: 7)')
 @click.option('--output', '-o', default='advanced_search_results.yaml', help='Output YAML file')
 @click.pass_context
 def adv(ctx, expressions, articles, pool_size, output):

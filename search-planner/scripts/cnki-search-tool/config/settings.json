@@ -1,8 +1,8 @@
 {
   "browser": {
     "headless": true,
-    "pool_size": 5,
-    "request_delay": 0.5,
+    "pool_size": 7,
+    "request_delay": 0.3,
     "viewport": {
       "width": 1920,
       "height": 1080
@@ -19,7 +19,7 @@
     "title_extraction": "underscore_split"
   },
   "performance": {
-    "batch_size": 10,
+    "batch_size": 15,
     "max_retries": 3,
     "search_timeout": 30000,
     "result_timeout": 20000,

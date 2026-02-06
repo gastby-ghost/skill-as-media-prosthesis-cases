@@ -12,6 +12,7 @@
 5. 支持按等级筛选、重置状态、导出已下载列表
 """
 
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -125,6 +126,30 @@ class PaperDownloadHelper:
             return pdf_url
 
         return url
+
+    def get_unique_storage_suffix(self) -> str:
+        """
+        生成唯一的 localStorage key 后缀
+
+        使用完整路径的哈希值确保不同选题的 HTML 文件不会冲突
+
+        Returns:
+            str: 唯一的后缀字符串（8位哈希 + 文件名）
+        """
+        # 获取输入文件的绝对路径
+        abs_path = str(self.input_file.resolve())
+
+        # 生成路径的哈希值（前8位）
+        path_hash = hashlib.md5(abs_path.encode('utf-8')).hexdigest()[:8]
+
+        # 获取文件名（不含扩展名）
+        file_name = self.input_file.stem.replace('-', '_')
+
+        # 组合：路径哈希 + 文件名
+        # 例如: a1b2c3d4_merged_papers
+        unique_suffix = f"{path_hash}_{file_name}"
+
+        return unique_suffix
 
     def generate_html(self):
         """生成 HTML 文件（统一格式）"""
@@ -637,7 +662,7 @@ class PaperDownloadHelper:
         html_content = html_template.render(
             title=self.input_file.stem,
             total_papers=len(self.papers),
-            storage_suffix=self.input_file.stem.replace('-', '_'),
+            storage_suffix=self.get_unique_storage_suffix(),
             papers=papers_data,
             papers_json=json.dumps(papers_data, ensure_ascii=False),
         )

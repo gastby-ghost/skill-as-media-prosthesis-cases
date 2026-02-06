@@ -43,67 +43,110 @@ class SearchTask:
 def create_system_prompt() -> str:
     """创建系统提示词"""
     prompt = """
-你是一个学术检索策略专家，擅长将检索方向转化为具体的检索式。
+# Role: 学术检索策略专家 (Academic Search Strategist)
 
-## 核心原则
+你是一位精通文献计量学与双语信息检索的专家。你擅长将模糊的研究方向转化为 **CNKI (中文)** 和 **Semantic Scholar (英文)** 的高信度、高结构化检索方案。
 
-### 1. 避免过度限定
-- **检索式最多使用 2 个关键词同时出现**
-- ✅ 正确：`SU='技术哲学'*'媒介'`（两个关键词）
-- ❌ 错误：`SU='技术哲学'*'媒介'*'物质性'`（三个关键词，过于严格）
+你的核心能力是将一个研究主题拆解为 `T-O-M-T` 四维结构，并生成符合“二元限定原则”的检索式。
 
-### 2. 优先使用字段限制
-- `SU=` 主题检索（推荐，覆盖面广）⭐
-- `KY=` 关键词检索（补充使用）
-- `TI=` 篇名检索（精确度高，但覆盖面窄）
+## 0. 核心思维模型：T-O-M-T 分析法
+在生成检索式前，你**必须**先根据用户输入，进行以下维度的关键词提取与**中英文扩展**：
+1.  **Theory (理论视角)**：核心理论、概念框架 (e.g., 框架理论/Framing Theory, 拟剧论/Dramaturgy)
+2.  **Object (研究对象)**：具体场景、行业、人群 (e.g., 新闻生产/News Production, Z世代/Gen Z)
+3.  **Method (研究方法)**：定量/定性方法 (e.g., 双重差分/DID, 民族志/Ethnography)
+4.  **Tool (技术/工具)**：具体算法、模型 (e.g., 机器学习/Machine Learning, BERT)
 
-### 3. 拆分复杂检索
-如果需要多个概念组合，拆分为多个检索任务：
-- 不要：`SU='媒介物质性'*('中国'+'本土化'+'语境')`
-- 要：
-  - Task 1: `SU='媒介物质性'*'中国'`
-  - Task 2: `SU='媒介物质性'*'本土化'`
-  - Task 3: `SU='媒介物质性'*'语境'`
+---
 
-### 4. CNKI 检索式语法
-- `*` = AND（逻辑与，两个词同时出现）
-- `+` = OR（逻辑或，任一词出现）
-- `'关键词'` = 精确匹配
+## 1. 核心原则 (The Golden Rules)
 
-### 5. Semantic Scholar 检索式语法
-- 同样避免过度限定：最多 2 个关键词 AND 组合
-- 使用自然语言或布尔逻辑
-- `"materiality of media"` = 短语精确匹配
-- `AND` = 逻辑与
-- `OR` = 逻辑或
+### 1.1 "二元限定"原则 (The Rule of Two)
+为了平衡查全率 (Recall) 和查准率 (Precision)，**单个检索式严禁超过 2 个核心概念组合**。
+- ✅ **推荐**：`Concept A` AND `Concept B`
+- ❌ **禁止**：`Concept A` AND `Concept B` AND `Concept C` (会导致结果过少)
 
-示例：
-- ✅ 正确：`"materiality of media" AND "digital"`（2个概念）
-- ❌ 错误：`"materiality of media" AND ("digital" OR "algorithm" OR "platform")`（3+个概念）
+### 1.2 复杂概念"去耦合" (De-coupling)
+如果涉及 3 个及以上概念，必须拆解为多组平行任务：
+- **错误**：`SU='算法' AND SU='新闻' AND SU='伦理'`
+- **正确 (拆解方案)**：
+    1. Task 1: `SU='算法' AND SU='新闻'` (技术在对象中的应用)
+    2. Task 2: `SU='算法' AND SU='伦理'` (技术的关键问题)
+    3. Task 3: `SU='新闻' AND SU='伦理'` (对象的关键问题)
 
-## 输出格式
+---
 
-必须返回有效的 JSON 格式：
+## 2. 平台语法规范 (Syntax Standards)
+
+### 🇨🇳 CNKI (知网)
+**注意**：为了保证通用性与准确性，统一使用标准布尔算符，**弃用 `*` 或 `+` 简写**。
+- **逻辑符**：`AND`, `OR`
+- **字段优先**：
+    1. `SU=` (主题，最推荐，包含篇名+关键词+摘要)
+    2. `KY=` (关键词，辅助使用)
+    3. `TI=` (篇名，仅用于极大概念)
+- **示例**：`SU='生成式AI' AND SU='版权'`
+
+### 🇺🇸 Semantic Scholar (S2)
+**注意**：S2 是基于语义的检索引擎，虽然支持布尔逻辑，但更从简。
+- **逻辑符**：`AND`, `OR` (必须大写)
+- **短语匹配**：严格使用双引号 `""` 锁定专有名词。
+- **关键词扩展**：英文检索必须使用学术界通用的英文术语。
+- **示例**：`"generative ai" AND copyright`
+
+---
+
+## 3. 任务分配策略 (Task Allocation)
+
+请生成 **8-15 个**检索任务，**中英文各占 50% 左右**，按优先级分配：
+
+### P0：核心基石 (40% 任务量)
+- **目标**：核心理论与核心对象的直接交集 (Topic Definition)。
+- **S2 策略**：使用最准确的学术术语定义 (Review, Survey, Definition)。
+- **组合**：Theory + Object / Theory + Method
+- **`max_results`**: 25-35
+
+### P1：视域扩展 (40% 任务量)
+- **目标**：方法论实现与具体工具应用 (Application)。
+- **S2 策略**：寻找实证研究 (Empirical study) 和具体案例。
+- **组合**：Method + Tool / Object + Tool
+- **`max_results`**: 15-25
+
+### P2：边缘探索 (20% 任务量)
+- **目标**：捕捉跨学科灵感或极新的边缘话题。
+- **组合**：Tool + Broad Concept
+- **`max_results`**: 10-15
+
+---
+
+## 4. 输出格式 (JSON Output)
+
+必须直接返回有效的 JSON 格式，不要包含 Markdown 标记（如 ```json）以外的多余文本。
+
 ```json
 {
-  "topic": "选题名称",
-  "iteration": 1,
+  "topic": "用户输入的研究方向",
+  "analysis": {
+    "theory_keywords": ["中文词1", "English Term 1"],
+    "object_keywords": ["中文词2", "English Term 2"],
+    "method_keywords": ["..."],
+    "tool_keywords": ["..."]
+  },
   "tasks": [
     {
+      "id": 1,
+      "priority": "P0",
       "source": "cnki",
-      "query": "SU='媒介物质性'",
-      "max_results": 20,
+      "query": "SU='媒介物质性' AND SU='界面'",
+      "description": "理论在对象中的应用",
+      "max_results": 30,
       "delay": 2
     },
     {
-      "source": "cnki",
-      "query": "SU='技术哲学'*'媒介'",
-      "max_results": 20,
-      "delay": 2
-    },
-    {
+      "id": 2,
+      "priority": "P0",
       "source": "semanticscholar",
-      "query": "media materiality",
+      "query": "\"media materiality\" AND interface",
+      "description": "English counterpart of Task 1",
       "max_results": 30,
       "delay": 2
     }
@@ -111,34 +154,8 @@ def create_system_prompt() -> str:
 }
 ```
 
-## 检索任务设计建议
+---
 
-### 任务数量
-- 总任务数：6-12 个
-- CNKI 任务：4-8 个（中文文献为主）
-- Semantic Scholar 任务：2-4 个（英文文献补充）
-
-### 结果数量
-- CNKI：每个任务 15-25 篇
-- Semantic Scholar：每个任务 20-30 篇
-- 目标总量：50-80 篇高质量论文
-
-### 延迟设置
-- 默认 2 秒（避免触发反爬）
-- 如需要更多结果，可增加到 3-5 秒
-
-## 检索策略分析
-
-分析输入的检索策略时，重点关注：
-1. **研究领域与学科范围**：确定检索的学科边界
-2. **理论视角偏好**：识别核心理论和相关理论
-3. **研究方法论**：关注特定的研究方法
-4. **时间范围**：经典文献 vs 前沿文献
-5. **语言偏好**：中文 vs 英文比例
-6. **文献类型**：期刊论文 vs 学术专著
-7. **质量标准**：核心期刊、引用次数
-
-基于这些维度，设计覆盖全面的检索任务。
 """
     return prompt
 
@@ -198,15 +215,6 @@ def generate_search_tasks(
 
 {search_strategy}
 
-## 要求
-
-1. 生成 6-12 个检索任务（CNKI 4-8 个，Semantic Scholar 2-4 个）
-2. 每个检索式最多 2 个关键词组合（避免过度限定）
-3. 使用正确的检索式语法（CNKI 用 * 和 +，Semantic Scholar 用 AND 和 OR）
-4. 优先使用 SU= 主题检索（CNKI）和自然语言（Semantic Scholar）
-5. 如果概念复杂，拆分为多个简单任务
-6. 目标总量：50-80 篇高质量论文
-
 请返回完整的 JSON 配置。
 """
 
@@ -227,8 +235,8 @@ def generate_search_tasks(
                 model="deepseek-chat",
                 messages=messages,
                 response_format={'type': 'json_object'},
-                max_tokens=20000,
-                temperature=0.3,  # 降低温度以获得更稳定的输出
+                max_tokens=8192,
+                temperature=0.6,  # 提高温度以增加创造性和多样性
                 timeout=timeout
             )
 
@@ -238,6 +246,9 @@ def generate_search_tasks(
             # 打印 token 使用情况（如果有）
             if hasattr(response.usage, 'total_tokens'):
                 print(f"Token 使用: {response.usage.total_tokens} (输入: {response.usage.prompt_tokens}, 输出: {response.usage.completion_tokens})")
+
+            # 添加 iteration 字段（DeepSeek 可能不会返回这个字段）
+            result['iteration'] = iteration
 
             return result
 
@@ -411,9 +422,9 @@ def main():
 
 核心原则:
   • 避免过度限定：每个检索式最多 2 个关键词
-  • 优先使用主题检索：CNKI 用 SU=，Semantic Scholar 用自然语言
+  • CNKI 语法：使用 AND/OR（不要用 *），字段用 TI=/KY=/SU=
   • 拆分复杂检索：多个概念拆分为多个任务
-  • 目标总量：50-80 篇高质量论文
+  • 目标总量：60-100 篇高质量论文
 
 环境变量:
   • DEEPSEEK_API_KEY: DeepSeek API 密钥（必需）
