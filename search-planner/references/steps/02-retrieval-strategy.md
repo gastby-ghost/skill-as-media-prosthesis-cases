@@ -14,11 +14,22 @@
 - ❌ **不做什么**：生成具体的检索式（这是阶段2的任务）
 
 ## 输入
-- **文件**: `exploration/research-proposal.md`
-- **完整路径**: `topics/<选题名称>/exploration/research-proposal.md`
-- **文件**: `exploration/idea-log.md`
-- **完整路径**: `topics/<选题名称>/exploration/idea-log.md`
-- **内容**: 研究方案和选题想法
+
+**动态加载**（根据选题目录实际存在的文件）：
+
+**优先级1（必须加载）**：
+- `exploration/research-proposal.md` - 研究方案
+- `exploration/idea-log.md` - 选题想法
+
+**优先级2（高优先级，存在则加载）**：
+- `exploration/literature-matrix.md` - 文献整理矩阵
+- `exploration/research-gap.md` - 研究空白识别
+- `exploration/conversation-position.md` - 学术对话定位
+
+**优先级3（中优先级，存在则加载）**：
+- `output/arguments.yaml` - 结构化论证（如果已经生成）
+- `planning/books-reading-list-v*.md` - 之前的书籍清单
+- `planning/search-summary-v*.md` - 之前的检索总结
 
 ## 输出
 - **文件**: `planning/search-strategy-v{N}.md`
@@ -36,24 +47,88 @@
 ```
 ┌─────────────────────────────────────────────┐
 │ 阶段1: 生成检索策略 + 初始书籍清单（Claude）     │
-│ ├─ 读取项目上下文                              │
-│ ├─ 分析研究问题的核心维度                      │
-│ ├─ 设定宏观检索方向（7个维度）                 │
-│ ├─ 生成检索策略文档                           │
-│ └─ 生成初始书籍清单                           │
+│ ├─ 步骤1: 扫描选题目录结构                     │
+│ ├─ 步骤2: 智能加载上下文（按优先级）            │
+│ ├─ 步骤3: 分析研究问题的核心维度               │
+│ ├─ 步骤4: 设定宏观检索方向（7个维度）           │
+│ ├─ 步骤5: 生成检索策略文档                    │
+│ └─ 步骤6: 生成初始书籍清单                    │
 └─────────────────────────────────────────────┘
 ```
 
 ## 步骤详解
 
-### 1. 读取项目上下文
+### 步骤1: 扫描选题目录结构
 
+**目的**：了解选题目录下已有哪些文件，避免遗漏重要上下文。
+
+**操作**：
+```bash
+# 列出 exploration 目录下的所有文件
+Glob: topics/<选题名称>/exploration/*.md
+
+# 列出 output 目录下的所有文件（如果存在）
+Glob: topics/<选题名称>/output/*.yaml
+
+# 列出 planning 目录下的已有文件（如果存在）
+Glob: topics/<选题名称>/planning/*.md
+Glob: topics/<选题名称>/planning/*.yaml
+```
+
+**输出示例**：
+```
+exploration/
+  ├── research-proposal.md
+  ├── idea-log.md
+  ├── literature-matrix.md
+  └── research-gap.md
+
+output/
+  └── arguments.yaml
+
+planning/
+  └── books-reading-list-v1.md
+```
+
+---
+
+### 步骤2: 智能加载上下文
+
+**目的**：根据文件存在情况和优先级，智能决定加载哪些上下文。
+
+**加载优先级**：
+
+#### 优先级1（必须加载）
 ```bash
 Read: topics/<选题名称>/exploration/research-proposal.md
 Read: topics/<选题名称>/exploration/idea-log.md
 ```
+- `research-proposal.md` - 研究方案（核心上下文）
+- `idea-log.md` - 选题想法（背景上下文）
 
-### 2. 分析研究问题的核心维度
+#### 优先级2（高优先级，存在则加载）
+```bash
+Read: topics/<选题名称>/exploration/literature-matrix.md
+Read: topics/<选题名称>/exploration/research-gap.md
+Read: topics/<选题名称>/exploration/conversation-position.md
+```
+- `literature-matrix.md` - 文献整理矩阵（提供已有文献概览）
+- `research-gap.md` - 研究空白识别（指导检索方向）
+- `conversation-position.md` - 学术对话定位（明确研究位置）
+
+#### 优先级3（中优先级，存在则加载）
+```bash
+Read: topics/<选题名称>/output/arguments.yaml
+Read: topics/<选题名称>/planning/books-reading-list-v*.md
+Read: topics/<选题名称>/planning/search-summary-v*.md
+```
+- `arguments.yaml` - 结构化论证（如果已经生成）
+- `books-reading-list-v*.md` - 之前的书籍清单（迭代累积）
+- `search-summary-v*.md` - 之前的检索总结（避免重复检索）
+
+---
+
+### 步骤3: 分析研究问题的核心维度
 
 基于研究方案，识别：
 - **核心研究领域**（如：媒介物质性研究、数字劳动）
@@ -61,9 +136,9 @@ Read: topics/<选题名称>/exploration/idea-log.md
 - **研究方法论**（如：民族志、话语分析、案例研究）
 - **关键概念**（如：物质性、中介性、技术化）
 
-### 3. 设定宏观检索方向（7个维度）
+### 步骤4: 设定宏观检索方向（7个维度）
 
-#### 3.1 研究领域与学科范围
+#### 4.1 研究领域与学科范围
 
 **定义检索的学科边界**：
 
@@ -74,7 +149,7 @@ Read: topics/<选题名称>/exploration/idea-log.md
 - 排除学科：工程技术、计算机科学（除非涉及具体技术批判）
 ```
 
-#### 3.2 理论视角偏好
+#### 4.2 理论视角偏好
 
 **明确研究的理论取向**：
 
@@ -85,7 +160,7 @@ Read: topics/<选题名称>/exploration/idea-log.md
 - 对话理论：后现象学、物质文化研究
 ```
 
-#### 3.3 研究方法论偏好
+#### 4.3 研究方法论偏好
 
 **关注的方法论类型**：
 
@@ -97,7 +172,7 @@ Read: topics/<选题名称>/exploration/idea-log.md
 - 跨学科方法：STS研究、科学技术论
 ```
 
-#### 3.4 时间范围设定
+#### 4.4 时间范围设定
 
 **定义文献的时间跨度**：
 
@@ -110,7 +185,7 @@ Read: topics/<选题名称>/exploration/idea-log.md
 
 **注意**：经典理论著作不受时间限制（如 McLuhan、Latour 的核心著作）。
 
-#### 3.5 语言偏好
+#### 4.5 语言偏好
 
 **文献的语言优先级**：
 
@@ -121,7 +196,7 @@ Read: topics/<选题名称>/exploration/idea-log.md
 - 优先翻译：如果有高质量中文译本，优先中文版本
 ```
 
-#### 3.6 文献类型偏好
+#### 4.6 文献类型偏好
 
 **文献类型的优先级**：
 
@@ -133,7 +208,7 @@ Read: topics/<选题名称>/exploration/idea-log.md
 - 学位论文：优秀博士论文（方法论参考）
 ```
 
-#### 3.7 质量标准设定
+#### 4.7 质量标准设定
 
 **定义文献质量的标准**：
 
@@ -145,7 +220,11 @@ Read: topics/<选题名称>/exploration/idea-log.md
 - 理论贡献：提出核心概念、理论框架、方法论创新
 ```
 
-### 4. 检索方向的迭代优化
+### 步骤5: 生成检索策略文档
+
+**基于前面分析生成的检索方向，生成正式的检索策略文档**：
+
+**检索方向的迭代优化原则**：
 
 **第1轮检索**：
 - 范围：宽泛覆盖核心领域
@@ -258,9 +337,9 @@ Read: topics/<选题名称>/exploration/idea-log.md
 
 ---
 
-## 步骤4: 生成初始书籍清单
+### 步骤6: 生成初始书籍清单
 
-**输入**: 项目上下文（research-proposal.md + idea-log.md）
+**输入**: 项目上下文（按优先级动态加载）
 **处理**: 基于研究问题识别核心理论著作
 **输出**: `planning/books-reading-list-v{N}.md`
 

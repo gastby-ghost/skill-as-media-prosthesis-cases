@@ -6,7 +6,7 @@
 ┌─────────────────────────────────────────────────────────────────┐
 │ 1. 生成检索策略（Claude）                                         │
 │    参见：[02-retrieval-strategy.md](02-retrieval-strategy.md)   │
-│    输入：research-proposal.md, idea-log.md                       │
+│    输入：exploration/*（按优先级动态加载）                        │
 │    输出：search-strategy-v{N}.md                                 │
 └────────────────────────────┬────────────────────────────────────┘
                              ↓
@@ -64,9 +64,21 @@
 
 ### 阶段1: 生成检索策略 + 初始书籍清单（Claude 主任务）
 
-**输入**：
+**输入（动态加载）**：
+
+**优先级1（必须加载）**：
 - `topics/<选题名称>/exploration/research-proposal.md` - 研究方案
 - `topics/<选题名称>/exploration/idea-log.md` - 选题想法
+
+**优先级2（高优先级，存在则加载）**：
+- `topics/<选题名称>/exploration/literature-matrix.md` - 文献整理矩阵
+- `topics/<选题名称>/exploration/research-gap.md` - 研究空白识别
+- `topics/<选题名称>/exploration/conversation-position.md` - 学术对话定位
+
+**优先级3（中优先级，存在则加载）**：
+- `topics/<选题名称>/output/arguments.yaml` - 结构化论证
+- `topics/<选题名称>/planning/books-reading-list-v*.md` - 之前的书籍清单
+- `topics/<选题名称>/planning/search-summary-v*.md` - 之前的检索总结
 
 **输出**：
 - `topics/<选题名称>/planning/search-strategy-v{N}.md` - 检索策略文档
@@ -77,7 +89,14 @@
 - 原因：需要理解研究背景，生成检索方向和初始书籍清单
 
 **任务**：
-- 读取项目上下文（研究方案、选题想法）
+- **扫描选题目录结构**：
+  - 列出 exploration/ 下的所有文件
+  - 列出 output/ 下的所有文件（如果有）
+  - 列出 planning/ 下的已有文件（如果有）
+- **智能加载上下文（按优先级）**：
+  - 优先级1（必须）：research-proposal.md + idea-log.md
+  - 优先级2（高优先级）：literature-matrix.md, research-gap.md, conversation-position.md
+  - 优先级3（中优先级）：arguments.yaml, 之前的书籍清单和检索总结
 - 分析研究问题的核心维度
 - 设定宏观检索方向（7个维度）
 - 生成中英文检索策略
@@ -199,9 +218,14 @@
 ## 数据流图
 
 ```
-research-proposal.md
+exploration/*（动态加载上下文）
+├─ research-proposal.md（必须）
+├─ idea-log.md（必须）
+├─ literature-matrix.md（高优先级）
+├─ research-gap.md（高优先级）
+└─ conversation-position.md（高优先级）
     ↓
-[阶段1] 生成检索策略
+[阶段1] 扫描目录 → 智能加载上下文 → 生成检索策略
     ↓
 search-strategy-v1.md
     ↓

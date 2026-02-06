@@ -2,8 +2,12 @@
 
 ## 输入
 - `topics/<选题名称>/planning/temp/iter-{N}/*.yaml` - 检索结果
-- `topics/<选题名称>/exploration/research-proposal.md` - 研究方案
-- `topics/<选题名称>/exploration/idea-log.md` - 选题想法
+- `topics/<选题名称>/exploration/*` - 研究背景（动态加载）
+
+**研究背景加载优先级**：
+- **优先级1（必须）**：research-proposal.md + idea-log.md
+- **优先级2（高优先级）**：literature-matrix.md, research-gap.md, conversation-position.md
+- **优先级3（中优先级）**：arguments.yaml
 
 ## 输出
 - `topics/<选题名称>/planning/temp/iter-{N}/analysis_summary.json` - 分析摘要（JSON 格式，含所有 P0/P1 论文完整信息）
@@ -22,7 +26,7 @@
 ┌─────────────────────────────────────────────┐
 │ 阶段3: 智能分析                              │
 │ ├─ 读取 temp/iter-N/*.yaml 所有论文          │
-│ ├─ 读取项目上下文（research-proposal.md）     │
+│ ├─ 读取项目上下文（按优先级动态加载）          │
 │ ├─ 20并发调用 DeepSeek API 评估论文          │
 │ ├─ 过滤 P2/P3，保留 P0/P1                    │
 │ ├─ In-place 更新 YAML（添加 grade/reason）    │
@@ -71,8 +75,15 @@ uv run python .claude/skills/search-planner/scripts/paper_analysis_deepseek.py \
 **脚本内部自动执行**:
 
 #### 2.1 读取项目上下文
-- 读取 `exploration/research-proposal.md`（研究方案）
-- 读取 `exploration/idea-log.md`（选题想法）
+- **优先级1（必须）**：
+  - 读取 `exploration/research-proposal.md`（研究方案）
+  - 读取 `exploration/idea-log.md`（选题想法）
+- **优先级2（高优先级，存在则读取）**：
+  - 读取 `exploration/literature-matrix.md`（文献整理矩阵）
+  - 读取 `exploration/research-gap.md`（研究空白）
+  - 读取 `exploration/conversation-position.md`（学术对话定位）
+- **优先级3（中优先级，存在则读取）**：
+  - 读取 `output/arguments.yaml`（结构化论证）
 
 **为什么**: 了解研究背景，提高评估准确性
 
@@ -235,7 +246,7 @@ topics/<选题名称>/planning/temp/iter-1/
 ## 数据流
 
 ```
-*.yaml (检索结果) + research-proposal.md (研究背景)
+*.yaml (检索结果) + exploration/* (研究背景，动态加载)
     ↓
 paper_analysis_deepseek.py (DeepSeek 分析)
     ↓

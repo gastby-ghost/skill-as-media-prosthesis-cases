@@ -301,7 +301,7 @@ def load_papers(temp_dir: Path) -> tuple[List[dict], dict]:
 
 def load_research_context(project_dir: Path) -> str:
     """
-    加载研究背景信息
+    加载研究背景信息（按优先级动态加载）
 
     Args:
         project_dir: 项目目录
@@ -310,28 +310,58 @@ def load_research_context(project_dir: Path) -> str:
         研究背景文本
     """
     context_parts = []
+    exploration_dir = project_dir / "exploration"
+    output_dir = project_dir / "output"
 
-    # 读取研究方案
-    proposal_file = project_dir / "exploration" / "research-proposal.md"
-    if proposal_file.exists():
-        with open(proposal_file, 'r', encoding='utf-8') as f:
-            content = f.read()
-            # 提取研究问题部分
-            if "## 研究问题" in content:
-                start = content.index("## 研究问题")
-                context_parts.append(content[start:start+1000])
+    # 定义文件加载优先级配置
+    priority_files = [
+        # 优先级1（必须加载）
+        ("research-proposal.md", "exploration", 1000, "## 研究问题"),
+        ("idea-log.md", "exploration", 500, None),
+        # 优先级2（高优先级）
+        ("literature-matrix.md", "exploration", 800, None),
+        ("research-gap.md", "exploration", 800, None),
+        ("conversation-position.md", "exploration", 800, None),
+        # 优先级3（中优先级）
+        ("arguments.yaml", "output", 500, None),
+    ]
 
-    # 读取选题想法
-    idea_file = project_dir / "exploration" / "idea-log.md"
-    if idea_file.exists():
-        with open(idea_file, 'r', encoding='utf-8') as f:
-            content = f.read()
-            context_parts.append(content[:500])
+    # 按优先级加载文件
+    for filename, subdir, max_chars, search_keyword in priority_files:
+        if subdir == "exploration":
+            file_path = exploration_dir / filename
+        else:
+            file_path = output_dir / filename
+
+        if file_path.exists():
+            try:
+                with open(file_path, 'r', encoding='utf-8') as f:
+                    content = f.read()
+
+                    # 如果指定了搜索关键词，提取相关部分
+                    if search_keyword and search_keyword in content:
+                        start = content.index(search_keyword)
+                        # 找到下一个同级标题的位置
+                        end = len(content)
+                        for next_header in ["\n## ", "\n### "]:
+                            next_pos = content.find(next_header, start + len(search_keyword))
+                            if next_pos != -1 and next_pos < end:
+                                end = next_pos
+                        content = content[start:end]
+
+                    # 限制字符数
+                    if len(content) > max_chars:
+                        content = content[:max_chars]
+
+                    context_parts.append(f"# {filename}\n\n{content}")
+            except Exception as e:
+                print(f"  ⚠️  读取文件 {filename} 失败: {e}")
+                continue
 
     if not context_parts:
         return "暂无研究背景信息"
 
-    return "\n\n".join(context_parts)
+    return "\n\n---\n\n".join(context_parts)
 
 
 def update_papers_in_place(analyses: List[PaperAnalysis], file_index: dict):
