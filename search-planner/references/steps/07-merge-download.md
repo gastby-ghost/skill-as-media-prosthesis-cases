@@ -313,6 +313,6 @@ uv run python .claude/skills/search-planner/scripts/paper_downloader.py \
 1. 打开下载页面：`planning/merged-papers-download.html`
 2. 下载 P0 级论文（32 篇）
 3. 选择性下载 P1 级论文（69 篇）
-4. 导入素材库：`导入文献 topics/<选题名称>/planning/reading-list-v1.md`
+4. 导入素材库：`导入文献 topics/<选题名称>/planning/books-reading-list-v1.md`
 5. 启动文献对话：`文献对话 <选题名称>`
 ```

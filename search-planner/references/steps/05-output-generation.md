@@ -1,4 +1,4 @@
-# 阶段5: 生成检索信息总结
+# 阶段4: 补充书籍清单 + 生成检索信息总结
 
 ## 路径说明
 
@@ -14,7 +14,9 @@
 ## 输出
 - **文件**: `planning/search-summary-v{N}.md`（检索信息总结）
 - **完整路径**: `topics/<选题名称>/planning/search-summary-v{N}.md`
-- **格式**: Markdown 格式的检索总结
+- **文件**: `planning/books-reading-list-v{N}.md`（补充后的书籍清单）
+- **完整路径**: `topics/<选题名称>/planning/books-reading-list-v{N}.md`
+- **格式**: Markdown 格式的检索总结和书籍清单
 
 ## 执行方式
 - **是否使用 subagent**: 是（必须）
@@ -27,8 +29,9 @@
 
 ```
 ┌─────────────────────────────────────────────┐
-│ 阶段5: 生成检索信息总结                      │
+│ 阶段4: 补充书籍清单 + 生成检索信息总结        │
 │ ├─ 读取 analysis_summary.json（唯一输入）     │
+│ ├─ 补充书籍清单（基于论文中有意思的信息）      │
 │ └─ 生成 search-summary-v{N}.md               │
 └─────────────────────────────────────────────┘
 ```
@@ -53,7 +56,64 @@ Read: topics/<选题名称>/planning/temp/iter-${iteration}/analysis_summary.jso
 
 ---
 
-### 步骤2: 生成检索信息总结
+### 步骤2: 补充书籍清单
+
+**输入**:
+- `analysis_summary.json` 中的论文数据
+- 上一轮的 `books-reading-list-v{N-1}.md`（如果存在）
+
+**处理**: 基于论文中有意思的信息补充书籍清单
+**输出**: `planning/books-reading-list-v{N}.md`
+
+**执行方式**:
+```bash
+# 读取上一轮的书籍清单（如果有）
+Read: topics/<选题名称>/planning/books-reading-list-v${prev_iteration}.md
+
+# 分析 analysis_summary.json，识别需要补充的书籍
+# 生成新的书籍清单
+Write: topics/<选题名称>/planning/books-reading-list-v${iteration}.md
+```
+
+**为什么这么做**:
+- 论文中可能提到经典理论著作或核心参考文献
+- 基于论文内容推断需要补充的必读书籍
+- 每轮迭代持续丰富书籍清单
+
+**补充来源**:
+1. 论文中提到的经典理论著作
+2. 论文引用的核心著作（如果摘要中提到了）
+3. 基于论文内容推断的必读书籍
+4. 方法论相关著作
+
+**书籍清单格式**:
+```markdown
+# 必读书籍清单 - v{N}
+
+## 统计信息
+- **选题**: [选题名称]
+- **迭代轮次**: N
+- **生成时间**: 2026-02-04 XX:XX
+- **来源**: 基于研究问题识别 + 论文补充
+
+---
+
+## 核心理论著作（按重要性排序）
+
+### 1. [书名]
+- **作者**: [作者]
+- **出版社**: [出版社]
+- **出版年份**: [年份]
+- **推荐理由**: [说明为什么这本著作对研究问题重要]
+- **核心观点**: [书籍的核心理论贡献]
+- **来源**: [基于研究问题识别/基于论文X补充]
+
+[更多书籍...]
+```
+
+---
+
+### 步骤3: 生成检索信息总结
 
 **输入**: `analysis_summary.json` 中的论文数据和统计信息
 **处理**: 分析领域覆盖、理论源流、研究空白
@@ -217,7 +277,8 @@ Write: topics/<选题名称>/planning/search-summary-v${iteration}.md
 topics/<选题名称>/planning/
 ├── temp/iter-1/
 │   └── analysis_summary.json          # 分析摘要（阶段3输出）
-└── search-summary-v1.md               # 检索信息总结（阶段5输出）
+├── books-reading-list-v1.md           # 补充后的书籍清单（阶段4输出）
+└── search-summary-v1.md               # 检索信息总结（阶段4输出）
 ```
 
 ## 数据流
@@ -225,6 +286,7 @@ topics/<选题名称>/planning/
 ```
 analysis_summary.json (分析摘要)
     ↓
+    ├─→ books-reading-list-v{N}.md (补充后的书籍清单)
     └─→ search-summary-v{N}.md (检索信息总结)
 ```
 
@@ -251,14 +313,21 @@ analysis_summary.json (分析摘要)
 - 本阶段只负责总结和描述，不提供建议和决策
 - 优化建议和决策在后续阶段处理
 
+### 5. 书籍清单迭代累积
+- 阶段1生成初始书籍清单（基于研究问题识别）
+- 阶段4每轮补充书籍清单（基于论文中有意思的信息）
+- 每轮迭代持续丰富书籍清单，最终形成完整的必读书目
+
 ## 完整示例
 
 ```bash
-# ===== 阶段5: 生成检索信息总结 =====
+# ===== 阶段4: 补充书籍清单 + 生成检索信息总结 =====
 # Claude 读取 analysis_summary.json，自动生成：
+# books-reading-list-v1.md（补充后的书籍清单）
 # search-summary-v1.md（检索信息总结）
 
 # 查看生成的文件
+cat topics/媒介物质性研究/planning/books-reading-list-v1.md
 cat topics/媒介物质性研究/planning/search-summary-v1.md
 ```
 
@@ -276,4 +345,4 @@ cat topics/媒介物质性研究/planning/search-summary-v1.md
 
 ## 下一步
 
-进入 **[阶段6: 优化决策](06-optimization-decision.md)**，基于检索总结判断是否需要继续迭代。
+进入 **[阶段5: 优化决策](06-optimization-decision.md)**，基于检索总结判断是否需要继续迭代。

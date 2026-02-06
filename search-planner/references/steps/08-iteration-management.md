@@ -43,8 +43,8 @@ planning/
 ├── search-strategy-v2.md          # 第2轮检索策略
 ├── search-summary-v1.md           # 第1轮检索总结
 ├── search-summary-v2.md           # 第2轮检索总结
-├── reading-list-v1.md             # 第1轮必读书目（中间版本）
-├── reading-list-v2.md             # 第2轮必读书目（中间版本）
+├── books-reading-list-v1.md       # 第1轮必读书目（中间版本）
+├── books-reading-list-v2.md       # 第2轮必读书目（中间版本）
 └── merged-papers.yaml             # **最终合并文件**（所有迭代，去重后）
 ```
 
@@ -64,8 +64,8 @@ planning/
 - 以此类推...
 
 ### 必读书目清单
-- `reading-list-v1.md` - 第1轮
-- `reading-list-v2.md` - 第2轮
+- `books-reading-list-v1.md` - 第1轮
+- `books-reading-list-v2.md` - 第2轮
 - 以此类推...
 
 ### 检索总结
@@ -75,4 +75,4 @@ planning/
 
 ### 最终文件
 - `merged-papers.yaml` - 所有迭代合并后的最终文件（无版本号）
-- `reading-list.md` - 最终必读书目清单（无版本号）
+- `books-reading-list.md` - 最终必读书目清单（无版本号）

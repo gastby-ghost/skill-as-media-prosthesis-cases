@@ -35,23 +35,24 @@ description: 智能检索执行系统 - Claude 直接调用 CNKI 和 Semantic Sc
 ## 工作流程
 
 ```
-1. 生成检索策略 + 初始书籍清单 → search-strategy-v{N}.md + books-reading-list-v{N}.md
+阶段1. 生成检索策略 + 初始书籍清单 → search-strategy-v{N}.md + books-reading-list-v{N}.md
    ↓
-2. 查找并分析（⚠️ 必须使用 subagent）
-   ├─ 执行检索（CNKI + S2）
-   ├─ 智能分析（DeepSeek API，自动删除P2/P3）
-   ├─ 补充书籍清单（基于论文中有意思的信息）
-   └─ 生成检索总结（search-summary-v{N}.md）
+阶段2-4. 查找并分析（⚠️ 必须使用 subagent）
+   ├─ 阶段2: 执行检索（CNKI + S2）
+   ├─ 阶段3: 智能分析（DeepSeek API，自动删除P2/P3）
+   ├─ 阶段4: 补充书籍清单 + 生成检索总结
+   │   ├─ 补充书籍清单（基于论文中有意思的信息）
+   │   └─ 生成检索总结（search-summary-v{N}.md）
    ↓
-3. 自动优化决策（Claude 自动判断，无需用户确认）
-   ├─ ✅ 达标 → 进入步骤4
-   └─ ⚠️ 未达标 → 返回步骤1（循环）
+阶段5. 自动优化决策（Claude 自动判断，无需用户确认）
+   ├─ ✅ 达标 → 进入阶段6
+   └─ ⚠️ 未达标 → 返回阶段1（循环）
    ↓ (达标后)
-4. 最终合并所有迭代 → merged-papers.yaml
+阶段6. 最终合并所有迭代 → merged-papers.yaml
    ↓
-5. 用户审查与确认（⚠️ 必须执行）
-   ↓
-6. 生成 HTML 下载文件（在浏览器中打开并下载）
+阶段7. 用户审查 + 生成 HTML 下载文件
+   ├─ 用户审查与确认（⚠️ 必须执行）
+   └─ 生成 HTML 下载文件（在浏览器中打开并下载）
 ```
 
 **详细工作流程图**：见 [00-workflow-overview.md](references/steps/00-workflow-overview.md)
@@ -70,13 +71,13 @@ description: 智能检索执行系统 - Claude 直接调用 CNKI 和 Semantic Sc
 ## 输出文件
 
 ### 迭代文件（每轮独立）
-- `temp/iter-{N}/*.yaml` - 第N轮检索结果（**仅P0/P1**）
-- `temp/iter-{N}/analysis_summary.json` - 分析摘要（含完整论文信息）
-- `books-reading-list-v{N}.md` - 必读书籍清单
-- `search-summary-v{N}.md` - 检索信息总结
+- `planning/temp/iter-{N}/*.yaml` - 第N轮检索结果（**仅P0/P1**）
+- `planning/temp/iter-{N}/analysis_summary.json` - 分析摘要（含完整论文信息）
+- `planning/books-reading-list-v{N}.md` - 必读书籍清单
+- `planning/search-summary-v{N}.md` - 检索信息总结
 
 ### 最终文件（用户审查后）
-- `merged-papers.yaml` - 所有迭代的P0/P1论文（已去重）
+- `planning/merged-papers.yaml` - 所有迭代的P0/P1论文（已去重）
 
 ## 阶段详细文档
 
@@ -86,12 +87,12 @@ description: 智能检索执行系统 - Claude 直接调用 CNKI 和 Semantic Sc
 ### 主流程各阶段
 | 阶段 | 任务 | 参考文档 | 是否使用 subagent |
 |------|------|----------|-------------------|
-| 1 | 生成检索策略 + 初始书籍清单 | [02-retrieval-strategy.md](references/steps/02-retrieval-strategy.md) | 否 |
-| 2 | 执行检索 | [03-execution-phase.md](references/steps/03-execution-phase.md) | **是（必须）** |
-| 3 | 智能分析 | [04-quality-analysis.md](references/steps/04-quality-analysis.md) | **是（必须）** |
-| 4 | 补充书籍清单 + 生成检索总结 | [05-output-generation.md](references/steps/05-output-generation.md) | **是（必须）** |
-| 5 | 优化决策 | [06-optimization-decision.md](references/steps/06-optimization-decision.md) | 否 |
-| 6-7 | 合并与下载 | [07-merge-download.md](references/steps/07-merge-download.md) | 否 |
+| 阶段1 | 生成检索策略 + 初始书籍清单 | [02-retrieval-strategy.md](references/steps/02-retrieval-strategy.md) | 否 |
+| 阶段2 | 执行检索 | [03-execution-phase.md](references/steps/03-execution-phase.md) | **是（必须）** |
+| 阶段3 | 智能分析 | [04-quality-analysis.md](references/steps/04-quality-analysis.md) | **是（必须）** |
+| 阶段4 | 补充书籍清单 + 生成检索总结 | [05-output-generation.md](references/steps/05-output-generation.md) | **是（必须）** |
+| 阶段5 | 优化决策 | [06-optimization-decision.md](references/steps/06-optimization-decision.md) | 否 |
+| 阶段6-7 | 合并与下载 | [07-merge-download.md](references/steps/07-merge-download.md) | 否 |
 
 **书籍清单生成逻辑**：
 - **阶段1**：基于研究问题识别核心理论著作，生成初始书籍清单
@@ -109,7 +110,7 @@ description: 智能检索执行系统 - Claude 直接调用 CNKI 和 Semantic Sc
 
 ### ⚠️ 必须使用 subagent 的场景
 
-**阶段2-4（查找并分析）必须使用 subagent**：
+**阶段2-4（执行检索、智能分析、生成清单与总结）必须使用 subagent**：
 - 主任务需要维护长对话上下文
 - 检索+分析+生成清单是完整流程，不应占用主上下文
 - subagent 可自主读取检索策略文档并执行全流程
@@ -141,7 +142,7 @@ Task(
 
 ### 迭代循环流程
 
-**优化决策（阶段5）不使用 subagent**，由 Claude 主任务直接判断：
+**阶段5（优化决策）不使用 subagent**，由 Claude 主任务直接判断：
 1. 读取检索总结：`planning/search-summary-vN.md`
 2. 评估检索质量（论文数量 + P0/P1比例）
 3. 决定是否继续：
@@ -160,5 +161,5 @@ Task(
 ### 用户确认环节
 
 只有两个环节需要用户确认：
-1. **最终合并后**：审查 `merged-papers.yaml` 并确认
-2. **生成下载文件**：生成 HTML 文件后在浏览器中打开并下载论文
+1. **最终合并后（阶段6）**：审查 `planning/merged-papers.yaml` 并确认
+2. **生成下载文件（阶段7）**：生成 HTML 文件后在浏览器中打开并下载论文
