@@ -1,22 +1,11 @@
 # 阶段2: 执行检索
 
-## 路径说明
-
-**所有路径都是基于选题目录的相对路径**：
-- **选题目录格式**: `topics/<选题名称>/`
-- **完整路径示例**: `topics/人机物共进化传播史/planning/temp/iter-1/`
-
 ## 输入
-- **文件**: `planning/search-strategy-v{N}.md`
-- **完整路径**: `topics/<选题名称>/planning/search-strategy-v{N}.md`
-- **内容**: 检索策略文档，包含中英文检索方向和关键词
+- `topics/<选题名称>/planning/search-strategy-v{N}.md` - 检索策略文档（含中英文检索方向和关键词）
 
 ## 输出
-- **文件**: `planning/temp/iter-{N}/*.yaml`（检索结果）
-- **完整路径**: `topics/<选题名称>/planning/temp/iter-{N}/*.yaml`
-- **文件**: `planning/temp/iter-{N}/execution_summary.json`（执行摘要）
-- **完整路径**: `topics/<选题名称>/planning/temp/iter-{N}/execution_summary.json`
-- **格式**: YAML 格式的论文列表，包含标题、作者、期刊、摘要等基本信息
+- `topics/<选题名称>/planning/temp/iter-{N}/*.yaml` - 检索结果（YAML 格式，含标题、作者、期刊、摘要等）
+- `topics/<选题名称>/planning/temp/iter-{N}/execution_summary.json` - 执行摘要
 
 ## 执行方式
 - **是否使用 subagent**: 是（必须）
@@ -65,11 +54,9 @@ mkdir -p topics/<选题名称>/planning/temp/iter-${iteration}
 
 ### 步骤2: 生成检索任务配置 JSON
 
-**输入**: `planning/search-strategy-v{N}.md`（检索策略文档）
-**完整路径**: `topics/<选题名称>/planning/search-strategy-v{N}.md`
+**输入**: `topics/<选题名称>/planning/search-strategy-v{N}.md`（检索策略文档）
 **处理**: 根据检索策略生成 JSON 配置
-**输出**: `planning/temp/iter-{N}/search_tasks.json`
-**完整路径**: `topics/<选题名称>/planning/temp/iter-{N}/search_tasks.json`
+**输出**: `topics/<选题名称>/planning/temp/iter-{N}/search_tasks.json`
 
 **⚠️ 检索策略设计原则**:
 
@@ -153,13 +140,13 @@ topics/<选题名称>/planning/temp/iter-${iteration}/search_tasks.json
 
 ---
 
-### 步骤3: 调用批量检索执行器
+### 步骤3: 调用批量检索执行器（含错误修复）
 
-**输入**: `planning/temp/iter-{N}/search_tasks.json`
-**完整路径**: `topics/<选题名称>/planning/temp/iter-{N}/search_tasks.json`
-**处理**: 执行所有检索任务
-**输出**: 检索结果 YAML 文件 + execution_summary.json
-**输出位置**: `topics/<选题名称>/planning/temp/iter-{N}/`
+**输入**: `topics/<选题名称>/planning/temp/iter-{N}/search_tasks.json`
+**处理**: 执行所有检索任务，失败时自动优化 JSON 配置
+**输出**: `topics/<选题名称>/planning/temp/iter-{N}/` 目录下的检索结果 YAML 文件 + execution_summary.json
+
+#### 3.1 执行检索
 
 **执行命令**:
 ```bash
@@ -176,17 +163,75 @@ uv run python .claude/skills/search-planner/scripts/batch_search_executor.py \
 4. ✅ **自动生成摘要**：`execution_summary.json`
 5. ✅ **错误隔离**：某个任务失败不影响后续任务
 
+#### 3.2 执行失败时的自动修复
+
+**如果执行失败**，按以下流程自动修复：
+
+```
+执行失败
+  ↓
+分析错误信息
+  ↓
+Claude 读取并优化 search_tasks.json
+  ↓
+重新执行
+  ↓
+成功？
+  ├─ 是 → 进入步骤4
+  └─ 否 → 重复优化流程
+```
+
+**Claude 优化原则**：
+
+1. **分析错误信息**：读取执行器的完整错误输出，识别问题根源
+
+2. **读取当前配置**：
+   ```bash
+   cat topics/<选题名称>/planning/temp/iter-${iteration}/search_tasks.json
+   ```
+
+3. **优化配置**（基于错误类型）：
+
+   **如果是检索式问题**：
+   - 简化过于复杂的检索式（减少关键词数量）
+   - 修正语法错误（CNKI 用 `*` 和 `+`，Semantic Scholar 用 `AND` 和 `OR`）
+   - 拆分复杂的检索为多个简单任务
+
+   **如果是 API 限流问题**：
+   - 增加 `delay` 参数（从 2 秒增加到 5-10 秒）
+   - 减少单次 `max_results` 数量
+
+   **如果是配置问题**：
+   - 检查并修正字段名拼写
+   - 确保 `source` 值只能是 `cnki` 或 `semanticscholar`
+   - 添加缺失的必需字段
+
+4. **更新配置文件**：直接修改 `search_tasks.json`
+
+5. **重新执行**：回到步骤 3.1 重新执行
+
+#### 3.3 执行成功标志
+
+当看到以下输出时，表示执行成功：
+```
+✅ 检索执行完成
+总耗时: X.XX 分钟
+CNKI: X 篇
+Semantic Scholar: X 篇
+输出文件: topics/<选题名称>/planning/temp/iter-${iteration}/
+```
+
 **为什么这么做**:
 - 批量执行提高效率
 - 自动延迟避免被封禁
 - 错误隔离确保部分失败不影响整体
+- **自动诊断和修复机制确保配置问题不会阻塞流程**
 
 ---
 
 ### 步骤4: 查看执行摘要
 
-**输入**: `planning/temp/iter-{N}/execution_summary.json`
-**完整路径**: `topics/<选题名称>/planning/temp/iter-{N}/execution_summary.json`
+**输入**: `topics/<选题名称>/planning/temp/iter-{N}/execution_summary.json`
 **处理**: 读取并分析执行摘要
 **输出**: 控制台输出执行摘要
 
@@ -232,10 +277,10 @@ cat topics/<选题名称>/planning/temp/iter-${iteration}/execution_summary.json
 **⚠️ 重要**: 所有文件都在选题目录的 `planning/temp/iter-{N}/` 下，**不是**在 `temp/` 下！
 
 ```
-topics/<选题名称>/                     # 选题目录（基准路径）
-├── planning/                          # 规划目录
-│   └── temp/                          # 临时文件目录
-│       └── iter-1/                    # 第1轮迭代目录
+topics/<选题名称>/
+├── planning/
+│   └── temp/
+│       └── iter-1/
 │           ├── search_tasks.json      # 检索任务配置
 │           ├── execution_summary.json # 执行摘要
 │           ├── cnki_01.yaml           # CNKI 检索结果
@@ -243,17 +288,6 @@ topics/<选题名称>/                     # 选题目录（基准路径）
 │           ├── s2_01.yaml             # Semantic Scholar 检索结果
 │           └── s2_02.yaml             # Semantic Scholar 检索结果
 └── temp/                              # ❌ 错误位置！不要放这里
-```
-
-**完整路径示例**（以选题"人机物共进化传播史"为例）：
-```
-topics/人机物共进化传播史/planning/temp/iter-1/
-├── search_tasks.json              # 检索任务配置
-├── execution_summary.json         # 执行摘要
-├── cnki_01.yaml                   # CNKI 检索结果
-├── cnki_02.yaml                   # CNKI 检索结果
-├── s2_01.yaml                     # Semantic Scholar 检索结果
-└── s2_02.yaml                     # Semantic Scholar 检索结果
 ```
 
 ## 数据流
@@ -304,6 +338,18 @@ cat topics/媒介物质性研究/planning/temp/iter-1/execution_summary.json
 ls .claude/skills/search-planner/scripts/cnki-search-tool/main.py
 ls .claude/skills/search-planner/scripts/paper-search-tool/search_papers.py
 ```
+
+### JSON 配置错误
+
+**自动修复流程**：见步骤 3.2 的详细说明
+
+**常见问题类型**：
+- **检索式过于复杂**：简化为 2 个关键词以内
+- **API 限流**：增加 `delay` 到 5-10 秒
+- **字段拼写错误**：检查 `source`、`query`、`max_results` 等
+- **检索式语法错误**：
+  - CNKI：使用 `*`（AND）、`+`（OR）
+  - Semantic Scholar：使用 `AND`、`OR`
 
 ### 检索结果为空
 

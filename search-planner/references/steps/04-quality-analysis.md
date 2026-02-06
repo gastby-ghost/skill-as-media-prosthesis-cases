@@ -1,26 +1,13 @@
 # 阶段3: 智能分析
 
-## 路径说明
-
-**所有路径都是基于选题目录的相对路径**：
-- **选题目录格式**: `topics/<选题名称>/`
-- **完整路径示例**: `topics/人机物共进化传播史/`
-
 ## 输入
-- **文件**: `planning/temp/iter-{N}/*.yaml`（检索结果）
-- **完整路径**: `topics/<选题名称>/planning/temp/iter-{N}/*.yaml`
-- **文件**: `exploration/research-proposal.md`（研究方案）
-- **完整路径**: `topics/<选题名称>/exploration/research-proposal.md`
-- **文件**: `exploration/idea-log.md`（选题想法）
-- **完整路径**: `topics/<选题名称>/exploration/idea-log.md`
-- **内容**: 所有检索到的论文基本信息，以及研究背景
+- `topics/<选题名称>/planning/temp/iter-{N}/*.yaml` - 检索结果
+- `topics/<选题名称>/exploration/research-proposal.md` - 研究方案
+- `topics/<选题名称>/exploration/idea-log.md` - 选题想法
 
 ## 输出
-- **文件**: `planning/temp/iter-{N}/analysis_summary.json`（分析摘要）
-- **完整路径**: `topics/<选题名称>/planning/temp/iter-{N}/analysis_summary.json`
-- **文件**: `planning/temp/iter-{N}/*.yaml`（更新后的检索结果，只保留 P0/P1）
-- **完整路径**: `topics/<选题名称>/planning/temp/iter-{N}/*.yaml`
-- **格式**: JSON 格式的分析摘要，包含所有 P0/P1 论文的完整信息
+- `topics/<选题名称>/planning/temp/iter-{N}/analysis_summary.json` - 分析摘要（JSON 格式，含所有 P0/P1 论文完整信息）
+- `topics/<选题名称>/planning/temp/iter-{N}/*.yaml` - 更新后的检索结果（只保留 P0/P1，添加 grade/reason 字段）
 
 ## 执行方式
 - **是否使用 subagent**: 是（必须）
@@ -61,9 +48,9 @@ uv run python .claude/skills/search-planner/scripts/paper_analysis_deepseek.py \
 ```
 
 **参数说明**:
-- `--temp-dir`：检索结果目录（直接读取并更新 YAML 文件）
-- `--project-dir`：项目目录（用于读取研究背景）
-- `--concurrency`：并发数（默认 20）
+- `--temp-dir` - 检索结果目录（读取并更新 YAML 文件）
+- `--project-dir` - 项目目录（读取研究背景）
+- `--concurrency` - 并发数（默认 20）
 
 **脚本会自动**:
 1. 读取 `temp/iter-N/*.yaml` 中的所有论文
