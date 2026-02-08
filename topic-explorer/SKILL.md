@@ -25,13 +25,29 @@ description: 学术研究选题打磨系统，专注于选题的讨论与优化�
 
 ## 项目状态检测
 
-每次调用首先检测项目状态：
+### 检测逻辑（基于文件系统）
 
-| 状态 | 识别标志 | 处理策略 |
+每次调用首先检测项目状态，**以文件系统实际存在为准**，而非仅依赖 project.json：
+
+| 状态 | 识别标志（文件系统检测） | 处理策略 |
 |------|----------|----------|
-| 新选题 | 无 project.json | 完整五阶段流程 |
-| 结构化项目 | project.json + exploration/ | 增量优化 |
-| 半结构化 | 部分文件存在 | 跳过已完成阶段 |
+| 新选题 | 无 project.json | 创建项目目录，初始化 project.json |
+| 阶段1完成 | 有 `idea-log.md`，无 `literature/` 输出 | 进入阶段2（检索方向）或阶段3（文献对话） |
+| 阶段2完成 | 有 `planning/search-plan-v{N}.md` | 进入阶段3（文献对话） |
+| **阶段3完成** | **有 `literature/` 三个输出文件** | **进入阶段4（选题优化）** |
+| 阶段4完成 | 有 `optimization-notes.md` | 进入阶段5（方案形成） |
+| 阶段5完成 | 有 `research-proposal.md` | 选题完成，可进入 research-designer |
+
+### 关键：文献对话完成检测
+
+**阶段3（文献对话）完成标志**：
+- ✅ `literature/literature-matrix.md` 存在
+- ✅ `literature/research-gap.md` 存在
+- ✅ `literature/conversation-position.md` 存在
+
+**如果三个文件都存在** → 自动跳过文献对话，直接进入选题优化阶段
+
+**详细说明**：状态检测的伪代码逻辑见 [references/project-state-detection.md](references/project-state-detection.md)
 
 ## 五阶段流程
 
@@ -107,8 +123,8 @@ research-designer (详细研究设计 + 时间线)
 | 内容 | 参考文档 |
 |------|----------|
 | 选题原则框架 | [references/principles.md](references/principles.md) ⭐ |
-| 评估标准 | [references/principles.md#评估标准](references/principles.md#评估标准) ⭐ |
-| 项目状态检测 | [references/interaction-patterns.md](references/interaction-patterns.md) |
+| 评估标准 | [references/principles.md](references/principles.md) ⭐ |
+| **项目状态检测** | **[references/project-state-detection.md](references/project-state-detection.md) ⭐** |
 | 五阶段流程 | [references/examples.md](references/examples.md) |
 | 断点续传机制 | [references/interaction-patterns.md](references/interaction-patterns.md) |
 | 协作式交互 | [references/interaction-patterns.md](references/interaction-patterns.md) |
