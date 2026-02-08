@@ -25,7 +25,7 @@ description: 学术研究选题打磨系统，专注于选题的讨论与优化�
 |------|------|------|
 | 1. Idea 捕获 | 直接执行 | `idea-log.md` |
 | 2. 检索方向 | → search-planner | `search-plan-v{N}.md` |
-| 3. 文献对话 | → reference-library | `literature-matrix.md`, `research-gap.md` |
+| 3. 文献对话 | → reference-library | `literature-matrix.md`, `research-gap.md`, `conversation-position.md` |
 | 4. 选题优化 | 直接执行 | `optimization-notes.md` |
 | 5. 方案形成 | 直接执行 | `research-proposal.md` |
 
