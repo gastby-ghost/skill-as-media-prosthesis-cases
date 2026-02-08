@@ -59,7 +59,13 @@ description: 学术研究选题打磨系统，专注于选题的讨论与优化�
 | 4. 选题优化 | 直接执行 | `optimization-notes.md` | Full Assessment（完整框架评估） |
 | 5. 方案形成 | 直接执行 | `research-proposal.md` | Final Validation（最终验证） |
 
-**原则遵循**：根据学科类型应用对应原则框架（SCIENTIFIC/PRACTICAL/SCHOLAR）
+**⚠️ 重要依赖关系**：
+- **阶段5依赖阶段4**：必须先完成选题优化（`optimization-notes.md`），才能生成方案（`research-proposal.md`）
+- **检测逻辑**：见 [references/project-state-detection.md](references/project-state-detection.md)
+
+**防止跳过选题优化**：
+- 如果检测到有 `literature/` 输出但无 `optimization-notes.md`，提示：*"检测到文献对话已完成，建议先进行选题优化（阶段4），再生成方案（阶段5）"*
+- 不允许直接从阶段3跳到阶段5
 
 ## 触发命令
 

@@ -12,93 +12,49 @@ project.json 的状态字段可能过期，但文件系统的文件是真实的�
 
 ---
 
-## 检测逻辑（伪代码）
+## 检测逻辑（基于文件系统）
 
-```python
-def detect_project_state(topic_path: str) -> dict:
-    """检测项目状态（基于文件系统）"""
+### 检测流程
 
-    state = {
-        "topic_path": topic_path,
-        "has_project_json": False,
-        "current_phase": "unknown",
-        "completed_phases": [],
-        "next_phase": None,
-        "file_checks": {}
-    }
+1. **检查 project.json**（如果存在）
+   - 读取但不完全信任其状态字段
+   - 用作参考，但不作为判断依据
 
-    # 检查 project.json
-    project_json_path = f"{topic_path}/project.json"
-    if exists(project_json_path):
-        state["has_project_json"] = True
-        # 读取但不完全信任其状态字段
-        project_json = load_json(project_json_path)
+2. **检查各阶段文件**（按优先级）
 
-    # 检查各阶段文件（按优先级）
+   **阶段1：Idea 捕获**
+   - 检查：`exploration/idea-log.md`
+   - 如果存在 → 标记为阶段1完成
 
-    # 阶段1：Idea捕获
-    idea_log_path = f"{topic_path}/exploration/idea-log.md"
-    if exists(idea_log_path):
-        state["completed_phases"].append("idea_capture")
-        state["file_checks"]["idea_log"] = True
+   **阶段2：检索方向**
+   - 检查：`planning/search-plan-v{N}.md`（N ≥ 1）
+   - 如果存在 → 标记为阶段2完成
+   - 同时记录最新版本号
 
-    # 阶段2：检索方向
-    search_plan_path = f"{topic_path}/planning/search-plan-v1.md"
-    if exists(search_plan_path):
-        state["completed_phases"].append("literature_search")
-        state["file_checks"]["search_plan"] = True
-        # 检查是否有更高版本
-        for v in range(2, 10):
-            if exists(f"{topic_path}/planning/search-plan-v{v}.md"):
-                state["latest_search_plan"] = v
+   **阶段3：文献对话**（关键检查）
+   - 检查：`literature/literature-matrix.md`
+   - 检查：`literature/research-gap.md`
+   - 检查：`literature/conversation-position.md`
+   - **三个文件都存在** → 标记为阶段3完成
 
-    # 阶段3：文献对话（关键检查）
-    literature_dir = f"{topic_path}/literature/"
-    lit_matrix = f"{literature_dir}literature-matrix.md"
-    lit_gap = f"{literature_dir}research-gap.md"
-    lit_position = f"{literature_dir}conversation-position.md"
+   **阶段4：选题优化**
+   - 检查：`exploration/optimization-notes.md`
+   - 如果存在 → 标记为阶段4完成
 
-    if exists(lit_matrix) and exists(lit_gap) and exists(lit_position):
-        state["completed_phases"].append("literature_dialogue")
-        state["file_checks"]["literature_dialogue"] = True
-        state["file_checks"]["literature_matrix"] = True
-        state["file_checks"]["research_gap"] = True
-        state["file_checks"]["conversation_position"] = True
+   **阶段5：方案形成**
+   - 检查：`exploration/research-proposal.md`
+   - 如果存在 → 标记为阶段5完成
 
-    # 阶段4：选题优化
-    optimization_path = f"{topic_path}/exploration/optimization-notes.md"
-    if exists(optimization_path):
-        state["completed_phases"].append("optimization")
-        state["file_checks"]["optimization_notes"] = True
+3. **判断当前阶段**（基于完成的阶段）
 
-    # 阶段5：方案形成
-    proposal_path = f"{topic_path}/exploration/research-proposal.md"
-    if exists(proposal_path):
-        state["completed_phases"].append("proposal_formation")
-        state["file_checks"]["research_proposal"] = True
-
-    # 判断当前阶段
-    if "proposal_formation" in state["completed_phases"]:
-        state["current_phase"] = "proposal_completed"
-        state["next_phase"] = "research_design"  # 进入 research-designer
-    elif "optimization" in state["completed_phases"]:
-        state["current_phase"] = "optimization"
-        state["next_phase"] = "proposal_formation"
-    elif "literature_dialogue" in state["completed_phases"]:
-        state["current_phase"] = "literature_dialogue_completed"
-        state["next_phase"] = "optimization"
-    elif "literature_search" in state["completed_phases"]:
-        state["current_phase"] = "literature_search_completed"
-        state["next_phase"] = "literature_dialogue"
-    elif "idea_capture" in state["completed_phases"]:
-        state["current_phase"] = "idea_capture_completed"
-        state["next_phase"] = "literature_search_or_dialogue"
-    else:
-        state["current_phase"] = "new"
-        state["next_phase"] = "start_exploration"
-
-    return state
-```
+   | 已完成的最后阶段 | 当前阶段 | 下一步 |
+   |----------------|---------|--------|
+   | 无 | 新选题 | 开始阶段1 |
+   | 阶段1 | idea-capture 完成 | 阶段2或3 |
+   | 阶段2 | literature-search 完成 | 阶段3 |
+   | 阶段3 | literature-dialogue 完成 | **阶段4（选题优化）** |
+   | 阶段4 | optimization 完成 | 阶段5 |
+   | 阶段5 | proposal-formation 完成 | research-designer |
 
 ---
 
@@ -186,34 +142,61 @@ ls topics/{选题}/literature/*.md | wc -l
 3. **然后**：如果需要，更新 project.json 状态
 4. **最后**：执行相应阶段的任务
 
-### 更新 project.json
+### ⚠️ 防止跳过选题优化（阶段4）
 
-如果检测到新完成的阶段，应更新 project.json：
+**问题**：某些情况下可能从阶段3（文献对话）直接跳到阶段5（方案形成），跳过阶段4（选题优化）
 
-```python
-def update_project_json(topic_path: str, state: dict):
-    """根据检测状态更新 project.json"""
-    project_json_path = f"{topic_path}/project.json"
+**检测条件**：
 
-    # 读取现有
-    with open(project_json_path) as f:
-        project_json = json.load(f)
+当检测到以下情况时：
+- ✅ 有文献对话输出（`literature/literature-matrix.md`, `research-gap.md`, `conversation-position.md`）
+- ❌ 无选题优化文件（`exploration/optimization-notes.md`）
 
-    # 更新字段
-    project_json["current_phase"] = state["current_phase"]
-    project_json["completed_phases"] = state["completed_phases"]
-    project_json["phases"] = {
-        "idea_capture": "idea_capture" in state["completed_phases"],
-        "literature_search": "literature_search" in state["completed_phases"],
-        "literature_dialogue": "literature_dialogue" in state["completed_phases"],
-        "optimization": "optimization" in state["completed_phases"],
-        "proposal_formation": "proposal_formation" in state["completed_phases"],
-    }
+**应提示用户**：
 
-    # 写回
-    with open(project_json_path, 'w') as f:
-        json.dump(project_json, f, indent=2, ensure_ascii=False)
 ```
+【检测到文献对话已完成】
+
+发现文件：
+✓ literature/literature-matrix.md
+✓ literature/research-gap.md
+✓ literature/conversation-position.md
+
+【建议下一步：阶段4 - 选题优化】
+
+基于文献对话结果进行选题优化，通过四维度评估（问题质量、创新性、可行性、理论价值），
+确定最终的研究方向、假设和方案框架。
+
+是否现在开始选题优化？
+```
+
+**阶段5的前置条件**：
+
+进入阶段5（方案形成）前，必须确认已完成以下文件：
+- ✅ `exploration/idea-log.md`（阶段1）
+- ✅ `literature/` 三个输出文件（阶段3）
+- ✅ `exploration/optimization-notes.md`（阶段4）⭐ **关键：必须有**
+
+**处理逻辑**：
+- 如果缺少 `optimization-notes.md` → 提示先完成阶段4
+- 如果用户要求查看文献对话结果 → 展示摘要后再次询问
+- 只有完成阶段4后，才允许进入阶段5
+
+**更新 project.json**：
+
+如果检测到新完成的阶段，应同步更新 project.json：
+
+1. **读取现有** project.json
+2. **更新字段**：
+   - `current_phase`：当前阶段
+   - `completed_phases`：已完成的阶段列表
+   - `phases`：各阶段完成状态（布尔值）
+     - `idea_capture`
+     - `literature_search`
+     - `literature_dialogue`
+     - `optimization`
+     - `proposal_formation`
+3. **写回** project.json
 
 ---
 
