@@ -132,6 +132,7 @@ research-designer (详细研究设计 + 时间线)
 
 ## 参考文档
 
+- [project-state-detection.md](references/project-state-detection.md) - 项目状态检测逻辑 ⭐
 - [principles.md](references/principles.md) - 选题原则框架详细说明
 - [interaction-patterns.md](references/interaction-patterns.md) - 交互模式与断点续传
 - [examples.md](references/examples.md) - 完整工作流程示例
