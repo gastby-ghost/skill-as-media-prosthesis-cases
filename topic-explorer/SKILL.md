@@ -53,11 +53,11 @@ description: 学术研究选题打磨系统，专注于选题的讨论与优化�
 
 | 阶段 | 执行 | 输出 | 原则应用 |
 |------|------|------|----------|
-| 1. Idea 捕获 | 直接执行 | `idea-log.md` | Quick Check（快速评估） |
+| 1. Idea 捕获 | 协作式讨论 | `idea-log.md` | Quick Check（快速评估） |
 | 2. 检索方向 | → search-planner | `search-plan-v{N}.md` | 基于初步问题 |
 | 3. 文献对话 | → reference-library | `literature-matrix.md`, `research-gap.md`, `conversation-position.md` | 验证理论价值/创新性 |
-| 4. 选题优化 | 直接执行 | `optimization-notes.md` | Full Assessment（完整框架评估） |
-| 5. 方案形成 | 直接执行 | `research-proposal.md` | Final Validation（最终验证） |
+| 4. 选题优化 | **协作式讨论** | `optimization-notes.md` | Full Assessment（完整框架评估） |
+| 5. 方案形成 | 协作式讨论 | `research-proposal.md` | Final Validation（最终验证） |
 
 **⚠️ 重要依赖关系**：
 - **阶段5依赖阶段4**：必须先完成选题优化（`optimization-notes.md`），才能生成方案（`research-proposal.md`）
@@ -66,6 +66,50 @@ description: 学术研究选题打磨系统，专注于选题的讨论与优化�
 **防止跳过选题优化**：
 - 如果检测到有 `literature/` 输出但无 `optimization-notes.md`，提示：*"检测到文献对话已完成，建议先进行选题优化（阶段4），再生成方案（阶段5）"*
 - 不允许直接从阶段3跳到阶段5
+
+---
+
+### 阶段4：选题优化（协作式讨论）
+
+**基于文献对话结果，与用户协作优化选题**
+
+**交互模式**：A/B/C 三选项
+- **A. AI 建议主导**：提供多个优化方案，快速迭代
+- **B. AI 分析主导**：基于文献对话结果，深度分析评估
+- **C. 用户主导**：用户提出优化方向，AI 批判性评估
+
+**评估维度**（Full Assessment）：
+- 问题质量：是否清晰、具体、可研究？
+- 创新性：是否填补空白或提供新视角？
+- 可行性：数据、方法、资源是否可行？
+- 理论价值：是否有理论或实践意义？
+
+**输出**：`optimization-notes.md`
+- 优化过程记录
+- 最终确定的研究方向、假设、方案框架
+
+**详细交互模式**：见 [references/interaction-patterns.md](references/interaction-patterns.md)
+
+---
+
+### 阶段5：方案形成（协作式讨论）
+
+**基于选题优化结果，生成最终研究方案**
+
+**交互模式**：A/B/C 三选项
+- **A. AI 生成主导**：基于 optimization-notes.md 自动生成方案框架
+- **B. 协作式生成**：逐节讨论，用户确认后继续
+- **C. 用户主导**：用户提供方案框架，AI 批判性评估
+
+**输出**：`exploration/research-proposal.md`
+- 研究问题、假设/论点
+- 文献综述（简要）
+- 研究思路（简要方法框架）
+- 预期结果、可行性
+
+**⚠️ 职责边界**：
+- topic-explorer 负责"为什么做"（研究问题、意义、思路）
+- research-designer 负责"怎么做"（详细设计、变量、时间线）
 
 ## 触发命令
 
