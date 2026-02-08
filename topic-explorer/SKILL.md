@@ -101,11 +101,12 @@ description: 学术研究选题打磨系统，专注于选题的讨论与优化�
 3. `exploration/optimization-notes.md` - 优化记录（含讨论进度追踪）
 4. `planning/literature-matrix.md` - 文献矩阵
 5. `planning/research-gap.md` - 研究空白
-6. `design/research-plan.md` - 研究设计
-7. `execution/iteration-history.md` - 迭代历史
-8. `.growth/timeline.md` - 时间线
-9. `assets/material_cards/*.md` - 素材卡片
-10. `project.json` - 项目元数据（含 discussion_progress）
+6. `planning/conversation-position.md` - 对话位置
+7. `design/research-plan.md` - 研究设计
+8. `execution/iteration-history.md` - 迭代历史
+9. `.growth/timeline.md` - 时间线
+10. `assets/material_cards/*.md` - 素材卡片
+11. `project.json` - 项目元数据（含 discussion_progress）
 
 ## 协作式交互
 
