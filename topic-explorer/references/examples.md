@@ -132,8 +132,7 @@ Skill：【调用 reference-library】
      ✓ 创建符号链接
 
      【验证输出】
-     ✓ assets/material_cards/：15 篇
-     ✓ assets/materials/：15 个符号链接
+     ✓ assets/materials/：15 篇素材（符号链接）
 
      【更新项目状态】
      ✓ timeline 已添加记录
@@ -163,9 +162,9 @@ Skill：【调用 reference-library】
      reference-library:
      [基于素材卡片进行文献对话]
 
-     ✓ planning/literature-matrix.md 已创建
-     ✓ planning/research-gap.md 已创建
-     ✓ planning/conversation-position.md 已创建
+     ✓ literature/literature-matrix.md 已创建
+     ✓ literature/research-gap.md 已创建
+     ✓ literature/conversation-position.md 已创建
 
      【验证输出】
      ✓ 三个文件全部生成
@@ -189,8 +188,8 @@ Skill：【上下文加载（阶段感知）】
      检测阶段：planning
      重点加载：
      ✓ exploration/idea-log.md
-     ✓ planning/literature-matrix.md
-     ✓ planning/research-gap.md
+     ✓ literature/literature-matrix.md
+     ✓ literature/research-gap.md
 
      【阶段感知优化】
 
@@ -245,7 +244,7 @@ Skill：【上下文加载 - 增量模式】
      当前阶段：execution
      已有文件：
      ✓ exploration/research-proposal.md (v2.0)
-     ✓ planning/literature-matrix.md
+     ✓ literature/literature-matrix.md
      ✓ design/research-plan.md
      ✓ execution/iteration-history.md
 
@@ -387,8 +386,8 @@ Skill: 【阶段检测】execution
 |--------|------|------|----------|----------|
 | 2026-02-01T10:00:00Z | 选题创建 | exploration | 从模糊idea出发 | exploration/idea-log.md |
 | 2026-02-01T11:00:00Z | 检索方向生成 | planning | 调用 search-planner | planning/search-plan-v1.md |
-| 2026-02-03T14:00:00Z | 素材库导入 | planning | 导入 15 篇素材 | assets/material_cards/ |
-| 2026-02-05T10:00:00Z | 文献对话完成 | planning | 发现研究空白 | planning/research-gap.md |
+| 2026-02-03T14:00:00Z | 素材库导入 | planning | 导入 15 篇素材 | assets/materials/ |
+| 2026-02-05T10:00:00Z | 文献对话完成 | literature | 发现研究空白 | literature/research-gap.md |
 | 2026-02-08T09:00:00Z | 研究问题调整 | exploration | 选题优化 | exploration/research-proposal.md (v1.1) |
 | 2026-02-15T10:00:00Z | 研究设计完成 | design | 基于文献优化方案 | design/research-plan.md |
 | 2026-03-01T10:00:00Z | 迭代转向 | execution | 基于数据调整 | execution/iteration-history.md |

@@ -49,7 +49,7 @@ Skill：【上下文加载】
      正在按优先级加载项目上下文...
      ✓ exploration/research-proposal.md
      ✓ exploration/idea-log.md
-     ✓ planning/literature-matrix.md
+     ✓ literature/literature-matrix.md
      ✓ design/research-plan.md
      ✓ execution/iteration-history.md
      ✓ .growth/timeline.md
@@ -585,7 +585,7 @@ C. 保持原题，但加强论证
 ```
 正在按优先级加载项目上下文...
 ✓ exploration/research-proposal.md
-✓ planning/literature-matrix.md
+✓ literature/literature-matrix.md
 ...
 ```
 

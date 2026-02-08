@@ -39,6 +39,12 @@ description: 学术研究选题打磨系统，专注于选题的讨论与优化�
 文献对话 [选题]        # 调用 reference-library
 ```
 
+## 快速开始（3步完成）
+
+1. **触发选题探索** - 使用 `选题探索 [你的想法]` 命令开始
+2. **协作式讨论** - 通过 A/B/C 模式进行选题优化
+3. **生成研究方案** - 完成五阶段流程，获得 `exploration/research-proposal.md`
+
 ## 断点续传机制
 
 ### 核心原理
@@ -125,7 +131,10 @@ topics/{选题}/
 │   ├── research-proposal.md  # 研究方案 ⭐
 │   ├── idea-log.md           # Idea 捕获
 │   └── optimization-notes.md # 优化记录
-├── planning/                 # 研究规划
+├── literature/               # 文献对话
+│   ├── literature-matrix.md  # 文献矩阵
+│   ├── research-gap.md       # 研究空白
+│   └── conversation-position.md # 对话位置
 ├── design/                   # 研究设计
 ├── execution/                # 研究执行
 └── assets/                   # 支持材料
@@ -142,9 +151,6 @@ topics/{选题}/
 用户: A
 【阶段2】→ 调用 search-planner → search-plan.md
 
-用户: 导入文献 topics/我的选题/
-【素材】→ reference-library 生成 material_cards/
-
 【阶段3】→ 调用 reference-library → literature-matrix.md, research-gap.md, conversation-position.md
 
 用户: 继续选题
@@ -158,9 +164,19 @@ topics/{选题}/
 
 ## 协作 Skills
 
-- **输入**: reference-library → 素材卡片 + 文献对话分析
-- **调用**: search-planner (阶段2)
+- **输入**: reference-library → 文献对话分析
+- **调用**: search-planner (阶段2)、reference-library (阶段3)
 - **输出**: research-designer → 研究设计
+
+## 阶段详细文档
+
+| 阶段 | 参考文档 |
+|------|----------|
+| 项目状态检测 | [references/interaction-patterns.md](references/interaction-patterns.md) |
+| 五阶段流程 | [references/examples.md](references/examples.md) |
+| 断点续传机制 | [references/interaction-patterns.md](references/interaction-patterns.md) |
+| 协作式交互 | [references/interaction-patterns.md](references/interaction-patterns.md) |
+| 输出模板 | [references/templates.md](references/templates.md) |
 
 ## 适用领域
 
