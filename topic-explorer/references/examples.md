@@ -111,7 +111,7 @@ Skill：【准备调用 search-planner】
      B. 先导入已有文献（如有）
 ```
 
-### 阶段 3：文献整理（调用 reference-library + literature-dialogue）
+### 阶段 3：文献整理（调用 reference-library + reference-library）
 
 ```
 用户：导入文献 topics/技术对教育的影响/
@@ -143,12 +143,12 @@ Skill：【检测素材卡片】
      素材卡片数量：15 篇（满足≥3篇要求）
 
      下一步建议：
-     A. 进行文献对话（调用 literature-dialogue）
+     A. 进行文献对话（调用 reference-library）
      B. 先查看素材卡片
 
 用户：A
 
-Skill：【调用 literature-dialogue】
+Skill：【调用 reference-library】
 
      【上下文准备】
      - 研究问题：技术对教育的影响
@@ -158,9 +158,9 @@ Skill：【调用 literature-dialogue】
        * Johnson (2022) - 批判性思维测量
        * ...
 
-     【正在调用 literature-dialogue skill...】
+     【正在调用 reference-library skill...】
 
-     literature-dialogue:
+     reference-library:
      [基于素材卡片进行文献对话]
 
      ✓ planning/literature-matrix.md 已创建

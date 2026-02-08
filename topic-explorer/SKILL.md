@@ -1,6 +1,6 @@
 ---
 name: topic-explorer
-description: 学术研究选题打磨系统，专注于选题的讨论与优化。使用场景：(1) 从模糊idea提炼可操作研究问题，(2) 通过协作式批判对话优化选题，(3) 形成结构化研究方案。支持社会科学/人文学科/跨学科研究。检索方向生成会调用 search-planner，文献对话会调用 literature-dialogue。使用「选题探索 [想法]」「优化选题 [题目]」「继续选题」触发。
+description: 学术研究选题打磨系统，专注于选题的讨论与优化。使用场景：(1) 从模糊idea提炼可操作研究问题，(2) 通过协作式批判对话优化选题，(3) 形成结构化研究方案。支持社会科学/人文学科/跨学科研究。检索方向生成会调用 search-planner，文献对话会调用 reference-library。使用「选题探索 [想法]」「优化选题 [题目]」「继续选题」触发。
 ---
 
 # 选题探索与优化
@@ -25,7 +25,7 @@ description: 学术研究选题打磨系统，专注于选题的讨论与优化�
 |------|------|------|
 | 1. Idea 捕获 | 直接执行 | `idea-log.md` |
 | 2. 检索方向 | → search-planner | `search-plan-v{N}.md` |
-| 3. 文献对话 | → literature-dialogue | `literature-matrix.md`, `research-gap.md` |
+| 3. 文献对话 | → reference-library | `literature-matrix.md`, `research-gap.md` |
 | 4. 选题优化 | 直接执行 | `optimization-notes.md` |
 | 5. 方案形成 | 直接执行 | `research-proposal.md` |
 
@@ -36,7 +36,7 @@ description: 学术研究选题打磨系统，专注于选题的讨论与优化�
 优化选题 [题目]        # 聚焦阶段4
 继续选题 / 选题状态    # 续接现有项目
 检索方向 [主题]        # 调用 search-planner
-文献对话 [选题]        # 调用 literature-dialogue
+文献对话 [选题]        # 调用 reference-library
 ```
 
 ## 断点续传机制
@@ -145,7 +145,7 @@ topics/{选题}/
 用户: 导入文献 topics/我的选题/
 【素材】→ reference-library 生成 material_cards/
 
-【阶段3】→ 调用 literature-dialogue → literature-matrix.md, research-gap.md
+【阶段3】→ 调用 reference-library → literature-matrix.md, research-gap.md
 
 用户: 继续选题
 【断点续传】→ 读取「讨论进度追踪」，定位到「四维度评估」
@@ -158,8 +158,8 @@ topics/{选题}/
 
 ## 协作 Skills
 
-- **输入**: reference-library → 素材卡片
-- **调用**: search-planner (阶段2), literature-dialogue (阶段3)
+- **输入**: reference-library → 素材卡片 + 文献对话分析
+- **调用**: search-planner (阶段2)
 - **输出**: research-designer → 研究设计
 
 ## 适用领域
