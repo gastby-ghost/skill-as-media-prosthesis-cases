@@ -168,6 +168,49 @@ topics/{选题}/
 - **调用**: search-planner (阶段2)、reference-library (阶段3)
 - **输出**: research-designer → 研究设计
 
+## 输出文件职责划分
+
+**核心原则**：topic-explorer 负责"为什么做"，research-designer 负责"怎么做"
+
+### exploration/research-proposal.md（本技能输出）
+
+**定位**：选题方案（为什么做这个研究）
+
+**包含内容**：
+- ✅ 研究问题（为什么重要）
+- ✅ 研究假设/论点
+- ✅ 研究意义（理论+实践）
+- ✅ 文献综述
+- ✅ **研究思路**（简要方法框架）
+- ✅ 预期结果
+- ✅ 可行性与局限
+
+**不包含**：
+- ❌ 详细研究设计（样本规模、工具设计、分析细节）
+- ❌ 详细时间线
+- ❌ 版本控制
+
+### design/research-plan.md（research-designer 输出）
+
+**定位**：执行计划（如何具体实施）
+
+**包含内容**：
+- ✅ **详细研究设计**
+- ✅ 变量设计/论证结构
+- ✅ 数据来源/史料
+- ✅ 分析策略（详细）
+- ✅ 详细时间线
+- ✅ 版本控制
+
+**协作流程**：
+```
+topic-explorer (生成 research-proposal.md)
+    ↓ 包含：研究问题 + 简要思路
+research-designer (基于 proposal 生成 research-plan.md)
+    ↓ 生成：详细研究设计
+用户执行研究
+```
+
 ## 阶段详细文档
 
 | 阶段 | 参考文档 |
