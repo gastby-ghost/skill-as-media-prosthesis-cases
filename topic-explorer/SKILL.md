@@ -145,7 +145,7 @@ topics/{选题}/
 用户: 导入文献 topics/我的选题/
 【素材】→ reference-library 生成 material_cards/
 
-【阶段3】→ 调用 reference-library → literature-matrix.md, research-gap.md
+【阶段3】→ 调用 reference-library → literature-matrix.md, research-gap.md, conversation-position.md
 
 用户: 继续选题
 【断点续传】→ 读取「讨论进度追踪」，定位到「四维度评估」
