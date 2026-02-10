@@ -10,6 +10,8 @@
 3. 点击下载链接后自动标记为已下载（变色）
 4. 使用 localStorage 持久化存储下载状态
 5. 支持按等级筛选、重置状态、导出已下载列表
+
+注意：不再生成 downloaded.json 文件，所有下载状态存储在浏览器 localStorage 中
 """
 
 import hashlib
@@ -678,24 +680,6 @@ class PaperDownloadHelper:
             f"[cyan]提示: 在浏览器中打开此文件即可开始下载论文[/cyan]"
         )
 
-    def save_download_record(self):
-        """保存下载记录（保留兼容性）"""
-        record_file = self.input_file.parent / f"{self.input_file.stem}-downloaded.json"
-
-        record = {
-            "total_papers": len(self.papers),
-            "html_file": str(self.output_file),
-            "instructions": "在浏览器中打开生成的 HTML 文件进行下载",
-        }
-
-        with open(record_file, "w", encoding="utf-8") as f:
-            json.dump(record, f, ensure_ascii=False, indent=2)
-
-        self.console.print(
-            f"[green]✓ 下载记录已保存到: {record_file}[/green]"
-        )
-
-
 def main():
     """主函数入口"""
     import argparse
@@ -728,7 +712,6 @@ def main():
     helper.load_papers()
     helper.print_paper_list()
     helper.generate_html()
-    helper.save_download_record()
 
 
 if __name__ == "__main__":

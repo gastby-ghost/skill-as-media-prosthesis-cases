@@ -7,14 +7,18 @@
 - 提取所有论文（含 grade 和 reason）
 - 去重（基于论文标题）
 - 如果同一篇论文出现在多个迭代中，保留最高等级（P0 > P1 > P2 > P3）
-- 输出合并后的 YAML 文件
+- 输出合并后的 YAML 文件（单一文件，增量更新）
+
+路径规范化：
+- 自动转换为标准格式：planning/merged-papers.yaml
+- 如果已存在 merged-papers.yaml，读取并增量更新
 """
 
 import argparse
 import yaml
 import re
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 
 def normalize_title(title: str) -> str:
@@ -28,6 +32,83 @@ def normalize_title(title: str) -> str:
     # 移除标点符号（保留中文、英文、数字）
     title = re.sub(r'[^\w\s\u4e00-\u9fff]', '', title)
     return title.strip()
+
+
+def normalize_output_path(output_path: str, planning_dir: Path) -> Path:
+    """
+    规范化输出路径，确保符合标准格式：planning/merged-papers.yaml
+
+    规则：
+    1. 自动转换为 merged-papers.yaml（单一文件）
+    2. 移除版本号后缀（-iter1, -all, -v1 等）
+    3. 确保输出到 planning 目录
+
+    Args:
+        output_path: 原始输出路径
+        planning_dir: planning 目录路径
+
+    Returns:
+        规范化后的 Path 对象（planning/merged-papers.yaml）
+    """
+    path = Path(output_path)
+
+    # 提取文件名，移除版本号后缀
+    filename = path.name
+    # 移除常见的版本号后缀
+    filename = re.sub(r'-iter\d+', '', filename)  # -iter1, -iter2
+    filename = re.sub(r'-all$', '', filename)      # -all
+    filename = re.sub(r'-v\d+$', '', filename)     # -v1, -v2
+
+    # 确保文件名是 merged-papers.yaml
+    if filename != 'merged-papers.yaml':
+        filename = 'merged-papers.yaml'
+
+    # 确保输出到 planning 目录
+    return planning_dir / filename
+
+
+def load_existing_merged_papers(merged_file: Path) -> Dict[str, dict]:
+    """
+    加载已存在的 merged-papers.yaml
+
+    Args:
+        merged_file: merged-papers.yaml 文件路径
+
+    Returns:
+        {标题: {iteration: N, grade: P1, reason: "...", ...}}
+    """
+    existing_papers = {}
+
+    if not merged_file.exists():
+        return existing_papers
+
+    print(f"发现已存在的文件: {merged_file}")
+    print(f"正在读取并合并...")
+
+    try:
+        with open(merged_file, 'r', encoding='utf-8') as f:
+            data = yaml.safe_load(f)
+
+        # 兼容两种格式：列表和字典
+        if isinstance(data, list):
+            papers_list = data
+        elif isinstance(data, dict) and 'papers' in data:
+            papers_list = data['papers']
+        else:
+            print(f"警告: 无法解析 {merged_file} 的格式")
+            return existing_papers
+
+        # 转换为字典格式
+        for paper in papers_list:
+            title = paper.get('title', '').strip()
+            if title:
+                existing_papers[title] = paper
+
+        print(f"从现有文件中读取了 {len(existing_papers)} 篇论文")
+    except Exception as e:
+        print(f"警告: 读取 {merged_file} 失败: {e}")
+
+    return existing_papers
 
 
 def load_all_iterations(temp_dir: Path) -> Dict[str, dict]:
@@ -247,15 +328,21 @@ def print_statistics(all_papers: Dict[str, dict]):
 
 def main():
     parser = argparse.ArgumentParser(
-        description='合并所有迭代的检索结果到一个 YAML 文件',
+        description='合并所有迭代的检索结果到单一 YAML 文件（增量更新）',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 示例:
   # 合并所有迭代的检索结果
   %(prog)s --planning-dir topics/人机物共进化传播史/planning
 
-  # 指定输出文件名
-  %(prog)s --planning-dir topics/人机物共进化传播史/planning --output merged-papers.yaml
+  # 指定输出文件名（会自动规范化为 merged-papers.yaml）
+  %(prog)s --planning-dir topics/人机物共进化传播史/planning --output merged-papers-all.yaml
+
+路径规范化：
+  - merged-papers.yaml → planning/merged-papers.yaml
+  - merged-papers-all.yaml → planning/merged-papers.yaml
+  - merged-papers-iter1.yaml → planning/merged-papers.yaml
+  - 如果已存在 merged-papers.yaml，会自动合并并增量更新
         """
     )
 
@@ -267,7 +354,7 @@ def main():
     parser.add_argument(
         '--output', '-o',
         default='merged-papers.yaml',
-        help='合并后的输出文件名（默认：merged-papers.yaml）'
+        help='合并后的输出文件名（会自动规范化为 merged-papers.yaml）'
     )
 
     args = parser.parse_args()
@@ -275,25 +362,70 @@ def main():
     temp_dir = planning_dir / "temp"
 
     print("=" * 60)
-    print("合并所有迭代的检索结果")
+    print("合并所有迭代的检索结果（增量更新）")
     print("=" * 60)
     print(f"Planning 目录: {planning_dir}")
     print(f"Temp 目录: {temp_dir}")
     print()
 
-    # 加载所有论文
-    all_papers = load_all_iterations(temp_dir)
+    # 规范化输出路径（确保符合标准格式）
+    output_file = normalize_output_path(args.output, planning_dir)
+    if str(output_file) != str(planning_dir / args.output):
+        print(f"路径规范化: {args.output}")
+        print(f"          → {output_file}")
+        print()
 
-    if not all_papers:
-        print("❌ 未找到任何论文，请先执行检索")
-        return
+    # 加载已存在的 merged-papers.yaml（如果有）
+    existing_papers = load_existing_merged_papers(output_file)
+    if existing_papers:
+        print(f"已读取 {len(existing_papers)} 篇现有论文")
+        print()
+
+    # 加载所有迭代的论文
+    new_papers = load_all_iterations(temp_dir)
+
+    if not new_papers:
+        if not existing_papers:
+            print("❌ 未找到任何论文，请先执行检索")
+            return
+        else:
+            print("⚠️  未找到新的迭代论文，保留现有文件")
+            return
+
+    # 合并现有论文和新论文（新论文优先级更高）
+    grade_priority = {'P0': 0, 'P1': 1, 'P2': 2, 'P3': 3}
+    merged_papers = dict(existing_papers)  # 复制现有论文
+
+    new_count = 0
+    updated_count = 0
+
+    for title, new_paper in new_papers.items():
+        if title not in merged_papers:
+            # 新论文
+            merged_papers[title] = new_paper
+            new_count += 1
+        else:
+            # 已存在，保留最高等级
+            existing_grade = merged_papers[title].get('grade')
+            new_grade = new_paper.get('grade')
+
+            if grade_priority.get(new_grade, 99) < grade_priority.get(existing_grade, 99):
+                # 新论文等级更高，更新
+                merged_papers[title] = new_paper
+                updated_count += 1
+
+    if new_count > 0 or updated_count > 0:
+        print(f"\n增量更新统计:")
+        print(f"  新增论文: {new_count} 篇")
+        print(f"  更新论文: {updated_count} 篇")
+        print(f"  总论文数: {len(merged_papers)} 篇")
+        print()
 
     # 打印统计信息
-    print_statistics(all_papers)
+    print_statistics(merged_papers)
 
     # 保存合并后的论文
-    output_file = planning_dir / args.output
-    save_merged_papers(all_papers, output_file)
+    save_merged_papers(merged_papers, output_file)
 
 
 if __name__ == '__main__':

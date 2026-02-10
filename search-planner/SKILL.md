@@ -1,6 +1,6 @@
 ---
 name: search-planner
-description: 智能检索执行系统 - Claude 直接调用 CNKI 和 Semantic Scholar 检索工具，智能分析论文质量并自动删除低质量论文。使用场景：(1) 执行文献检索并生成必读书目清单，(2) 迭代优化检索策略直到达到质量目标，(3) 合并多轮检索结果并去重，(4) 批量下载高质量论文。触发命令：「检索执行 [选题名称]」、「检索执行 [选题名称] --iteration [N]」、「检索执行 @topics/xxx」
+description: 智能检索执行系统 - Claude 直接调用 CNKI 和 Semantic Scholar 检索工具，智能分析论文质量并自动删除低质量论文。两种模式：(1) 一般模式 - 基于研究问题生成检索策略；(2) 深化模式 - 基于深化提案在已有文献基础上补充检索。使用场景：执行文献检索并生成必读书目清单、迭代优化检索策略直到达到质量目标、合并多轮检索结果并去重、批量下载高质量论文。触发命令：「检索执行 @topics/xxx」（一般模式）、「检索执行 @topics/xxx/exploration/deepening-proposal-v1.md」（深化模式）
 ---
 
 # Search Planner - 智能检索执行系统
@@ -17,25 +17,43 @@ description: 智能检索执行系统 - Claude 直接调用 CNKI 和 Semantic Sc
 
 ## 触发命令
 
+### 一般模式（基于研究问题）
 ```bash
-检索执行 [选题名称]
-检索执行 [选题名称] --iteration 2
-检索执行 @topics/xxx
+检索执行 @topics/选题名称
 ```
+
+### 深化模式（基于深化提案）
+```bash
+检索执行 @topics/选题/exploration/deepening-proposal-v1.md
+```
+
+**两种模式区别**：
+| 特性 | 一般模式 | 深化模式 |
+|------|---------|---------|
+| 输入 | `@topics/选题名称` | `@topics/选题/exploration/deepening-proposal-v{N}.md` |
+| 阶段1输入上下文 | 研究问题 | 深化提案 + 过去检索策略 |
+| 策略文档 | 从零开始生成 | 在过去策略基础上迭代 |
+| 适用场景 | 首次检索、迭代优化 | 深化研究、补充特定领域 |
+
+**其他流程完全一致**：阶段2-7在两种模式下完全相同
 
 ## 快速开始
 
-3步完成文献检索：
-1. **生成检索策略 + 初始书籍清单** - Claude 自动分析研究问题 → 生成检索式 + 识别核心理论著作
+### 3步完成文献检索（两种模式共享）
+1. **生成检索任务配置** - 根据输入自动选择模式 → 生成检索式
 2. **查找并分析** - 执行检索（CNKI + S2）→ 智能分析（DeepSeek）→ 补充书籍清单 + 生成检索总结
 3. **自动迭代 + 下载** - 自动判断是否继续 → 达标后合并 → 用户审查 → 生成 HTML 下载文件
+
+**唯一差异**：步骤1中，一般模式基于研究问题，深化模式基于深化提案+过去检索策略
 
 **无需手动干预**：迭代过程全自动，只需最终审查和打开 HTML 文件下载
 
 ## 工作流程
 
 ```
-阶段1. 生成检索策略 + 初始书籍清单 → search-strategy-v{N}.md + books-reading-list-v{N}.md
+阶段1. 生成检索策略文档 + 检索任务配置
+   ├─ 一般模式: 分析研究问题 → search-strategy-v{N}.md → search_tasks.json
+   └─ 深化模式: 分析深化提案 + 过去策略 → search-strategy-v{N}.md → search_tasks.json
    ↓
 阶段2-4. 查找并分析（⚠️ 必须使用 subagent）
    ├─ 阶段2: 执行检索（CNKI + S2）
@@ -73,11 +91,16 @@ description: 智能检索执行系统 - Claude 直接调用 CNKI 和 Semantic Sc
 ### 迭代文件（每轮独立）
 - `planning/temp/iter-{N}/*.yaml` - 第N轮检索结果（**仅P0/P1**）
 - `planning/temp/iter-{N}/analysis_summary.json` - 分析摘要（含完整论文信息）
-- `planning/books-reading-list-v{N}.md` - 必读书籍清单
 - `planning/search-summary-v{N}.md` - 检索信息总结
 
-### 最终文件（用户审查后）
-- `planning/merged-papers.yaml` - 所有迭代的P0/P1论文（已去重）
+### 增量更新文件（单一文件）
+- `planning/books-reading-list.md` - 必读书籍清单（**唯一文件，每次迭代增量更新**）
+- `planning/merged-papers.yaml` - 合并后的论文列表（**唯一文件，每次迭代增量更新**）
+
+**论文合并逻辑**：
+- **阶段6**：执行 `merge_search_results.py`，读取所有迭代并合并
+- **路径规范化**：自动转换为 `merged-papers.yaml`（移除 -iter1、-all 等后缀）
+- **增量更新**：如果已存在 `merged-papers.yaml`，读取并合并新迭代，保留最高等级
 
 ## 阶段详细文档
 
@@ -87,7 +110,8 @@ description: 智能检索执行系统 - Claude 直接调用 CNKI 和 Semantic Sc
 ### 主流程各阶段
 | 阶段 | 任务 | 参考文档 | 是否使用 subagent |
 |------|------|----------|-------------------|
-| 阶段1 | 生成检索策略 + 初始书籍清单 | [02-retrieval-strategy.md](references/steps/02-retrieval-strategy.md) | 否 |
+| 阶段1 | 生成检索任务配置 | [02-retrieval-strategy.md](references/steps/02-retrieval-strategy.md) | 否 |
+| 阶段1（深化）| 基于深化提案生成检索策略 | Claude 直接生成 search-strategy-v{N}.md，然后使用 `generate_search_tasks.py` | 否 |
 | 阶段2 | 执行检索 | [03-execution-phase.md](references/steps/03-execution-phase.md) | **是（必须）** |
 | 阶段3 | 智能分析 | [04-quality-analysis.md](references/steps/04-quality-analysis.md) | **是（必须）** |
 | 阶段4 | 补充书籍清单 + 生成检索总结 | [05-output-generation.md](references/steps/05-output-generation.md) | **是（必须）** |
@@ -95,9 +119,9 @@ description: 智能检索执行系统 - Claude 直接调用 CNKI 和 Semantic Sc
 | 阶段6-7 | 合并与下载 | [07-merge-download.md](references/steps/07-merge-download.md) | 否 |
 
 **书籍清单生成逻辑**：
-- **阶段1**：基于研究问题识别核心理论著作，生成初始书籍清单
-- **阶段4**：每轮检索后，基于论文中有意思的信息补充书籍清单
-- **迭代累积**：书籍清单随着检索轮次不断丰富
+- **阶段1**：基于研究问题识别核心理论著作，生成 `books-reading-list.md`
+- **阶段4**：每轮检索后，读取现有 `books-reading-list.md`，在其末尾追加新发现的书籍
+- **增量更新**：单一文件持续累积，记录每次迭代的追加内容在"更新历史"中
 
 ### 支持文档
 - **迭代目录结构**：[08-iteration-management.md](references/steps/08-iteration-management.md)
@@ -107,6 +131,30 @@ description: 智能检索执行系统 - Claude 直接调用 CNKI 和 Semantic Sc
 - **检索策略模板**：[retrieval-strategies.md](references/retrieval-strategies.md)
 
 ## 关键设计原则
+
+### 输出路径规范化
+
+**标准格式**：`planning/temp/iter-{N}/search_tasks.json`
+
+**自动规范化规则**（`generate_search_tasks.py` 自动执行）：
+- ✅ `planning/temp/iter-3/search_tasks.json` → 保持不变
+- ⚠️ `planning/temp/search_tasks_v3.json` → 自动转换为 `planning/temp/iter-3/search_tasks.json`
+- ⚠️ `planning/temp/search_tasks.json` → 自动转换为 `planning/temp/iter-1/search_tasks.json`
+
+**重要提示**：
+- 脚本会自动检测并转换不规范的路径格式
+- 迭代轮次（`--iteration` 参数）决定 `iter-{N}` 中的 N
+- 建议直接使用标准格式，避免自动转换提示
+
+### 模式选择原则
+
+**根据输入路径自动识别**：
+- 路径以 `exploration/deepening-proposal-v{N}.md` 结尾 → **深化模式**
+- 路径是选题目录（`@topics/xxx`）→ **一般模式**
+
+**模式选择建议**：
+- 有深化提案文件 → 用深化模式
+- 首次检索或无深化提案 → 用一般模式
 
 ### ⚠️ 必须使用 subagent 的场景
 

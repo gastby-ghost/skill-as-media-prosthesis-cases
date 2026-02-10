@@ -47,14 +47,39 @@ uv run python .claude/skills/search-planner/scripts/merge_search_results.py \
 
 - 扫描 `temp/iter-*/` 中所有迭代的检索结果
 - 提取所有 P0/P1 论文（含 grade 和 reason）
-- **去重**：基于论文标题，如果同一篇论文在多个迭代中出现，只保留一次
+- **路径规范化**：自动转换为 `merged-papers.yaml`（单一文件）
+- **增量更新**：如果已存在 `merged-papers.yaml`，读取并合并新迭代
+- **去重**：基于论文标题，如果同一篇论文在多个迭代中出现，保留最高等级
 - **输出合并后的 YAML 文件**：
   - `merged-papers.yaml`：所有迭代的 P0/P1 论文（已去重）
 - **自动输出统计信息**
 
+### 路径规范化
+
+**自动转换为标准格式**：
+- `merged-papers-iter1.yaml` → `merged-papers.yaml`
+- `merged-papers-all.yaml` → `merged-papers.yaml`
+- `merged-papers-v1.yaml` → `merged-papers.yaml`
+
+**为什么需要路径规范化**：
+- 避免维护多个版本的 merged 文件
+- 确保始终只有一个 `merged-papers.yaml` 文件
+- 每次运行自动合并并增量更新
+
+### 增量更新逻辑
+
+**首次运行**：
+- 扫描所有迭代，生成 `merged-papers.yaml`
+
+**后续运行**：
+- 读取已存在的 `merged-papers.yaml`
+- 扫描新迭代的论文
+- 合并新旧论文，保留最高等级（P0 > P1 > P2 > P3）
+- 增量统计：新增论文数、更新论文数
+
 ### 去重规则
 
-**核心原则**：同一篇论文在多个迭代中出现，只保留一次
+**核心原则**：同一篇论文在多个迭代中出现，只保留最高等级
 
 **说明**：
 - 由于每轮迭代已自动删除 P2/P3 论文
@@ -64,7 +89,7 @@ uv run python .claude/skills/search-planner/scripts/merge_search_results.py \
 **示例**：
 - 迭代1：评为 P1
 - 迭代2：评为 P0
-- 最终保留：P0（迭代2）
+- 最终保留：P0（迭代2，等级更高）
 
 **记录信息**：
 - 论文首次出现的迭代轮次
@@ -138,7 +163,8 @@ uv run python .claude/skills/search-planner/scripts/paper_downloader.py \
 
 生成的文件：
 - `merged-papers-download.html`：交互式下载页面
-- `merged-papers-downloaded.json`：下载记录（元数据）
+
+注意：不再生成 `downloaded.json` 文件，所有下载状态存储在浏览器 localStorage 中
 
 ### HTML 下载功能特性
 
@@ -313,6 +339,6 @@ uv run python .claude/skills/search-planner/scripts/paper_downloader.py \
 1. 打开下载页面：`planning/merged-papers-download.html`
 2. 下载 P0 级论文（32 篇）
 3. 选择性下载 P1 级论文（69 篇）
-4. 导入素材库：`导入文献 topics/<选题名称>/planning/books-reading-list-v1.md`
+4. 导入素材库：`导入文献 topics/<选题名称>/planning/books-reading-list.md`
 5. 启动文献对话：`文献对话 <选题名称>`
 ```
