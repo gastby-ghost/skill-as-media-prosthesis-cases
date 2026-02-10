@@ -245,7 +245,7 @@ def _log_performance_stats(history: List[SliderAttempt]):
 
 
 async def _manual_solve_slider(page, retry_config, check_interval, max_wait_time) -> bool:
-    """手动解决滑块验证
+    """等待滑块验证完成
 
     Args:
         page: Playwright页面对象
@@ -256,7 +256,7 @@ async def _manual_solve_slider(page, retry_config, check_interval, max_wait_time
     Returns:
         bool: 验证是否成功
     """
-    logger.info("手动解决模式，请在浏览器中完成滑块验证")
+    logger.info("检测到滑块验证，正在等待验证完成...")
 
     start_time = time.time()
 

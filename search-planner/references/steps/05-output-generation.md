@@ -14,8 +14,8 @@
 ## 输出
 - **文件**: `planning/search-summary-v{N}.md`（检索信息总结）
 - **完整路径**: `topics/<选题名称>/planning/search-summary-v{N}.md`
-- **文件**: `planning/books-reading-list-v{N}.md`（补充后的书籍清单）
-- **完整路径**: `topics/<选题名称>/planning/books-reading-list-v{N}.md`
+- **文件**: `planning/books-reading-list.md`（**唯一文件**：补充后的书籍清单）
+- **完整路径**: `topics/<选题名称>/planning/books-reading-list.md`
 - **格式**: Markdown 格式的检索总结和书籍清单
 
 ## 执行方式
@@ -56,29 +56,29 @@ Read: topics/<选题名称>/planning/temp/iter-${iteration}/analysis_summary.jso
 
 ---
 
-### 步骤2: 补充书籍清单
+### 步骤2: 补充书籍清单（增量更新）
 
 **输入**:
 - `analysis_summary.json` 中的论文数据
-- 上一轮的 `books-reading-list-v{N-1}.md`（如果存在）
+- 现有的 `books-reading-list.md`（如果存在）
 
-**处理**: 基于论文中有意思的信息补充书籍清单
-**输出**: `planning/books-reading-list-v{N}.md`
+**处理**: 读取现有书籍清单，在其末尾追加新发现的书籍
+**输出**: `planning/books-reading-list.md`（**更新现有文件**）
 
 **执行方式**:
 ```bash
-# 读取上一轮的书籍清单（如果有）
-Read: topics/<选题名称>/planning/books-reading-list-v${prev_iteration}.md
+# 读取现有书籍清单（如果有）
+Read: topics/<选题名称>/planning/books-reading-list.md
 
 # 分析 analysis_summary.json，识别需要补充的书籍
-# 生成新的书籍清单
-Write: topics/<选题名称>/planning/books-reading-list-v${iteration}.md
+# 在现有清单末尾追加新书籍，更新"更新历史"部分
+Write: topics/<选题名称>/planning/books-reading-list.md
 ```
 
 **为什么这么做**:
 - 论文中可能提到经典理论著作或核心参考文献
 - 基于论文内容推断需要补充的必读书籍
-- 每轮迭代持续丰富书籍清单
+- 每轮迭代持续丰富书籍清单，但只维护一个文件
 
 **补充来源**:
 1. 论文中提到的经典理论著作
@@ -86,29 +86,78 @@ Write: topics/<选题名称>/planning/books-reading-list-v${iteration}.md
 3. 基于论文内容推断的必读书籍
 4. 方法论相关著作
 
+**增量更新步骤**:
+1. 读取现有 `books-reading-list.md` 文件
+2. 分析 `analysis_summary.json`，识别需要补充的书籍
+3. 在相应分类（核心理论著作/方法论著作）末尾追加新书籍
+4. 更新统计信息（总书籍数）
+5. 在"更新历史"部分追加本次迭代的记录
+6. 更新"最后更新"时间
+
 **书籍清单格式**:
 ```markdown
-# 必读书籍清单 - v{N}
+# 必读书籍清单
+
+**选题**: [选题名称]
+**创建时间**: [首次创建时间]
+**最后更新**: [当前迭代时间]
+
+---
 
 ## 统计信息
-- **选题**: [选题名称]
-- **迭代轮次**: N
-- **生成时间**: 2026-02-04 XX:XX
-- **来源**: 基于研究问题识别 + 论文补充
+- **总书籍数**: X本
+- **核心理论著作**: X本
+- **方法论著作**: X本
 
 ---
 
 ## 核心理论著作（按重要性排序）
 
-### 1. [书名]
+### [序号]. [书名]
 - **作者**: [作者]
 - **出版社**: [出版社]
 - **出版年份**: [年份]
 - **推荐理由**: [说明为什么这本著作对研究问题重要]
 - **核心观点**: [书籍的核心理论贡献]
-- **来源**: [基于研究问题识别/基于论文X补充]
+- **来源**: 迭代X（[来源说明]）
 
-[更多书籍...]
+[现有书籍...]
+
+### [新序号]. [新增书名]
+- **作者**: [作者]
+- **出版社**: [出版社]
+- **出版年份**: [年份]
+- **推荐理由**: [推荐理由]
+- **核心观点**: [核心观点]
+- **来源**: 迭代N（基于论文X补充）
+
+---
+
+## 方法论著作
+
+[现有方法论著作...]
+
+### [新序号]. [新增方法论书名]
+- **作者**: [作者]
+- **出版社**: [出版社]
+- **出版年份**: [年份]
+- **推荐理由**: [推荐理由]
+- **核心方法**: [核心方法]
+- **来源**: 迭代N（基于论文补充）
+
+---
+
+## 更新历史
+
+### 迭代1（时间）
+- 新增X本核心理论著作
+- 基于研究问题识别
+
+[之前的更新记录...]
+
+### 迭代N（当前时间）
+- 新增X本[类型]著作
+- 基于论文[补充来源]
 ```
 
 ---
@@ -277,7 +326,7 @@ Write: topics/<选题名称>/planning/search-summary-v${iteration}.md
 topics/<选题名称>/planning/
 ├── temp/iter-1/
 │   └── analysis_summary.json          # 分析摘要（阶段3输出）
-├── books-reading-list-v1.md           # 补充后的书籍清单（阶段4输出）
+├── books-reading-list.md              # 书籍清单（增量更新，阶段4输出）
 └── search-summary-v1.md               # 检索信息总结（阶段4输出）
 ```
 
@@ -286,7 +335,7 @@ topics/<选题名称>/planning/
 ```
 analysis_summary.json (分析摘要)
     ↓
-    ├─→ books-reading-list-v{N}.md (补充后的书籍清单)
+    ├─→ books-reading-list.md (增量更新：在现有基础上追加)
     └─→ search-summary-v{N}.md (检索信息总结)
 ```
 
@@ -313,9 +362,11 @@ analysis_summary.json (分析摘要)
 - 本阶段只负责总结和描述，不提供建议和决策
 - 优化建议和决策在后续阶段处理
 
-### 5. 书籍清单迭代累积
+### 5. 书籍清单增量更新
 - 阶段1生成初始书籍清单（基于研究问题识别）
 - 阶段4每轮补充书籍清单（基于论文中有意思的信息）
+- **单一文件管理**：每次迭代读取现有清单，在其末尾追加新书籍
+- **更新历史追踪**：文件末尾保留"更新历史"记录每次迭代的追加内容
 - 每轮迭代持续丰富书籍清单，最终形成完整的必读书目
 
 ## 完整示例
@@ -323,11 +374,11 @@ analysis_summary.json (分析摘要)
 ```bash
 # ===== 阶段4: 补充书籍清单 + 生成检索信息总结 =====
 # Claude 读取 analysis_summary.json，自动生成：
-# books-reading-list-v1.md（补充后的书籍清单）
+# books-reading-list.md（增量更新：在现有基础上追加新书籍）
 # search-summary-v1.md（检索信息总结）
 
 # 查看生成的文件
-cat topics/媒介物质性研究/planning/books-reading-list-v1.md
+cat topics/媒介物质性研究/planning/books-reading-list.md
 cat topics/媒介物质性研究/planning/search-summary-v1.md
 ```
 

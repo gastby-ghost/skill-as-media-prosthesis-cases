@@ -185,7 +185,7 @@ uv run python .claude/skills/search-planner/scripts/paper_downloader.py \
 检索执行 人机物共进化传播史
 
 # 2. 查看必读书目清单
-cat topics/人机物共进化传播史/planning/books-reading-list-v1.md
+cat topics/人机物共进化传播史/planning/books-reading-list.md
 
 # 3. 合并所有迭代的检索结果
 uv run python .claude/skills/search-planner/scripts/merge_search_results.py \

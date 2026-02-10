@@ -317,10 +317,7 @@ class AdvancedSearchScraper:
             required_count: 需要的文章数量（默认为5）
 
         Returns:
-            bool: 是否成功应用了筛选
-
-        Raises:
-            Exception: 如果未找到任何来源筛选框
+            bool: 是否成功应用了筛选（如果无筛选框则返回False）
         """
         # 来源优先级配置（value值对应CNKI的筛选选项）
         SOURCE_PRIORITY = [
@@ -332,17 +329,24 @@ class AdvancedSearchScraper:
         ]
 
         try:
-            # 等待来源类别筛选框加载（可能是折叠的）
-            logger.debug("开始等待来源类别筛选框...")
+            # 等待来源类别筛选框加载（可能是折叠的，也可能不存在）
+            logger.debug("检查是否存在来源类别筛选框...")
+            found_filter = False
+
             try:
                 # 方法1: 等待折叠的来源类别（带groupid="LYBSM"的dl元素）
-                await page.wait_for_selector('dl[groupid="LYBSM"]', timeout=5000)
+                await page.wait_for_selector('dl[groupid="LYBSM"]', timeout=3000)
                 logger.debug("找到来源类别区域（可能是折叠的）")
-            except Exception as e:
+                found_filter = True
+            except Exception:
                 # 方法2: 尝试等待dt标题
-                logger.debug(f"dl元素未找到，尝试dt元素: {e}")
-                await page.wait_for_selector('dt[groupid="LYBSM"]', timeout=5000)
-                logger.debug("找到来源类别标题")
+                try:
+                    await page.wait_for_selector('dt[groupid="LYBSM"]', timeout=3000)
+                    logger.debug("找到来源类别标题")
+                    found_filter = True
+                except Exception:
+                    logger.info("未找到来源类别筛选框，可能检索结果较少或无类别选项")
+                    return False
 
             # 点击展开来源类别（必须成功）
             category_dt = page.locator('dt[groupid="LYBSM"]').first

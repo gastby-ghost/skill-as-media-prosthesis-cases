@@ -19,7 +19,7 @@
 │    ├─ 生成必读书籍清单（基于论文引用提取）                       │
 │    └─ 生成检索总结（为优化决策提供上下文）                       │
 │    输入：search-strategy-v{N}.md                                │
-│    输出：books-reading-list-v{N}.md, search-summary-v{N}.md    │
+│    输出：books-reading-list.md（增量更新）, search-summary-v{N}.md    │
 └────────────────────────────┬────────────────────────────────────┘
                              ↓
 ┌─────────────────────────────────────────────────────────────────┐
@@ -77,12 +77,12 @@
 
 **优先级3（中优先级，存在则加载）**：
 - `topics/<选题名称>/output/arguments.yaml` - 结构化论证
-- `topics/<选题名称>/planning/books-reading-list-v*.md` - 之前的书籍清单
+- `topics/<选题名称>/planning/books-reading-list.md` - 书籍清单（单一文件，增量更新）
 - `topics/<选题名称>/planning/search-summary-v*.md` - 之前的检索总结
 
 **输出**：
 - `topics/<选题名称>/planning/search-strategy-v{N}.md` - 检索策略文档
-- `topics/<选题名称>/planning/books-reading-list-v{N}.md` - 初始书籍清单
+- `topics/<选题名称>/planning/books-reading-list.md` - 初始书籍清单（单一文件）
 
 **执行方式**：
 - 使用 Claude 主任务（不使用 subagent）
@@ -115,7 +115,7 @@
 
 **输出**：
 - `topics/<选题名称>/planning/temp/iter-{N}/analysis_summary.json` - 分析摘要
-- `topics/<选题名称>/planning/books-reading-list-v{N}.md` - 补充后的书籍清单
+- `topics/<选题名称>/planning/books-reading-list.md` - 补充后的书籍清单（增量更新）
 - `topics/<选题名称>/planning/search-summary-v{N}.md` - 检索信息总结
 
 **执行方式**：
@@ -140,13 +140,14 @@
 
 3. **阶段4: 补充书籍清单 + 生成检索总结**
    - 读取 analysis_summary.json
-   - 读取上一轮的书籍清单（如果有）
+   - 读取现有书籍清单 books-reading-list.md（如果有）
    - **基于论文中有意思的信息补充书籍清单**：
      - 论文中提到的经典理论
      - 论文引用的核心著作（如果摘要中提到了）
      - 基于论文内容推断的必读书籍
+     - 在现有清单末尾追加新书籍，更新"更新历史"
    - 生成检索信息总结（为优化决策提供上下文）
-   - 输出：books-reading-list-v{N}.md（更新）+ search-summary-v{N}.md
+   - 输出：books-reading-list.md（增量更新）+ search-summary-v{N}.md
 
 ---
 
@@ -233,7 +234,7 @@ search-strategy-v1.md
     ├─→ search_tasks.json
     ├─→ 检索结果 YAML 文件
     ├─→ analysis_summary.json
-    ├─→ books-reading-list-v1.md
+    ├─→ books-reading-list.md（增量更新）
     └─→ search-summary-v1.md
     ↓
 [阶段5] 优化决策
@@ -262,8 +263,7 @@ topics/媒介物质性研究/
 │   ├── search-strategy-v1.md          # 阶段1生成
 │   ├── search-strategy-v2.md          # 第2轮迭代生成
 │   │
-│   ├── books-reading-list-v1.md       # 阶段4生成
-│   ├── books-reading-list-v2.md       # 第2轮迭代生成
+│   ├── books-reading-list.md          # 阶段4生成，每次迭代增量更新
 │   │
 │   ├── search-summary-v1.md           # 阶段4生成
 │   ├── search-summary-v2.md           # 第2轮迭代生成
@@ -302,7 +302,7 @@ topics/媒介物质性研究/
 
 # 执行流程
 1. 生成检索策略 → search-strategy-v1.md
-2. 查找并分析（subagent）→ books-reading-list-v1.md + search-summary-v1.md
+2. 查找并分析（subagent）→ books-reading-list.md + search-summary-v1.md
 3. 优化决策 → 达标
 4. 合并 → merged-papers.yaml
 5. 用户审查与下载
@@ -316,12 +316,12 @@ topics/媒介物质性研究/
 
 # 第1轮迭代
 1. 生成检索策略 → search-strategy-v1.md
-2. 查找并分析（subagent）→ books-reading-list-v1.md + search-summary-v1.md
+2. 查找并分析（subagent）→ books-reading-list.md + search-summary-v1.md
 3. 优化决策 → 未达标（需要补充本土化研究）
 
 # 第2轮迭代
 4. 生成优化后的检索策略 → search-strategy-v2.md
-5. 查找并分析（subagent）→ books-reading-list-v2.md + search-summary-v2.md
+5. 查找并分析（subagent）→ books-reading-list.md（增量更新）+ search-summary-v2.md
 6. 优化决策 → 达标
 7. 合并 → merged-papers.yaml
 8. 用户审查与下载
@@ -335,7 +335,7 @@ topics/媒介物质性研究/
 
 # 直接从第2轮开始
 1. 生成检索策略 → search-strategy-v2.md
-2. 查找并分析（subagent）→ books-reading-list-v2.md + search-summary-v2.md
+2. 查找并分析（subagent）→ books-reading-list.md（增量更新）+ search-summary-v2.md
 3. 优化决策 → 达标
 4. 合并 → merged-papers.yaml
 5. 用户审查与下载

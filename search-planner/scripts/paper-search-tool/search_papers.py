@@ -24,6 +24,10 @@ def get_bibtex_from_crossref(doi: str) -> Optional[str]:
     """
     从 CrossRef API 获取完整 BibTeX
 
+    注意：
+    - arXiv DOI (10.48550/arXiv.*) 不在 CrossRef 中，会自动跳过
+    - 其他不存在的 DOI 会静默失败，不影响本地生成
+
     Args:
         doi: DOI 号（如 "10.1098/rstb.2024.0125"）
 
@@ -33,19 +37,22 @@ def get_bibtex_from_crossref(doi: str) -> Optional[str]:
     if not doi:
         return None
 
+    # 跳过 arXiv DOI（CrossRef 不包含预印本）
+    if doi.startswith("10.48550/arXiv."):
+        return None
+
     try:
         url = f"https://api.crossref.org/works/{quote(doi)}/transform/application/x-bibtex"
         response = requests.get(url, timeout=10)
 
         if response.status_code == 200:
             bibtex = response.text.strip()
-            # CrossRef 返回的 BibTeX 可能包含换行符，保持原样
             return bibtex
-        else:
-            print(f"    CrossRef API 返回错误: {response.status_code}")
-            return None
-    except Exception as e:
-        print(f"    CrossRef 请求失败: {e}")
+
+        # 静默处理 404 和其他错误（DOI 不在 CrossRef 中是正常的）
+        return None
+    except Exception:
+        # 静默处理网络错误
         return None
 
 
@@ -102,7 +109,7 @@ def article_to_bibtex(article) -> str:
     将论文转换为 BibTeX 格式
 
     优先级：
-    1. 如果有 DOI，从 CrossRef 获取完整 BibTeX
+    1. 如果有 DOI，从 CrossRef 获取完整 BibTeX（跳过 arXiv）
     2. 否则，使用本地生成逻辑
     """
     # 策略1：如果有 DOI，尝试从 CrossRef 获取完整 BibTeX

@@ -1,4 +1,24 @@
-# 阶段1: 设定检索方向
+# 阶段1: 生成检索任务配置
+
+## 两种模式
+
+本阶段支持两种模式，**只有输入上下文不同，其他流程完全一致**：
+
+### 一般模式
+- **输入**: 选题目录（`@topics/选题名称`）
+- **输入上下文**: 研究问题
+- **输出**: `search_tasks.json`
+
+### 深化模式
+- **输入**: 深化提案文件（`@topics/选题/exploration/deepening-proposal-v{N}.md`）
+- **输入上下文**: 深化提案 + 过去检索策略（`search-strategy-v{N}.md`）
+- **输出**: `search_tasks.json`
+
+**模式自动识别**：
+- 输入路径以 `exploration/deepening-proposal-v{N}.md` 结尾 → 深化模式
+- 输入路径是选题目录 → 一般模式
+
+---
 
 ## 路径说明
 
@@ -8,12 +28,14 @@
 
 ## 核心定位
 
-**本阶段关注宏观检索方向的设定，而非具体检索式的生成**。
+**本阶段生成检索任务配置，为阶段2的检索执行做准备**。
 
-- ✅ **做什么**：定义检索的宏观方向、领域范围、理论视角
-- ❌ **不做什么**：生成具体的检索式（这是阶段2的任务）
+- ✅ **做什么**：生成具体的检索任务配置（JSON格式）
+- ❌ **不做什么**：执行检索（这是阶段2的任务）
 
 ## 输入
+
+### 一般模式输入
 
 **动态加载**（根据选题目录实际存在的文件）：
 
@@ -28,22 +50,50 @@
 
 **优先级3（中优先级，存在则加载）**：
 - `output/arguments.yaml` - 结构化论证（如果已经生成）
-- `planning/books-reading-list-v*.md` - 之前的书籍清单
+- `planning/books-reading-list.md` - 书籍清单（单一文件，增量更新）
 - `planning/search-summary-v*.md` - 之前的检索总结
 
+### 深化模式输入
+
+**固定加载**（必须存在）：
+- 深化提案文件：`exploration/deepening-proposal-v{N}.md`
+- 过去检索策略：`planning/search-strategy-v{N}.md`（自动查找最新版本）
+
+**深化提案包含**：
+- 深化维度和方向
+- 已覆盖文献领域
+- 关键缺口（检索目标）
+- 检索方向建议（关键词来源）
+
+**过去检索策略包含**：
+- 已使用的 CNKI 检索式
+- 已使用的 Semantic Scholar 检索式
+
+**避免重复逻辑**：
+- 新检索式的核心关键词组合与过去检索式重复度 > 70% → 视为重复
+- API 会自动避免生成重复的检索任务
+
 ## 输出
-- **文件**: `planning/search-strategy-v{N}.md`
-- **完整路径**: `topics/<选题名称>/planning/search-strategy-v{N}.md`
-- **文件**: `planning/books-reading-list-v{N}.md`（初始书籍清单）
-- **完整路径**: `topics/<选题名称>/planning/books-reading-list-v{N}.md`
-- **格式**: Markdown 格式的检索策略和书籍清单
+
+### 一般模式输出
+- **文件**: `planning/search-strategy-v{N}.md`（检索策略文档）
+- **文件**: `planning/books-reading-list.md`（**单一文件**：初始书籍清单）
+- **最终**: `planning/temp/iter-{N}/search_tasks.json`（检索任务配置）
+
+### 深化模式输出
+- **文件**: `planning/search-strategy-v{N}.md`（迭代后的检索策略文档）
+- **最终**: `planning/temp/iter-{N}/search_tasks.json`（检索任务配置）
+- **特点**: 在过去策略基础上迭代，针对深化提案中的关键缺口
 
 ## 执行方式
 - **是否使用 subagent**: 否
 - **原因**: 需要理解研究背景，生成检索方向和初始书籍清单
+- **策略生成**: Claude 直接分析并生成 `search-strategy-v{N}.md`
+- **JSON 转换**: 使用 `generate_search_tasks.py` 从 strategy 生成 search_tasks.json（可选，也可手动）
 
 ## 工作流程
 
+### 一般模式流程
 ```
 ┌─────────────────────────────────────────────┐
 │ 阶段1: 生成检索策略 + 初始书籍清单（Claude）     │
@@ -53,8 +103,28 @@
 │ ├─ 步骤4: 设定宏观检索方向（7个维度）           │
 │ ├─ 步骤5: 生成检索策略文档                    │
 │ └─ 步骤6: 生成初始书籍清单                    │
+│ ↓
+│ 使用 DeepSeek API 基于 search-strategy-v{N}.md │
+│ 生成 search_tasks.json（检索任务配置）         │
 └─────────────────────────────────────────────┘
 ```
+
+### 深化模式流程
+```
+┌─────────────────────────────────────────────┐
+│ 阶段1: 基于深化提案迭代检索策略（Claude）       │
+│ ├─ 步骤1: Claude 读取深化提案 + 过去检索策略 │
+│ ├─ 步骤2: Claude 生成 search-strategy-v{N}.md│
+│ │         （针对关键缺口，避免重复）          │
+│ └─ 步骤3: 使用 generate_search_tasks.py     │
+│           从新策略生成 search_tasks.json     │
+└─────────────────────────────────────────────┘
+```
+
+**两种模式的关键区别**：
+- **一般模式**：Claude 从研究问题生成初始检索策略
+- **深化模式**：Claude 从深化提案 + 过去策略生成迭代检索策略
+- **后续流程完全一致**：都使用 `generate_search_tasks.py` 从 strategy 生成 JSON
 
 ## 步骤详解
 
@@ -87,7 +157,7 @@ output/
   └── arguments.yaml
 
 planning/
-  └── books-reading-list-v1.md
+  └── books-reading-list.md
 ```
 
 ---
@@ -119,11 +189,11 @@ Read: topics/<选题名称>/exploration/conversation-position.md
 #### 优先级3（中优先级，存在则加载）
 ```bash
 Read: topics/<选题名称>/output/arguments.yaml
-Read: topics/<选题名称>/planning/books-reading-list-v*.md
+Read: topics/<选题名称>/planning/books-reading-list.md
 Read: topics/<选题名称>/planning/search-summary-v*.md
 ```
 - `arguments.yaml` - 结构化论证（如果已经生成）
-- `books-reading-list-v*.md` - 之前的书籍清单（迭代累积）
+- `books-reading-list.md` - 书籍清单（单一文件，增量更新）
 - `search-summary-v*.md` - 之前的检索总结（避免重复检索）
 
 ---
@@ -341,13 +411,13 @@ Read: topics/<选题名称>/planning/search-summary-v*.md
 
 **输入**: 项目上下文（按优先级动态加载）
 **处理**: 基于研究问题识别核心理论著作
-**输出**: `planning/books-reading-list-v{N}.md`
+**输出**: `planning/books-reading-list.md`（**唯一文件，首次创建**）
 
 ### 为什么要在阶段1生成书籍清单？
 
 - ✅ **基于研究问题**：从研究问题的核心理论出发，识别奠基性著作
 - ✅ **主动识别**：不依赖论文的参考文献（可能不完整或不存在）
-- ✅ **迭代累积**：每轮检索后可补充新的书籍
+- ✅ **增量更新**：后续迭代在此文件基础上追加新书籍，无需维护多个版本
 
 ### 如何生成初始书籍清单？
 
@@ -369,13 +439,18 @@ Read: topics/<选题名称>/planning/search-summary-v*.md
 ### 书籍清单格式
 
 ```markdown
-# 必读书籍清单 - v1
+# 必读书籍清单
+
+**选题**: 媒介物质性研究
+**创建时间**: 2026-02-04 10:00
+**最后更新**: 2026-02-05 14:30
+
+---
 
 ## 统计信息
-- **选题**: 媒介物质性研究
-- **迭代轮次**: 1
-- **生成时间**: 2026-02-04 10:00
-- **来源**: 基于研究问题识别
+- **总书籍数**: 15本
+- **核心理论著作**: 10本
+- **方法论著作**: 5本
 
 ---
 
@@ -387,6 +462,7 @@ Read: topics/<选题名称>/planning/search-summary-v*.md
 - **出版年份**: [年份]
 - **推荐理由**: [说明为什么这本著作对研究问题重要]
 - **核心观点**: [书籍的核心理论贡献]
+- **来源**: 迭代1（基于研究问题识别）
 
 ### 2. [书名]
 - **作者**: [作者]
@@ -394,6 +470,7 @@ Read: topics/<选题名称>/planning/search-summary-v*.md
 - **出版年份**: [年份]
 - **推荐理由**: [推荐理由]
 - **核心观点**: [核心观点]
+- **来源**: 迭代1（基于研究问题识别）
 
 [更多书籍...]
 
@@ -407,8 +484,25 @@ Read: topics/<选题名称>/planning/search-summary-v*.md
 - **出版年份**: [年份]
 - **推荐理由**: [为什么这本方法论著作重要]
 - **核心方法**: [书籍介绍的核心研究方法]
+- **来源**: 迭代2（基于论文补充）
 
 [更多方法论著作...]
+
+---
+
+## 更新历史
+
+### 迭代1（2026-02-04）
+- 新增10本核心理论著作
+- 基于研究问题识别
+
+### 迭代2（2026-02-05）
+- 新增5本方法论著作
+- 基于论文参考文献补充
+
+### 迭代3（2026-02-06）
+- 新增3本跨学科著作
+- 基于论文内容推断补充
 ```
 
 ### 示例：基于研究问题识别书籍

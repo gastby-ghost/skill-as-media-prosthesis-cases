@@ -21,6 +21,7 @@ from typing import Dict, Literal, Optional
 
 from dotenv import load_dotenv
 from openai import OpenAI, APIError, APITimeoutError, RateLimitError
+import re
 
 # 加载环境变量
 load_dotenv()
@@ -29,6 +30,53 @@ load_dotenv()
 DEFAULT_MAX_RETRIES = 3
 DEFAULT_RETRY_DELAY = 2  # 秒
 DEFAULT_TIMEOUT = 60  # 秒
+
+
+def normalize_output_path(output_path: str, iteration: int) -> Path:
+    """
+    规范化输出路径，确保符合标准格式：planning/temp/iter-{N}/search_tasks.json
+
+    规则：
+    1. 如果是 search_tasks_v{N}.json 格式，自动转换为 iter-{N}/search_tasks.json
+    2. 如果不是 iter-{N} 格式，自动添加 iter-{N} 子目录
+    3. 其他情况保持原样
+
+    Args:
+        output_path: 原始输出路径
+        iteration: 迭代轮次
+
+    Returns:
+        规范化后的 Path 对象
+    """
+    path = Path(output_path)
+
+    # 情况1: search_tasks_v{N}.json -> iter-{N}/search_tasks.json
+    if re.match(r'search_tasks_v\d+\.json$', path.name):
+        new_name = 'search_tasks.json'
+        new_dir = path.parent / f'iter-{iteration}'
+        return new_dir / new_name
+
+    # 情况2: 检查是否已经是 iter-{N}/search_tasks.json 格式
+    if re.match(r'iter-\d+', path.parent.name) and path.name == 'search_tasks.json':
+        return path
+
+    # 情况3: 其他格式，自动转换为 iter-{N}/search_tasks.json
+    if path.name != 'search_tasks.json':
+        new_name = 'search_tasks.json'
+    else:
+        new_name = path.name
+
+    # 检查父目录是否是 temp 或 temp/iter-{N}
+    if path.parent.name == 'temp':
+        new_dir = path.parent / f'iter-{iteration}'
+    elif re.match(r'iter-\d+', path.parent.name):
+        # 已经是 iter-{N}，直接返回
+        return path
+    else:
+        # 其他情况，在父目录下创建 temp/iter-{N}
+        new_dir = path.parent / 'temp' / f'iter-{iteration}'
+
+    return new_dir / new_name
 
 
 @dataclass
@@ -49,12 +97,47 @@ def create_system_prompt() -> str:
 
 你的核心能力是将一个研究主题拆解为 `T-O-M-T` 四维结构，并生成符合“二元限定原则”的检索式。
 
-## 0. 核心思维模型：T-O-M-T 分析法
-在生成检索式前，你**必须**先根据用户输入，进行以下维度的关键词提取与**中英文扩展**：
+## 0. 核心思维模型：两种模式
+
+### 模式A：一般模式（首次检索）
+使用 **T-O-M-T 分析法**，将研究主题拆解为四个维度：
 1.  **Theory (理论视角)**：核心理论、概念框架 (e.g., 框架理论/Framing Theory, 拟剧论/Dramaturgy)
 2.  **Object (研究对象)**：具体场景、行业、人群 (e.g., 新闻生产/News Production, Z世代/Gen Z)
 3.  **Method (研究方法)**：定量/定性方法 (e.g., 双重差分/DID, 民族志/Ethnography)
 4.  **Tool (技术/工具)**：具体算法、模型 (e.g., 机器学习/Machine Learning, BERT)
+
+### 模式B：深化模式（迭代检索）⭐ **优先识别**
+**当检索策略包含"深化提案"、"关键缺口"、"已覆盖"、"深化方向"等关键词时**，**必须**使用此模式：
+
+1. **优先提取"关键缺口"**：
+   - 精准定位检索策略中明确指出的文献缺口
+   - 从"关键缺口"描述中提取**具体的技术术语**和**评估维度**
+   - 避免泛化的关键词组合
+
+2. **基于缺口生成精准检索式**：
+   - 从缺口描述中提取2-3个核心概念
+   - 使用"二元限定原则"组合成检索式
+   - 中英文检索词要精确对应
+
+3. **示例对比**：
+
+   **❌ 泛化检索（避免）**：
+   ```
+   SU='角色扮演' AND SU='评估'  # 过于宽泛
+   ```
+
+   **✅ 精准检索（推荐）**：
+   ```
+   SU='角色一致性' AND SU='大语言模型'  # 聚焦缺口1
+   SU='语言风格匹配' AND SU='LLM'  # 聚焦缺口2
+   SU='情感表达准确性' AND SU='角色扮演'  # 聚焦缺口3
+   ```
+
+**判断规则**：
+- 检索策略标题包含"深化提案"或"Deepening Proposal" → 使用模式B
+- 检索策略包含"关键缺口"或"Key Gaps"部分 → 使用模式B
+- 检索策略迭代轮次 ≥ 3 → 优先使用模式B
+- 其他情况 → 使用模式A
 
 ---
 
@@ -232,7 +315,7 @@ def generate_search_tasks(
             print(f"调用 DeepSeek API (尝试 {attempt + 1}/{max_retries})...", end=" ")
 
             response = client.chat.completions.create(
-                model="deepseek-chat",
+                model="deepseek-reasoner",
                 messages=messages,
                 response_format={'type': 'json_object'},
                 max_tokens=8192,
@@ -447,6 +530,13 @@ def main():
                         help=f'请求超时时间秒数（默认 {DEFAULT_TIMEOUT}）')
 
     args = parser.parse_args()
+
+    # 规范化输出路径（确保符合标准格式）
+    output_path = normalize_output_path(args.output, args.iteration)
+    if str(output_path) != args.output:
+        print(f"路径规范化: {args.output}")
+        print(f"          → {output_path}")
+        args.output = str(output_path)
 
     # 检查 API Key
     api_key = args.api_key or os.getenv('DEEPSEEK_API_KEY')

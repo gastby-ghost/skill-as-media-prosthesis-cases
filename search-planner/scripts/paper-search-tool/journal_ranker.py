@@ -88,9 +88,9 @@ class JournalRanker:
         self._jcr_data: Dict[str, JCRInfo] = {}
         self._cas_data: Dict[str, CASInfo] = {}
 
-        # 自动加载最新数据
-        self.load_jcr_data(year="2024")
-        self.load_cas_data(year="2025")
+        # 自动加载最新数据（已禁用：数据文件不存在）
+        # self.load_jcr_data(year="2024")
+        # self.load_cas_data(year="2025")
 
     def _normalize_journal_name(self, journal: str) -> str:
         """标准化期刊名称（用于匹配）"""
