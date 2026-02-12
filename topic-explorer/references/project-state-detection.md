@@ -65,18 +65,18 @@ project.json 的状态字段可能过期，但文件系统的文件是真实的�
 | 已完成阶段 | 文件证据 | 当前阶段 | 下一步 |
 |-----------|----------|----------|--------|
 | 无 | - | 新选题 | 开始阶段1 |
-| idea-capture | `idea-log.md` | 阶段1完成 | 阶段2或3 |
+| idea-capture | `exploration/idea-log.md` | 阶段1完成 | 阶段2或3 |
 | literature-search | `planning/search-plan-v{N}.md` | 阶段2完成 | 阶段3 |
 | **literature-dialogue** | **3个文献输出** | **阶段3完成** | **阶段4（选题优化）** |
-| optimization | `optimization-notes.md` | 阶段4完成 | 阶段5 |
-| proposal-formation | `research-proposal.md` | 阶段5完成 | research-designer |
+| optimization | `exploration/optimization-notes.md` | 阶段4完成 | 阶段5 |
+| proposal-formation | `exploration/research-proposal.md` | 阶段5完成 | research-designer |
 
 ### 特殊情况：跳过阶段2
 
 如果用户已有素材库（materials/），可以直接进入阶段3（文献对话），无需阶段2（检索方向）：
 
 **判断条件**：
-- ✅ 有 `idea-log.md`（阶段1完成）
+- ✅ 有 `exploration/idea-log.md`（阶段1完成）
 - ✅ 有 `materials/` 目录且包含文献
 - ❌ 无 `planning/search-plan-v{N}.md`
 
@@ -149,7 +149,7 @@ ls topics/{选题}/literature/*.md | wc -l
 **检测条件**：
 
 当检测到以下情况时：
-- ✅ 有文献对话输出（`literature/literature-matrix.md`, `research-gap.md`, `conversation-position.md`）
+- ✅ 有文献对话输出（`literature/literature-matrix.md`, `literature/research-gap.md`, `literature/conversation-position.md`）
 - ❌ 无选题优化文件（`exploration/optimization-notes.md`）
 
 **应提示用户**：
@@ -216,10 +216,10 @@ ls topics/{选题}/literature/*.md | wc -l
 
 **检测**：
 ```
-✅ idea-log.md 存在
-✅ literature-matrix.md 存在
-✅ research-gap.md 存在
-✅ conversation-position.md 存在
+✅ exploration/idea-log.md 存在
+✅ literature/literature-matrix.md 存在
+✅ literature/research-gap.md 存在
+✅ literature/conversation-position.md 存在
 ```
 
 **判断**：

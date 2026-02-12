@@ -40,23 +40,23 @@ description: 学术研究选题打磨系统，专注于选题的讨论与优化�
 | 状态 | 识别标志（文件系统检测） | 处理策略 |
 |------|----------|----------|
 | 新选题 | 无 project.json | 创建项目目录，初始化 project.json |
-| **阶段1完成** | **有 `idea-log.md` + 通过严格筛选评估** | **询问是否进入阶段2（检索方向）** |
+| **阶段1完成** | **有 `exploration/idea-log.md` + 通过严格筛选评估** | **询问是否进入阶段2（检索方向）** |
 | 阶段2完成 | 有 `planning/search-plan-v{N}.md` | 进入阶段3（文献对话） |
 | **阶段3完成** | **有 `literature/` 三个输出文件** | **进入阶段4（选题优化）** |
-| 阶段4完成 | 有 `optimization-notes.md` | 进入阶段5（方案形成） |
-| 阶段5完成 | 有 `research-proposal.md` | 选题完成，可进入 research-designer |
+| 阶段4完成 | 有 `exploration/optimization-notes.md` | 进入阶段5（方案形成） |
+| 阶段5完成 | 有 `exploration/research-proposal.md` | 选题完成，可进入 research-designer |
 
 ### 关键：阶段1完成检测
 
 **阶段1（Idea 严格筛选）完成标志**：
-- ✅ `idea-log.md` 存在
+- ✅ `exploration/idea-log.md` 存在
 - ✅ 通过 Full Assessment 评估（总分 ≥ 75，各维度 ≥ 70）
 - ✅ 有明确的研究问题/假设/论点
 - ✅ 记录了筛选过程的批判性讨论
 
 **如果 idea 未通过评估**：
 - ❌ **不允许进入阶段2**
-- ✅ 必须在 idea-log.md 中记录：
+- ✅ 必须在 `exploration/idea-log.md` 中记录：
   - 否定理由（具体到评估维度）
   - 改进建议（引导用户完善或放弃）
   - 用户决定（完善后重评 / 放弃此想法）
@@ -76,11 +76,11 @@ description: 学术研究选题打磨系统，专注于选题的讨论与优化�
 
 | 阶段 | 执行 | 输出 | 原则应用 |
 |------|------|------|----------|
-| 1. Idea **协作探索** | **深度讨论 + 价值最大化** | `idea-log.md` | **Full Assessment（诊断与提升）** |
+| 1. Idea **协作探索** | **深度讨论 + 价值最大化** | `exploration/idea-log.md` | **Full Assessment（诊断与提升）** |
 | 2. 检索方向 | → search-planner | `search-plan-v{N}.md` | 基于有价值的研究问题 |
 | 3. 文献对话 | → reference-library | `literature-matrix.md`, `research-gap.md`, `conversation-position.md` | 验证理论价值/创新性 |
-| 4. 选题优化 | **协作式讨论** | `optimization-notes.md` | Full Assessment（诊断与提升） |
-| 5. 方案形成 | 协作式讨论 | `research-proposal.md` | Final Validation（最终验证） |
+| 4. 选题优化 | **协作式讨论** | `exploration/optimization-notes.md` | Full Assessment（诊断与提升） |
+| 5. 方案形成 | 协作式讨论 | `exploration/research-proposal.md` | Final Validation（最终验证） |
 
 **⚠️ 核心原则：研究初始阶段依赖好的直觉，而非论文**
 
@@ -93,17 +93,17 @@ description: 学术研究选题打磨系统，专注于选题的讨论与优化�
 - 只到找到有价值的方向，才推荐检索
 
 **⚠️ 重要依赖关系**：
-- **阶段5依赖阶段4**：必须先完成选题优化（`optimization-notes.md`），才能生成方案（`research-proposal.md`）
+- **阶段5依赖阶段4**：必须先完成选题优化（`exploration/optimization-notes.md`），才能生成方案（`exploration/research-proposal.md`）
 - **检测逻辑**：见 [references/project-state-detection.md](references/project-state-detection.md)
 
 **防止跳过选题优化**：
-- 如果检测到有 `literature/` 输出但无 `optimization-notes.md`，提示：*"检测到文献对话已完成，建议先进行选题优化（阶段4），再生成方案（阶段5）"*
+- 如果检测到有 `literature/` 输出但无 `exploration/optimization-notes.md`，提示：*"检测到文献对话已完成，建议先进行选题优化（阶段4），再生成方案（阶段5）"*
 - 不允许直接从阶段3跳到阶段5
 
 **阶段1完成标准**：
 - 通过充分协作讨论，找到有研究价值的方向
 - Full Assessment 诊断达到合理水平（不必是完美分数，但要有明确的价值）
-- 在 `idea-log.md` 中记录探索过程和最终决定
+- 在 `exploration/idea-log.md` 中记录探索过程和最终决定
 
 **关于放弃**：
 - 只在充分探索多个角度、尝试各种改进方向后，仍无法找到有价值的研究路径时，才建议放弃
@@ -196,7 +196,7 @@ B. 再尝试一个不同的角度
 C. 把这个idea作为未来研究方向，先做其他题目
 ```
 
-**输出**：`idea-log.md`
+**输出**：`exploration/idea-log.md`
 - 原始 idea 记录
 - Full Assessment 诊断结果
 - 探索过的多个方向和理由
@@ -241,7 +241,7 @@ C. 把这个idea作为未来研究方向，先做其他题目
 - 可行性：数据、方法、资源是否可行？
 - 理论价值：是否有理论或实践意义？
 
-**输出**：`optimization-notes.md`
+**输出**：`exploration/optimization-notes.md`
 - 优化过程记录
 - 最终确定的研究方向、假设、方案框架
 
@@ -254,7 +254,7 @@ C. 把这个idea作为未来研究方向，先做其他题目
 **基于选题优化结果，生成最终研究方案**
 
 **交互模式**：A/B/C 三选项
-- **A. AI 生成主导**：基于 optimization-notes.md 自动生成方案框架
+- **A. AI 生成主导**：基于 `exploration/optimization-notes.md` 自动生成方案框架
 - **B. 协作式生成**：逐节讨论，用户确认后继续
 - **C. 用户主导**：用户提供方案框架，AI 批判性评估
 

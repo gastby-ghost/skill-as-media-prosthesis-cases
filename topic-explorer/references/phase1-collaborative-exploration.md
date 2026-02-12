@@ -23,7 +23,7 @@
 
 ## 输出
 
-- **文件**：`exploration/idea-log.md`
+- **文件**：`topics/{选题}/exploration/idea-log.md`
 - **内容**：
   - 原始 idea 记录
   - 学科类型识别
@@ -585,6 +585,6 @@ C. 再尝试一个完全不同的角度（需要新的思路）
 
 如果找到了有价值的方向，进入：
 
-**[阶段2: 检索方向](../search-planner/SKILL.md)**
+**阶段2: 检索方向**（调用 `search-planner` skill）
 
-调用 `search-planner` 生成检索策略，验证我们的直觉判断。
+生成检索策略，验证我们的直觉判断。

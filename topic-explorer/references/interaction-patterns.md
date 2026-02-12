@@ -47,12 +47,12 @@ Skill：【检测项目状态】
 Skill：【上下文加载】
 
      正在按优先级加载项目上下文...
-     ✓ exploration/research-proposal.md
-     ✓ exploration/idea-log.md
-     ✓ literature/literature-matrix.md
-     ✓ design/research-plan.md
-     ✓ execution/iteration-history.md
-     ✓ .growth/timeline.md
+     ✓ `exploration/research-proposal.md`
+     ✓ `exploration/idea-log.md`
+     ✓ `literature/literature-matrix.md`
+     ✓ `design/research-plan.md`
+     ✓ `execution/iteration-history.md`
+     ✓ `.growth/timeline.md`
 
      【当前项目状态】
      阶段：execution
@@ -584,8 +584,8 @@ C. 保持原题，但加强论证
 ✅ **上下文感知**：
 ```
 正在按优先级加载项目上下文...
-✓ exploration/research-proposal.md
-✓ literature/literature-matrix.md
+✓ `exploration/research-proposal.md`
+✓ `literature/literature-matrix.md`
 ...
 ```
 

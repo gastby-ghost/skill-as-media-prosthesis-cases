@@ -28,7 +28,7 @@ Skill：【检测项目状态】
      ✓ 初始化 project.json
 
      【添加时间线记录】
-     2026-02-01T10:00:00Z | 选题创建 | exploration | 从模糊idea出发 | exploration/idea-log.md
+     2026-02-01T10:00:00Z | 选题创建 | exploration | 从模糊idea出发 | `exploration/idea-log.md`
 
      【阶段 1：Idea 捕获】
 
@@ -53,7 +53,7 @@ Skill: 很好的观察！这是一个有趣的矛盾。
      - 技术投入增加 vs 思维能力下降
      - 教师期望 vs 实际效果
 
-     [创建 idea-log.md]
+     [创建 `exploration/idea-log.md`]
 ```
 
 ### 阶段 2：检索方向（调用 search-planner）
@@ -70,7 +70,7 @@ Skill：【上下文加载】
 
      【当前项目状态】
      阶段：exploration
-     已有文件：idea-log.md
+     已有文件：`exploration/idea-log.md`
      缺失文件：search-plan, literature-matrix, research-gap
 
      下一步建议：
@@ -95,16 +95,16 @@ Skill：【准备调用 search-planner】
      search-planner:
      [基于完整上下文生成检索方向]
 
-     ✓ planning/search-plan-v1.md 已创建
+     ✓ `planning/search-plan-v1.md` 已创建
 
      【验证输出】
      ✓ 文件格式正确（YAML front matter）
      ✓ 内容完整（关键词、检索式、数据库）
 
      【更新项目状态】
-     ✓ project.json 已更新
-     ✓ timeline 已添加记录：
-       2026-02-01T11:00:00Z | 检索方向生成 | planning | 调用 search-planner | planning/search-plan-v1.md
+     ✓ `project.json` 已更新
+     ✓ `timeline.md` 已添加记录：
+       2026-02-01T11:00:00Z | 检索方向生成 | planning | 调用 search-planner | `planning/search-plan-v1.md`
 
      下一步：
      A. 根据检索计划手动检索文献
@@ -121,8 +121,8 @@ Skill：【调用 reference-library】
 
      【上下文准备】
      - 项目类型：研究项目（自动检测）
-     - 上下文文件：exploration/research-proposal.md, exploration/idea-log.md
-     - 输出目录：topics/技术对教育的影响/assets/
+     - 上下文文件：`exploration/research-proposal.md`, `exploration/idea-log.md`
+     - 输出目录：`topics/技术对教育的影响/assets/`
 
      【正在调用 reference-library skill...】
 
@@ -187,9 +187,9 @@ Skill：【上下文加载（阶段感知）】
 
      检测阶段：planning
      重点加载：
-     ✓ exploration/idea-log.md
-     ✓ literature/literature-matrix.md
-     ✓ literature/research-gap.md
+     ✓ `exploration/idea-log.md`
+     ✓ `literature/literature-matrix.md`
+     ✓ `literature/research-gap.md`
 
      【阶段感知优化】
 
@@ -213,7 +213,7 @@ Skill: 【选题优化】
      [优化讨论...]
 
      【更新版本】
-     research-proposal.md：v1.0 → v1.1
+     `exploration/research-proposal.md`：v1.0 → v1.1
 
      【添加 changelog】
      - version: 1.1
@@ -243,10 +243,10 @@ Skill：【上下文加载 - 增量模式】
      检测项目状态：已有选题
      当前阶段：execution
      已有文件：
-     ✓ exploration/research-proposal.md (v2.0)
-     ✓ literature/literature-matrix.md
-     ✓ design/research-plan.md
-     ✓ execution/iteration-history.md
+     ✓ `exploration/research-proposal.md` (v2.0)
+     ✓ `literature/literature-matrix.md`
+     ✓ `design/research-plan.md`
+     ✓ `execution/iteration-history.md`
 
      【读取现有研究方案】
      标题：移动设备使用对论证评估能力的影响
@@ -295,7 +295,7 @@ Skill: 【创建 mutation 记录】
      mutation-001.md：修订研究问题
 
      【更新版本】
-     research-proposal.md：v2.0 → v3.0（大版本递增）
+     `exploration/research-proposal.md`：v2.0 → v3.0（大版本递增）
 
      【更新 lineage】
      - epoch-001
@@ -384,15 +384,15 @@ Skill: 【阶段检测】execution
 
 | 时间戳 | 事件 | 阶段 | 详细说明 | 关联文件 |
 |--------|------|------|----------|----------|
-| 2026-02-01T10:00:00Z | 选题创建 | exploration | 从模糊idea出发 | exploration/idea-log.md |
-| 2026-02-01T11:00:00Z | 检索方向生成 | planning | 调用 search-planner | planning/search-plan-v1.md |
-| 2026-02-03T14:00:00Z | 素材库导入 | planning | 导入 15 篇素材 | assets/materials/ |
-| 2026-02-05T10:00:00Z | 文献对话完成 | literature | 发现研究空白 | literature/research-gap.md |
-| 2026-02-08T09:00:00Z | 研究问题调整 | exploration | 选题优化 | exploration/research-proposal.md (v1.1) |
-| 2026-02-15T10:00:00Z | 研究设计完成 | design | 基于文献优化方案 | design/research-plan.md |
-| 2026-03-01T10:00:00Z | 迭代转向 | execution | 基于数据调整 | execution/iteration-history.md |
-| 2026-03-15T16:00:00Z | 研究问题修订 | execution | 修订研究问题 | exploration/research-proposal.md (v3.0) |
-| 2026-04-01T10:30:00Z | 论证生成 | output | 整合研究成果 | output/arguments.yaml |
+| 2026-02-01T10:00:00Z | 选题创建 | exploration | 从模糊idea出发 | `exploration/idea-log.md` |
+| 2026-02-01T11:00:00Z | 检索方向生成 | planning | 调用 search-planner | `planning/search-plan-v1.md` |
+| 2026-02-03T14:00:00Z | 素材库导入 | planning | 导入 15 篇素材 | `assets/materials/` |
+| 2026-02-05T10:00:00Z | 文献对话完成 | literature | 发现研究空白 | `literature/research-gap.md` |
+| 2026-02-08T09:00:00Z | 研究问题调整 | exploration | 选题优化 | `exploration/research-proposal.md` (v1.1) |
+| 2026-02-15T10:00:00Z | 研究设计完成 | design | 基于文献优化方案 | `design/research-plan.md` |
+| 2026-03-01T10:00:00Z | 迭代转向 | execution | 基于数据调整 | `execution/iteration-history.md` |
+| 2026-03-15T16:00:00Z | 研究问题修订 | execution | 修订研究问题 | `exploration/research-proposal.md` (v3.0) |
+| 2026-04-01T10:30:00Z | 论证生成 | output | 整合研究成果 | `output/arguments.yaml` |
 ```
 
 ### epochs/ 的阶段划分
