@@ -27,7 +27,7 @@ project.json 的状态字段可能过期，但文件系统的文件是真实的�
    - 如果存在 → 标记为阶段1完成
 
    **阶段2：检索方向**
-   - 检查：`planning/search-plan-v{N}.md`（N ≥ 1）
+   - 检查：`planning/search-strategy-v{N}.md`（N ≥ 1）
    - 如果存在 → 标记为阶段2完成
    - 同时记录最新版本号
 
@@ -66,7 +66,7 @@ project.json 的状态字段可能过期，但文件系统的文件是真实的�
 |-----------|----------|----------|--------|
 | 无 | - | 新选题 | 开始阶段1 |
 | idea-capture | `exploration/idea-log.md` | 阶段1完成 | 阶段2或3 |
-| literature-search | `planning/search-plan-v{N}.md` | 阶段2完成 | 阶段3 |
+| literature-search | `planning/search-strategy-v{N}.md` | 阶段2完成 | 阶段3 |
 | **literature-dialogue** | **3个文献输出** | **阶段3完成** | **阶段4（选题优化）** |
 | optimization | `exploration/optimization-notes.md` | 阶段4完成 | 阶段5 |
 | proposal-formation | `exploration/research-proposal.md` | 阶段5完成 | research-designer |
@@ -78,7 +78,7 @@ project.json 的状态字段可能过期，但文件系统的文件是真实的�
 **判断条件**：
 - ✅ 有 `exploration/idea-log.md`（阶段1完成）
 - ✅ 有 `materials/` 目录且包含文献
-- ❌ 无 `planning/search-plan-v{N}.md`
+- ❌ 无 `planning/search-strategy-v{N}.md`
 
 **处理策略**：
 - 提示："检测到素材库，是否直接进入文献对话？"

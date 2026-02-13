@@ -71,7 +71,7 @@ Skill：【上下文加载】
      【当前项目状态】
      阶段：exploration
      已有文件：`exploration/idea-log.md`
-     缺失文件：search-plan, literature-matrix, research-gap
+     缺失文件：search-strategy, literature-matrix, research-gap
 
      下一步建议：
      A. 生成检索方向（调用 search-planner）
@@ -95,7 +95,7 @@ Skill：【准备调用 search-planner】
      search-planner:
      [基于完整上下文生成检索方向]
 
-     ✓ `planning/search-plan-v1.md` 已创建
+     ✓ `planning/search-strategy-v1.md` 已创建
 
      【验证输出】
      ✓ 文件格式正确（YAML front matter）
@@ -104,7 +104,7 @@ Skill：【准备调用 search-planner】
      【更新项目状态】
      ✓ `project.json` 已更新
      ✓ `timeline.md` 已添加记录：
-       2026-02-01T11:00:00Z | 检索方向生成 | planning | 调用 search-planner | `planning/search-plan-v1.md`
+       2026-02-01T11:00:00Z | 检索方向生成 | planning | 调用 search-planner | `planning/search-strategy-v1.md`
 
      下一步：
      A. 根据检索计划手动检索文献
@@ -115,7 +115,7 @@ Skill：【准备调用 search-planner】
 
 ```
 用户：导入文献 topics/技术对教育的影响/
-       [用户已根据 search-plan-v1.md 检索了 15 篇文献]
+       [用户已根据 search-strategy-v1.md 检索了 15 篇文献]
 
 Skill：【调用 reference-library】
 
@@ -385,7 +385,7 @@ Skill: 【阶段检测】execution
 | 时间戳 | 事件 | 阶段 | 详细说明 | 关联文件 |
 |--------|------|------|----------|----------|
 | 2026-02-01T10:00:00Z | 选题创建 | exploration | 从模糊idea出发 | `exploration/idea-log.md` |
-| 2026-02-01T11:00:00Z | 检索方向生成 | planning | 调用 search-planner | `planning/search-plan-v1.md` |
+| 2026-02-01T11:00:00Z | 检索方向生成 | planning | 调用 search-planner | `planning/search-strategy-v1.md` |
 | 2026-02-03T14:00:00Z | 素材库导入 | planning | 导入 15 篇素材 | `assets/materials/` |
 | 2026-02-05T10:00:00Z | 文献对话完成 | literature | 发现研究空白 | `literature/research-gap.md` |
 | 2026-02-08T09:00:00Z | 研究问题调整 | exploration | 选题优化 | `exploration/research-proposal.md` (v1.1) |

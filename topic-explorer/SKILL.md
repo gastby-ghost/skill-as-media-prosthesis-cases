@@ -41,7 +41,7 @@ description: 学术研究选题打磨系统，专注于选题的讨论与优化�
 |------|----------|----------|
 | 新选题 | 无 project.json | 创建项目目录，初始化 project.json |
 | **阶段1完成** | **有 `exploration/idea-log.md` + 通过严格筛选评估** | **询问是否进入阶段2（检索方向）** |
-| 阶段2完成 | 有 `planning/search-plan-v{N}.md` | 进入阶段3（文献对话） |
+| 阶段2完成 | 有 `planning/search-strategy-v{N}.md` | 进入阶段3（文献对话） |
 | **阶段3完成** | **有 `literature/` 三个输出文件** | **进入阶段4（选题优化）** |
 | 阶段4完成 | 有 `exploration/optimization-notes.md` | 进入阶段5（方案形成） |
 | 阶段5完成 | 有 `exploration/research-proposal.md` | 选题完成，可进入 research-designer |
@@ -77,7 +77,7 @@ description: 学术研究选题打磨系统，专注于选题的讨论与优化�
 | 阶段 | 执行 | 输出 | 原则应用 |
 |------|------|------|----------|
 | 1. Idea **协作探索** | **深度讨论 + 价值最大化** | `exploration/idea-log.md` | **Full Assessment（诊断与提升）** |
-| 2. 检索方向 | → search-planner | `search-plan-v{N}.md` | 基于有价值的研究问题 |
+| 2. 检索方向 | → search-planner | `search-strategy-v{N}.md` | 基于有价值的研究问题 |
 | 3. 文献对话 | → reference-library | `literature-matrix.md`, `research-gap.md`, `conversation-position.md` | 验证理论价值/创新性 |
 | 4. 选题优化 | **协作式讨论** | `exploration/optimization-notes.md` | Full Assessment（诊断与提升） |
 | 5. 方案形成 | 协作式讨论 | `exploration/research-proposal.md` | Final Validation（最终验证） |
@@ -288,7 +288,7 @@ C. 把这个idea作为未来研究方向，先做其他题目
 
 - **输入**: reference-library → 文献对话分析
 - **调用**: search-planner (阶段2)、reference-library (阶段3)
-- **输出**: research-designer → 研究设计
+- **输出**: topic-deepener → 选题深化 → research-designer → 研究设计
 
 ## 输出文件职责划分
 
