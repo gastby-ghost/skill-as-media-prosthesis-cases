@@ -288,7 +288,7 @@ C. 把这个idea作为未来研究方向，先做其他题目
 
 - **输入**: reference-library → 文献对话分析
 - **调用**: search-planner (阶段2)、reference-library (阶段3)
-- **输出**: topic-deepener → 选题深化 → research-designer → 研究设计
+- **输出**: topic-deepener → 选题深化 → search-planner(补充检索) → reference-library → research-designer
 
 ## 输出文件职责划分
 
