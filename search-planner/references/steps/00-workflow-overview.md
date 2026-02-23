@@ -39,7 +39,7 @@
 │    参见：[07-merge-download.md](07-merge-download.md)           │
 │    ├─ 合并所有迭代的 P0/P1 论文                                  │
 │    └─ 去重并输出 merged-papers.yaml                             │
-│    输入：temp/iter-*/analysis_summary.json                      │
+│    输入：temp/iter-*/（所有迭代的 YAML 文件）                     │
 │    输出：merged-papers.yaml                                     │
 └────────────────────────────┬────────────────────────────────────┘
                              ↓
@@ -114,7 +114,7 @@
 - `topics/<选题名称>/exploration/research-proposal.md` - 研究方案
 
 **输出**：
-- `topics/<选题名称>/planning/temp/iter-{N}/analysis_summary.json` - 分析摘要
+- `topics/<选题名称>/planning/temp/iter-{N}/*.yaml` - 更新后的检索结果（只保留 P0/P1，含 grade/reason）
 - `topics/<选题名称>/planning/books-reading-list.md` - 补充后的书籍清单（增量更新）
 - `topics/<选题名称>/planning/search-summary-v{N}.md` - 检索信息总结
 
@@ -136,10 +136,11 @@
    - 读取所有检索结果 YAML 文件
    - 调用 DeepSeek API 并发分析论文质量（20并发）
    - 自动删除 P2/P3 论文，只保留 P0/P1
-   - 输出：analysis_summary.json（含完整信息）
+   - In-place 更新 YAML（添加 grade/reason 字段）
+   - 输出：更新后的 YAML 文件
 
 3. **阶段4: 补充书籍清单 + 生成检索总结**
-   - 读取 analysis_summary.json
+   - 读取 YAML 文件
    - 读取现有书籍清单 books-reading-list.md（如果有）
    - **基于论文中有意思的信息补充书籍清单**：
      - 论文中提到的经典理论
@@ -185,7 +186,7 @@
 ### 阶段6-7: 合并与下载
 
 **输入**：
-- `topics/<选题名称>/planning/temp/iter-*/analysis_summary.json` - 所有迭代的分析摘要
+- `topics/<选题名称>/planning/temp/iter-*/` - 所有迭代的检索结果 YAML 文件
 
 **输出**：
 - `topics/<选题名称>/planning/merged-papers.yaml` - 合并后的论文列表（已去重）
@@ -232,8 +233,7 @@ search-strategy-v1.md
     ↓
 [阶段2-4] 查找并分析（subagent）
     ├─→ search_tasks.json
-    ├─→ 检索结果 YAML 文件
-    ├─→ analysis_summary.json
+    ├─→ 检索结果 YAML 文件（含 grade/reason）
     ├─→ books-reading-list.md（增量更新）
     └─→ search-summary-v1.md
     ↓
@@ -276,15 +276,13 @@ topics/媒介物质性研究/
 │       │   ├── execution_summary.json
 │       │   ├── cnki_01.yaml
 │       │   ├── cnki_02.yaml
-│       │   ├── s2_01.yaml
-│       │   └── analysis_summary.json  # 阶段3生成
+│       │   └── s2_01.yaml
 │       │
 │       └── iter-2/                    # 第2轮迭代
 │           ├── search_tasks.json
 │           ├── execution_summary.json
 │           ├── cnki_03.yaml
-│           ├── s2_02.yaml
-│           └── analysis_summary.json
+│           └── s2_02.yaml
 │
 └── material/
     ├── 论文1.pdf

@@ -60,7 +60,7 @@ description: 智能检索执行系统 - Claude 直接调用 CNKI 和 Semantic Sc
    ├─ 阶段3: 智能分析（DeepSeek API，自动删除P2/P3）
    ├─ 阶段4: 补充书籍清单 + 生成检索总结
    │   ├─ 补充书籍清单（基于论文中有意思的信息）
-   │   └─ 生成检索总结（search-summary-v{N}.md）
+   │   └─ 生成检索总结（使用脚本自动生成 search-summary-v{N}.md）
    ↓
 阶段5. 自动优化决策（Claude 自动判断，无需用户确认）
    ├─ ✅ 达标 → 进入阶段6
@@ -89,8 +89,7 @@ description: 智能检索执行系统 - Claude 直接调用 CNKI 和 Semantic Sc
 ## 输出文件
 
 ### 迭代文件（每轮独立）
-- `planning/temp/iter-{N}/*.yaml` - 第N轮检索结果（**仅P0/P1**）
-- `planning/temp/iter-{N}/analysis_summary.json` - 分析摘要（含完整论文信息）
+- `planning/temp/iter-{N}/*.yaml` - 第N轮检索结果（**仅P0/P1**，含 grade 和 reason 字段）
 - `planning/search-summary-v{N}.md` - 检索信息总结
 
 ### 增量更新文件（单一文件）
@@ -125,6 +124,7 @@ description: 智能检索执行系统 - Claude 直接调用 CNKI 和 Semantic Sc
 
 ### 支持文档
 - **迭代目录结构**：[08-iteration-management.md](references/steps/08-iteration-management.md)
+- **检索总结结构**：[summary-structure.md](references/summary-structure.md)
 - **论文评级标准**：[paper-grading.md](references/old/paper-grading.md)
 - **CNKI 工具文档**：[cnki-tool.md](references/old/cnki-tool.md)
 - **Semantic Scholar 工具文档**：[s2-tool.md](references/old/s2-tool.md)
