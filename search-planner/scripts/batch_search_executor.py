@@ -13,6 +13,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Any, Optional
 import time
+import shlex
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 
@@ -72,8 +73,9 @@ class SearchTaskExecutor:
             max_results = task.get('max_results', 20)
 
             # 切换到 CNKI 工具目录并执行
+            # 使用 shlex.quote() 正确转义包含特殊字符（单引号、空格）的查询表达式
             cnki_tool_dir = (Path(__file__).parent / 'cnki-search-tool').resolve()
-            cmd = f"cd {cnki_tool_dir} && uv run main.py adv '{query}' -o '{output_file}' --articles {max_results}"
+            cmd = f"cd {cnki_tool_dir} && uv run main.py adv {shlex.quote(query)} -o {shlex.quote(str(output_file))} --articles {max_results}"
             return cmd
 
         elif source == 'semanticscholar':
@@ -82,8 +84,9 @@ class SearchTaskExecutor:
             max_results = task.get('max_results', 30)
 
             # 切换到 S2 工具目录并执行
+            # 使用 shlex.quote() 正确转义包含特殊字符的查询表达式
             s2_tool_dir = (Path(__file__).parent / 'paper-search-tool').resolve()
-            cmd = f"cd {s2_tool_dir} && uv run search_papers.py -s '{query}' -o '{output_file}' --max-results {max_results}"
+            cmd = f"cd {s2_tool_dir} && uv run search_papers.py -s {shlex.quote(query)} -o {shlex.quote(str(output_file))} --max-results {max_results}"
             return cmd
 
         else:
