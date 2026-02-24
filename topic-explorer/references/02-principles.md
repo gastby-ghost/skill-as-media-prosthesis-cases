@@ -562,4 +562,4 @@
 
 ---
 
-更多选题示例和应用场景，见 [examples.md](examples.md)
+更多选题示例和应用场景，见 [06-examples.md](06-examples.md)

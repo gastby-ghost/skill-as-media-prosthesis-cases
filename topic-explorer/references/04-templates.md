@@ -1,6 +1,6 @@
 # 模板索引
 
-topic-explorer 使用的模板文件位于 `templates/` order 目录。
+topic-explorer 使用的模板文件位于 `templates/` 目录。
 
 ## 核心模板
 
