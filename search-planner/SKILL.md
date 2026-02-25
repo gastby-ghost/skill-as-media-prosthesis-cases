@@ -55,12 +55,11 @@ description: 智能检索执行系统 - Claude 直接调用 CNKI 和 Semantic Sc
    ├─ 一般模式: 分析研究问题 → search-strategy-v{N}.md → search_tasks.json
    └─ 深化模式: 分析深化提案 + 过去策略 → search-strategy-v{N}.md → search_tasks.json
    ↓
-阶段2-4. 查找并分析（⚠️ 必须使用 subagent）
-   ├─ 阶段2: 执行检索（CNKI + S2）
-   ├─ 阶段3: 智能分析（DeepSeek API，自动删除P2/P3）
-   ├─ 阶段4: 补充书籍清单 + 生成检索总结
-   │   ├─ 补充书籍清单（基于论文中有意思的信息）
-   │   └─ 生成检索总结（使用脚本自动生成 search-summary-v{N}.md）
+阶段2-4. 查找并分析（⚠️ 必须使用 subagent + 整合脚本）
+   └─ 一键执行: run_search_pipeline.py
+       ├─ 阶段2: 执行检索（CNKI + S2）
+       ├─ 阶段3: 智能分析（DeepSeek API，自动删除P2/P3）
+       └─ 阶段4: 生成检索总结（search-summary-v{N}.md）
    ↓
 阶段5. 自动优化决策（Claude 自动判断，无需用户确认）
    ├─ ✅ 达标 → 进入阶段6
@@ -111,11 +110,23 @@ description: 智能检索执行系统 - Claude 直接调用 CNKI 和 Semantic Sc
 |------|------|----------|-------------------|
 | 阶段1 | 生成检索任务配置 | [02-retrieval-strategy.md](references/steps/02-retrieval-strategy.md) | 否 |
 | 阶段1（深化）| 基于深化提案生成检索策略 | Claude 直接生成 search-strategy-v{N}.md，然后使用 `generate_search_tasks.py` | 否 |
-| 阶段2 | 执行检索 | [03-execution-phase.md](references/steps/03-execution-phase.md) | **是（必须）** |
-| 阶段3 | 智能分析 | [04-quality-analysis.md](references/steps/04-quality-analysis.md) | **是（必须）** |
-| 阶段4 | 补充书籍清单 + 生成检索总结 | [05-output-generation.md](references/steps/05-output-generation.md) | **是（必须）** |
+| **阶段2-4** | **查找并分析（整合脚本）** | [03-search-pipeline.md](references/steps/03-search-pipeline.md) | **是（必须）** |
 | 阶段5 | 优化决策 | [06-optimization-decision.md](references/steps/06-optimization-decision.md) | 否 |
 | 阶段6-7 | 合并与下载 | [07-merge-download.md](references/steps/07-merge-download.md) | 否 |
+
+**整合脚本 `run_search_pipeline.py`** 自动执行阶段2-4：
+```bash
+uv run python .claude/skills/search-planner/scripts/run_search_pipeline.py \
+    --topic-dir topics/选题名称 \
+    --iteration 1
+```
+
+**可选参数**：
+- `--skip-search`：跳过检索（已有结果，只分析）
+- `--skip-analysis`：跳过分析
+- `--skip-summary`：跳过总结生成
+
+**详细文档**：[03-search-pipeline.md](references/steps/03-search-pipeline.md)
 
 **书籍清单生成逻辑**：
 - **阶段1**：基于研究问题识别核心理论著作，生成 `books-reading-list.md`
@@ -158,10 +169,11 @@ description: 智能检索执行系统 - Claude 直接调用 CNKI 和 Semantic Sc
 
 ### ⚠️ 必须使用 subagent 的场景
 
-**阶段2-4（执行检索、智能分析、生成清单与总结）必须使用 subagent**：
+**阶段2-4（查找并分析）必须使用 subagent**：
 - 主任务需要维护长对话上下文
-- 检索+分析+生成清单是完整流程，不应占用主上下文
+- 检索+分析+生成总结是完整流程，不应占用主上下文
 - subagent 可自主读取检索策略文档并执行全流程
+- **预期时间**：5-15分钟，建议设置 **30分钟超时**
 
 **正确用法**：
 ```python
@@ -170,23 +182,26 @@ Task(
     prompt=f"""执行查找并分析任务（阶段2-4）：
 
 **当前状态**：
-- 选题名称：{topic_name}
+- 选题目录：{topic_dir}
 - 迭代轮次：{iteration}
-- 检索策略：planning/search-strategy-v{iteration}.md
 
-**任务目标**：
-1. 读取检索策略文档
-2. 生成检索任务配置 JSON
-3. 调用批量检索执行器脚本
-4. 执行智能分析（DeepSeek API）
-5. 生成必读书籍清单和检索总结
-"""
+**执行命令**：
+uv run python /home/shan/Humans_Mechines_Evolution/.claude/skills/search-planner/scripts/run_search_pipeline.py \\
+    --topic-dir {topic_dir} \\
+    --iteration {iteration}
+""",
+    description="执行检索+分析+总结流程"
 )
 ```
 
+**注意**：
+- 使用**绝对路径**调用脚本
+- `topic_dir` 使用完整路径（如 `/home/shan/Humans_Mechines_Evolution/topics/选题名称`）
+
 **错误用法**：
-- ❌ 不要在主任务中直接调用检索工具或脚本
-- ❌ 不要在主任务中逐步执行每个阶段
+- ❌ 不要在主任务中分别调用三个脚本
+- ❌ 不要跳过智能分析阶段直接生成总结
+- ❌ 不要使用相对路径调用脚本（可能导致找不到文件）
 
 ### 迭代循环流程
 

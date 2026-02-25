@@ -89,7 +89,27 @@
 - **是否使用 subagent**: 否
 - **原因**: 需要理解研究背景，生成检索方向和初始书籍清单
 - **策略生成**: Claude 直接分析并生成 `search-strategy-v{N}.md`
-- **JSON 转换**: 使用 `generate_search_tasks.py` 从 strategy 生成 search_tasks.json（可选，也可手动）
+- **JSON 转换**: 使用 `generate_search_tasks.py` 从 strategy 生成 search_tasks.json
+
+### generate_search_tasks.py 使用示例
+
+```bash
+# 正确用法：使用绝对路径
+uv run python /home/shan/Humans_Mechines_Evolution/.claude/skills/search-planner/scripts/generate_search_tasks.py \
+    --strategy /home/shan/Humans_Mechines_Evolution/topics/选题名称/planning/search-strategy-v1.md \
+    --output /home/shan/Humans_Mechines_Evolution/topics/选题名称/planning/temp/iter-1/search_tasks.json \
+    --iteration 1
+
+# 参数说明：
+# --strategy (-s): 检索策略文档路径（search-strategy-v{N}.md）
+# --output (-o): 输出文件路径（search_tasks.json）
+# --iteration (-i): 迭代轮次（默认 1）
+```
+
+**注意**：
+- 使用**绝对路径**调用脚本，避免路径解析问题
+- `--strategy` 和 `--output` 都使用完整路径
+- 脚本会自动创建 `iter-{N}` 目录（如果不存在）
 
 ## 工作流程
 
@@ -528,7 +548,7 @@ Read: topics/<选题名称>/planning/search-summary-v*.md
 ---
 
 ## 下一阶段任务
-进入 **[阶段2: 执行检索](03-execution-phase.md)**，将根据本检索策略动态生成具体的检索式。
+进入 **[阶段2-4: 检索、分析与总结](03-search-pipeline.md)**，使用整合脚本执行完整流程。
 ```
 
 ## 与阶段2的关系
