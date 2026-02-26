@@ -1,253 +1,241 @@
 # 工作流程详细总览
 
+## 核心改进
+
+**新增阶段0和阶段1，重构为5阶段流程**：
+- **阶段0**：奠基性资源识别（AI 直接给出，不检索）
+- **阶段1**：奠基性论文定向检索（单独模式，精准检索）
+- **阶段2**：一般论文检索策略生成
+- **阶段3-4**：检索、分析与总结
+- **阶段5**：覆盖度评估与优化决策
+- **阶段6-7**：合并与下载
+
 ## 完整工作流程图
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│ 1. 生成检索策略（Claude）                                         │
-│    参见：[02-retrieval-strategy.md](02-retrieval-strategy.md)   │
-│    输入：exploration/*（按优先级动态加载）                        │
-│    输出：search-strategy-v{N}.md                                 │
+│ 阶段0: 奠基性资源识别（Claude 直接给出，不检索）                  │
+│    参见：[00-foundational-resources.md](00-foundational-resources.md) │
+│    ├─ 识别奠基性书籍（AI 直接知道）                              │
+│    └─ 识别奠基性论文候选（需要定向检索）                         │
+│    输入：exploration/*（按优先级动态加载）                       │
+│    输出：foundational-resources.md                              │
 └────────────────────────────┬────────────────────────────────────┘
                              ↓
 ┌─────────────────────────────────────────────────────────────────┐
-│ 2. 查找并分析（⚠️ 必须使用 subagent + 整合脚本）                │
+│ 阶段1: 奠基性论文定向检索（单独模式）                            │
+│    参见：[01-foundational-search.md](01-foundational-search.md) │
+│    ├─ 检索策略：作者名 + 核心概念 + 年份范围（1980-2010）        │
+│    └─ 自动评为 P0（无需 DeepSeek 分析）                         │
+│    输入：foundational-resources.md                              │
+│    输出：temp/foundational/foundational-papers.yaml             │
+└────────────────────────────┬────────────────────────────────────┘
+                             ↓
+┌─────────────────────────────────────────────────────────────────┐
+│ 阶段2: 一般论文检索策略生成（Claude）                            │
+│    参见：[02-retrieval-strategy.md](02-retrieval-strategy.md)   │
+│    ├─ 检索策略：主题词组合                                      │
+│    └─ 时间范围：2010-至今                                       │
+│    输入：foundational-resources.md + exploration/*              │
+│    输出：search-strategy-v{N}.md                                │
+└────────────────────────────┬────────────────────────────────────┘
+                             ↓
+┌─────────────────────────────────────────────────────────────────┐
+│ 阶段3-4: 查找并分析（⚠️ 必须使用 subagent + 整合脚本）           │
 │    参见：[03-search-pipeline.md](03-search-pipeline.md)         │
 │    整合脚本：run_search_pipeline.py                             │
-│    ├─ 阶段2: 执行检索（CNKI + Semantic Scholar）                │
-│    ├─ 阶段3: 智能分析（DeepSeek API并发，自动删除P2/P3）         │
-│    └─ 阶段4: 生成检索总结（为优化决策提供上下文）                │
+│    ├─ 阶段3: 执行检索（CNKI + Semantic Scholar）                │
+│    ├─ 阶段4a: 智能分析（DeepSeek API并发，自动删除P2/P3）        │
+│    └─ 阶段4b: 生成检索总结（为覆盖度评估提供上下文）             │
 │    输入：search-strategy-v{N}.md                                │
 │    输出：*.yaml（仅P0/P1）, search-summary-v{N}.md               │
 └────────────────────────────┬────────────────────────────────────┘
                              ↓
 ┌─────────────────────────────────────────────────────────────────┐
-│ 3. 自动优化与迭代（Claude 自动判断，无需用户确认）               │
+│ 阶段5: 覆盖度评估与优化决策（Claude 自动判断）                   │
 │    参见：[06-optimization-decision.md](06-optimization-decision.md) │
-│    ├─ 评估检索质量（论文数量 + P0/P1比例）                       │
-│    ├─ 识别研究空白与覆盖不足                                     │
-│    └─ 决定优化策略：                                             │
+│    ├─ 按方向评估检索覆盖度（核心改进）                          │
+│    ├─ 识别空白方向（确实没有文章）                              │
+│    ├─ 评估检索饱和度                                            │
+│    └─ 决定优化策略：                                            │
 │       ├─ ✅ 达标 → 停止迭代，进入下一步                          │
-│       └─ ⚠️ 未达标 → 回到步骤1，生成优化后的检索策略（循环）     │
+│       └─ ⚠️ 未达标 → 回到阶段2，生成优化后的检索策略（循环）     │
 │    输入：search-summary-v{N}.md                                 │
 │    输出：决策（继续/停止）                                       │
 └────────────────────────────┬────────────────────────────────────┘
                              ↓ (达标后)
 ┌─────────────────────────────────────────────────────────────────┐
-│ 4. 最终合并（所有迭代）                                          │
+│ 阶段6-7: 合并与下载                                              │
 │    参见：[07-merge-download.md](07-merge-download.md)           │
-│    ├─ 合并所有迭代的 P0/P1 论文                                  │
+│    ├─ 合并：奠基性论文 + 所有迭代的一般论文                      │
 │    └─ 去重并输出 merged-papers.yaml                             │
-│    输入：temp/iter-*/（所有迭代的 YAML 文件）                     │
-│    输出：merged-papers.yaml                                     │
-└────────────────────────────┬────────────────────────────────────┘
-                             ↓
-┌─────────────────────────────────────────────────────────────────┐
-│ 5. 用户审查与确认（⚠️ 必须执行）                                  │
-│    参见：[07-merge-download.md](07-merge-download.md)           │
-│    └─ 用户审查 merged-papers.yaml 并确认                        │
-└────────────────────────────┬────────────────────────────────────┘
-                             ↓
-┌─────────────────────────────────────────────────────────────────┐
-│ 6. 生成 HTML 下载文件                                            │
-│    参见：[07-merge-download.md](07-merge-download.md)           │
-│    └─ 生成交互式 HTML 文件，用户在浏览器中下载                  │
-│    输入：merged-papers.yaml                                     │
-│    输出：merged-papers-download.html                            │
+│    输入：temp/foundational/ + temp/iter-*/                       │
+│    输出：merged-papers.yaml + merged-papers-download.html       │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-**迭代循环**：步骤1 → 步骤2-4 → 步骤5 → （如需继续）→ 步骤1
+**迭代循环**：阶段2 → 阶段3-4 → 阶段5 → （如需继续）→ 阶段2
+
+---
 
 ## 阶段详细说明
 
-### 阶段1: 生成检索策略 + 初始书籍清单（Claude 主任务）
+### 阶段0: 奠基性资源识别（Claude 主任务）
+
+**核心原则**：奠基性书籍和论文是 AI 直接知道的，不是通过检索得到的。
 
 **输入（动态加载）**：
 
 **优先级1（必须加载）**：
-- `topics/<选题名称>/exploration/research-proposal.md` - 研究方案
-- `topics/<选题名称>/exploration/idea-log.md` - 选题想法
+- `exploration/research-proposal.md` - 研究方案
+- `exploration/idea-log.md` - 选题想法
 
 **优先级2（高优先级，存在则加载）**：
-- `topics/<选题名称>/exploration/literature-matrix.md` - 文献整理矩阵
-- `topics/<选题名称>/exploration/research-gap.md` - 研究空白识别
-- `topics/<选题名称>/exploration/conversation-position.md` - 学术对话定位
-
-**优先级3（中优先级，存在则加载）**：
-- `topics/<选题名称>/output/arguments.yaml` - 结构化论证
-- `topics/<选题名称>/planning/books-reading-list.md` - 书籍清单（单一文件，增量更新）
-- `topics/<选题名称>/planning/search-summary-v*.md` - 之前的检索总结
+- `exploration/literature-matrix.md` - 文献整理矩阵
+- `exploration/research-gap.md` - 研究空白识别
+- `exploration/conversation-position.md` - 学术对话定位
 
 **输出**：
-- `topics/<选题名称>/planning/search-strategy-v{N}.md` - 检索策略文档
-- `topics/<选题名称>/planning/books-reading-list.md` - 初始书籍清单（单一文件）
+- `planning/foundational-resources.md` - 奠基性资源清单
+  - 奠基性书籍（AI 直接给出）
+  - 奠基性论文候选（需要定向检索）
 
 **执行方式**：
 - 使用 Claude 主任务（不使用 subagent）
-- 原因：需要理解研究背景，生成检索方向和初始书籍清单
-
-**任务**：
-- **扫描选题目录结构**：
-  - 列出 exploration/ 下的所有文件
-  - 列出 output/ 下的所有文件（如果有）
-  - 列出 planning/ 下的已有文件（如果有）
-- **智能加载上下文（按优先级）**：
-  - 优先级1（必须）：research-proposal.md + idea-log.md
-  - 优先级2（高优先级）：literature-matrix.md, research-gap.md, conversation-position.md
-  - 优先级3（中优先级）：arguments.yaml, 之前的书籍清单和检索总结
-- 分析研究问题的核心维度
-- 设定宏观检索方向（7个维度）
-- 生成中英文检索策略
-- **生成初始书籍清单**：
-  - 基于研究问题的核心理论识别奠基性著作
-  - 基于研究方法识别方法论著作
-  - 识别领域经典著作
+- 原因：需要 AI 基于领域知识直接识别
 
 ---
 
-### 阶段2-4: 查找并分析（⚠️ 必须使用 subagent）
+### 阶段1: 奠基性论文定向检索（subagent）
+
+**核心原则**：奠基性论文使用精准检索策略，与一般论文检索完全不同。
 
 **输入**：
-- `topics/<选题名称>/planning/search-strategy-v{N}.md` - 检索策略文档
-- `topics/<选题名称>/exploration/research-proposal.md` - 研究方案
+- `planning/foundational-resources.md` - 奠基性资源清单
 
 **输出**：
-- `topics/<选题名称>/planning/temp/iter-{N}/*.yaml` - 更新后的检索结果（只保留 P0/P1，含 grade/reason）
-- `topics/<选题名称>/planning/books-reading-list.md` - 补充后的书籍清单（增量更新）
-- `topics/<选题名称>/planning/search-summary-v{N}.md` - 检索信息总结
+- `planning/temp/foundational/foundational-papers.yaml` - 奠基性论文（自动 P0）
+
+**检索策略**：
+| 维度 | 奠基性论文检索 | 一般论文检索 |
+|------|----------------|--------------|
+| 检索策略 | 作者名 + 核心概念 | 主题词组合 |
+| 时间范围 | 1980-2010 | 2010-至今 |
+| 评级方式 | 自动 P0 | DeepSeek 分析 |
+
+**执行方式**：
+- 使用 subagent
+- 原因：检索执行需要独立上下文
+
+---
+
+### 阶段2: 一般论文检索策略生成（Claude 主任务）
+
+**核心原则**：一般论文使用主题词组合检索近些年的论文。
+
+**输入**：
+- `planning/foundational-resources.md` - 奠基性资源清单
+- `exploration/*` - 研究上下文
+
+**输出**：
+- `planning/search-strategy-v{N}.md` - 检索策略文档
+
+**执行方式**：
+- 使用 Claude 主任务（不使用 subagent）
+- 原因：需要理解研究背景，生成检索方向
+
+---
+
+### 阶段3-4: 查找并分析（⚠️ 必须使用 subagent）
+
+**输入**：
+- `planning/search-strategy-v{N}.md` - 检索策略文档
+
+**输出**：
+- `planning/temp/iter-{N}/*.yaml` - 检索结果（只保留 P0/P1）
+- `planning/search-summary-v{N}.md` - 检索总结
 
 **执行方式**：
 - **必须使用 subagent**
-- 原因：
-  - 主任务需要维护长对话上下文
-  - 检索+分析+生成清单是完整流程，不应占用主上下文
-  - subagent 可自主读取检索策略文档并执行全流程
-
-**任务**：
-1. **阶段2: 执行检索**
-   - 读取检索策略文档
-   - 生成检索任务配置 JSON
-   - 调用批量检索执行器脚本
-   - 输出：检索结果 YAML 文件 + execution_summary.json
-
-2. **阶段3: 智能分析**
-   - 读取所有检索结果 YAML 文件
-   - 调用 DeepSeek API 并发分析论文质量（20并发）
-   - 自动删除 P2/P3 论文，只保留 P0/P1
-   - In-place 更新 YAML（添加 grade/reason 字段）
-   - 输出：更新后的 YAML 文件
-
-3. **阶段4: 补充书籍清单 + 生成检索总结**
-   - 读取 YAML 文件
-   - 读取现有书籍清单 books-reading-list.md（如果有）
-   - **基于论文中有意思的信息补充书籍清单**：
-     - 论文中提到的经典理论
-     - 论文引用的核心著作（如果摘要中提到了）
-     - 基于论文内容推断的必读书籍
-     - 在现有清单末尾追加新书籍，更新"更新历史"
-   - 生成检索信息总结（为优化决策提供上下文）
-   - 输出：books-reading-list.md（增量更新）+ search-summary-v{N}.md
+- 原因：检索+分析+生成是完整流程，不应占用主上下文
 
 ---
 
-### 阶段5: 优化决策（Claude 主任务）
+### 阶段5: 覆盖度评估与优化决策（Claude 主任务）
+
+**核心改进**：停止条件不再通过简单数量限制，而是基于覆盖度评估。
 
 **输入**：
-- `topics/<选题名称>/planning/search-summary-v{N}.md` - 检索信息总结
+- `planning/search-summary-v{N}.md` - 检索总结
 
 **输出**：
 - 决策：继续迭代 或 停止迭代
-- 如果继续：`search-strategy-v{N+1}.md`（优化后的检索策略）
+
+**评估维度**：
+
+| 维度 | 说明 |
+|------|------|
+| **方向覆盖度** | 每个预设方向是否有充分覆盖 |
+| **空白方向识别** | 某方向是否确实没有文章 |
+| **检索饱和度** | 连续 2 轮高质量论文增长是否停滞 |
+| **总量上限** | 累计高质量论文 ≤ 300 篇 |
+
+**停止条件（满足以下全部条件）**：
+1. 覆盖度达标：所有预设方向都有充分覆盖（或有明确理由说明某方向确实无文章）
+2. 质量饱和：连续 2 轮高质量论文增长 < 10%
+3. 检索策略穷尽：所有预设方向都已尝试检索
+4. 总量未超限：累计高质量论文（P0+P1）≤ 300 篇
 
 **执行方式**：
 - 使用 Claude 主任务（不使用 subagent）
-- 原因：
-  - 主任务已有完整上下文，无需额外隔离
-  - 只需读取检索总结，轻量级操作
-  - 主任务直接决策，便于协调迭代流程
-
-**任务**：
-- 读取检索总结
-- 评估检索质量（论文数量 + P0/P1比例）
-- 识别研究空白与覆盖不足
-- 决定是否继续迭代：
-  - ✅ 达标 → 进入合并阶段
-  - ⚠️ 未达标 → 生成优化后的检索策略，继续迭代
-
-**迭代停止条件（满足任一即可）**：
-1. 数量达标：高质量论文（P0+P1）≥ 预期目标的 80%
-2. 质量饱和：连续 2 轮高质量论文增长 < 10%
-3. 检索耗尽：连续 2 轮新增高质量论文 < 3 篇
+- 原因：主任务直接决策，便于协调迭代流程
 
 ---
 
 ### 阶段6-7: 合并与下载
 
 **输入**：
-- `topics/<选题名称>/planning/temp/iter-*/` - 所有迭代的检索结果 YAML 文件
+- `planning/temp/foundational/` - 奠基性论文
+- `planning/temp/iter-*/` - 所有迭代的一般论文
 
 **输出**：
-- `topics/<选题名称>/planning/merged-papers.yaml` - 合并后的论文列表（已去重）
-- `topics/<选题名称>/planning/merged-papers-download.html` - 交互式下载页面
+- `planning/merged-papers.yaml` - 合并后的论文列表（已去重）
+- `planning/merged-papers-download.html` - 交互式下载页面
 
 **执行方式**：
 - 阶段6（合并）：使用脚本自动合并
 - 阶段7（下载）：需要用户确认
 
-**任务**：
-
-**阶段6: 合并所有迭代**
-- 扫描 temp/iter-*/ 中所有迭代的检索结果
-- 提取所有 P0/P1 论文（含 grade 和 reason）
-- 去重（基于论文标题）
-- 输出：merged-papers.yaml
-
-**阶段7: 用户审查与生成下载文件**
-1. **用户审查与确认**（⚠️ 必须执行）
-   - 查看统计信息
-   - 可选：手动修改 merged-papers.yaml
-   - 确认后继续
-
-2. **生成 HTML 下载文件**
-   - 运行 paper_downloader.py 脚本
-   - 生成包含所有论文信息的 HTML 文件
-   - 在浏览器中打开，点击下载链接即可下载论文
-   - 已下载的论文会自动标记（绿色）
-   - 支持按等级筛选、导出已下载列表
+---
 
 ## 数据流图
 
 ```
 exploration/*（动态加载上下文）
-├─ research-proposal.md（必须）
-├─ idea-log.md（必须）
-├─ literature-matrix.md（高优先级）
-├─ research-gap.md（高优先级）
-└─ conversation-position.md（高优先级）
     ↓
-[阶段1] 扫描目录 → 智能加载上下文 → 生成检索策略
+[阶段0] 识别奠基性资源（AI 直接给出）
     ↓
-search-strategy-v1.md
-    ↓
-[阶段2-4] 查找并分析（subagent）
-    ├─→ search_tasks.json
-    ├─→ 检索结果 YAML 文件（含 grade/reason）
-    ├─→ books-reading-list.md（增量更新）
-    └─→ search-summary-v1.md
-    ↓
-[阶段5] 优化决策
-    ↓
-    ├─ 达标 → 进入合并
-    └─ 未达标 → search-strategy-v2.md → 回到阶段2-4
-    ↓
-[阶段6] 合并所有迭代
-    ↓
-merged-papers.yaml
-    ↓
-[阶段7] 用户审查与下载
-    ↓
-material/*.pdf
+foundational-resources.md
+    ├─→ [阶段1] 奠基性论文定向检索 → foundational-papers.yaml
+    │
+    └─→ [阶段2] 一般论文检索策略生成 → search-strategy-v1.md
+            ↓
+        [阶段3-4] 查找并分析（subagent）
+            ├─→ 检索结果 YAML 文件（含 grade/reason）
+            └─→ search-summary-v1.md
+            ↓
+        [阶段5] 覆盖度评估
+            ↓
+            ├─ 达标 → 进入合并
+            └─ 未达标 → search-strategy-v2.md → 回到阶段3-4
+            ↓
+        [阶段6] 合并所有迭代（奠基性 + 一般）
+            ↓
+        merged-papers.yaml
+            ↓
+        [阶段7] 用户审查与下载
+            ↓
+        material/*.pdf
 ```
 
 ## 目录结构示例
@@ -259,101 +247,70 @@ topics/媒介物质性研究/
 │   └── idea-log.md
 │
 ├── planning/
-│   ├── search-strategy-v1.md          # 阶段1生成
-│   ├── search-strategy-v2.md          # 第2轮迭代生成
+│   ├── foundational-resources.md       # 阶段0生成
 │   │
-│   ├── books-reading-list.md          # 阶段4生成，每次迭代增量更新
+│   ├── search-strategy-v1.md           # 阶段2生成
+│   ├── search-strategy-v2.md           # 第2轮迭代生成
 │   │
-│   ├── search-summary-v1.md           # 阶段4生成
-│   ├── search-summary-v2.md           # 第2轮迭代生成
+│   ├── search-summary-v1.md            # 阶段4生成
+│   ├── search-summary-v2.md            # 第2轮迭代生成
 │   │
-│   ├── merged-papers.yaml             # 阶段6生成
+│   ├── merged-papers.yaml              # 阶段6生成
 │   │
 │   └── temp/
-│       ├── iter-1/                    # 第1轮迭代
-│       │   ├── search_tasks.json
-│       │   ├── execution_summary.json
-│       │   ├── cnki_01.yaml
-│       │   ├── cnki_02.yaml
-│       │   └── s2_01.yaml
+│       ├── foundational/               # 阶段1输出
+│       │   └── foundational-papers.yaml
 │       │
-│       └── iter-2/                    # 第2轮迭代
+│       ├── iter-1/                     # 第1轮迭代
+│       │   ├── search_tasks.json
+│       │   └── *.yaml
+│       │
+│       └── iter-2/                     # 第2轮迭代
 │           ├── search_tasks.json
-│           ├── execution_summary.json
-│           ├── cnki_03.yaml
-│           └── s2_02.yaml
+│           └── *.yaml
 │
 └── material/
     ├── 论文1.pdf
-    ├── 论文2.pdf
     └── ...
 ```
 
-## 使用场景
+## 关键设计原则
 
-### 场景1: 首次检索（单轮）
+### 1. 书籍 vs 论文的根本区别（核心原则）
 
-```bash
-# 用户触发
-检索执行 媒介物质性研究
+| 维度 | 奠基性书籍 | 奠基性论文 | 一般论文 |
+|------|------------|------------|----------|
+| **AI 知道程度** | 完全知道书名、作者 | 知道大致是哪些 | 不知道 |
+| **处理方式** | **直接列出，无需检索** | **定向检索** | **广泛检索** |
+| **检索可行性** | 无法通过学术数据库检索 | 可以通过 CNKI/S2 检索 | 可以通过 CNKI/S2 检索 |
+| **获取方式** | 图书馆借阅或购买 | 数据库下载 | 数据库下载 |
+| **执行阶段** | 阶段0 直接给出 | 阶段1 定向检索 | 阶段2-5 广泛检索 |
+| **评级方式** | 自动 P0 | 自动 P0 | DeepSeek 分析 |
 
-# 执行流程
-1. 生成检索策略 → search-strategy-v1.md
-2. 查找并分析（subagent）→ books-reading-list.md + search-summary-v1.md
-3. 优化决策 → 达标
-4. 合并 → merged-papers.yaml
-5. 用户审查与下载
-```
+**核心原则**：
+- **奠基性书籍**：AI 直接知道，直接给出书名（无需任何检索）
+- **奠基性论文**：AI 知道大致是哪些，通过精准检索定位
+- **一般论文**：AI 不知道，通过主题词组合检索发现
 
-### 场景2: 迭代优化检索
+### 2. 覆盖度评估替代数量限制
 
-```bash
-# 用户触发
-检索执行 媒介物质性研究
+**原问题**：通过简单数量限制（50-100 篇）会导致：
+- 某些方向过度覆盖，某些方向完全遗漏
+- 无法识别"确实没有文章"的方向
+- 检索不够全面
 
-# 第1轮迭代
-1. 生成检索策略 → search-strategy-v1.md
-2. 查找并分析（subagent）→ books-reading-list.md + search-summary-v1.md
-3. 优化决策 → 未达标（需要补充本土化研究）
+**新方案**：通过覆盖度评估：
+- 每个方向都有明确的覆盖目标
+- 可以识别"确实没有文章"的方向
+- 确保检索的全面性
 
-# 第2轮迭代
-4. 生成优化后的检索策略 → search-strategy-v2.md
-5. 查找并分析（subagent）→ books-reading-list.md（增量更新）+ search-summary-v2.md
-6. 优化决策 → 达标
-7. 合并 → merged-papers.yaml
-8. 用户审查与下载
-```
+### 3. 总量上限提高到 300 篇
 
-### 场景3: 指定迭代轮次
+**原上限（50-100 篇）过低**：
+- 学术研究需要广泛的文献基础
+- 不同方向的论文数量差异很大
 
-```bash
-# 用户触发
-检索执行 媒介物质性研究 --iteration 2
-
-# 直接从第2轮开始
-1. 生成检索策略 → search-strategy-v2.md
-2. 查找并分析（subagent）→ books-reading-list.md（增量更新）+ search-summary-v2.md
-3. 优化决策 → 达标
-4. 合并 → merged-papers.yaml
-5. 用户审查与下载
-```
-
-## 关键特性
-
-### ✅ 自动化特性
-
-- **自动质量过滤**：DeepSeek API 分析，自动删除 P2/P3 论文
-- **自动迭代决策**：无需用户确认，系统自动判断是否继续
-- **自动去重**：合并时基于论文标题自动去重
-
-### ⚠️ 必须人工确认的环节
-
-只有两个环节需要用户确认：
-1. **最终合并后**：审查 `merged-papers.yaml` 并确认
-2. **下载前**：确认是否开始批量下载
-
-### 🔒 关键约束
-
-- **阶段2-4 必须使用 subagent**：不能在主任务中执行
-- **迭代目录完全隔离**：每轮独立的 `temp/iter-{N}/` 目录
-- **不修改脚本**：只优化文档结构，不改变功能
+**新上限（300 篇）**：
+- 足够支持深入的文献综述
+- 与主流学术实践一致
+- 仍然在可管理的范围内

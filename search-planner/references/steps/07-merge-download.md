@@ -320,7 +320,7 @@ uv run python .claude/skills/search-planner/scripts/paper_downloader.py \
 ## 各维度结果
 
 ### 1. 理论维度（✅ 已完成）
-- 目标: 50 篇
+- 目标: 每轮 50-100 篇，累计上限 300 篇
 - 实际: 52 篇（P0: 18 篇, P1: 34 篇）
 - 迭代轮次: 3 轮
 

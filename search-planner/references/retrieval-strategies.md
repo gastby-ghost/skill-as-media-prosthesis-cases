@@ -50,20 +50,26 @@
 - "science and technology studies"
 ```
 
-### 经典文献追踪
+### 奠基性文献追踪
 
-**奠基之作**：
+**奠基性著作**（阶段0识别，阶段1检索）：
 1. McLuhan, M. (1964). *Understanding Media*
 2. Postman, N. (1985). *Amusing Ourselves to Death*
 3. Ong, W. (1982). *Orality and Literacy*
 4. Latour, B. (1992). *Technology is society made durable*
 
-**检索策略**：
+**检索策略**（阶段1：奠基性论文定向检索）：
 ```bash
-# 先检索奠基之作，然后查看其引用文献
--s "Understanding Media McLuhan"
--s "Amusing Ourselves to Death Postman"
+# 使用作者名 + 核心概念精准检索
+-s "author:McLuhan AND \"Understanding Media\""
+-s "author:Postman AND \"Amusing Ourselves to Death\""
+
+# CNKI 检索式
+"AU=麦克卢汉 AND KY=媒介"
+"AU=拉图尔 AND KY=行动者网络"
 ```
+
+**注意**：奠基性文献的检索策略与一般文献不同，详见 [01-foundational-search.md](steps/01-foundational-search.md)。
 
 ## 方法维度检索策略
 
@@ -104,14 +110,14 @@
 
 ### 方法论文献优先级
 
-**必读方法论经典**：
+**必读方法论奠基性著作**：
 1. Foucault, M. (1972). *The Archaeology of Knowledge*
 2. Kittler, F. (1990). *Discourse Networks 1800/1900*
 3. Zielinski, S. (2006). *Deep Time of the Media*
 
 **检索策略**：
 ```bash
-# 先检索经典方法论著作
+# 先检索奠基性方法论著作
 -s "archaeology of knowledge"
 -s "discourse networks"
 ```
@@ -274,7 +280,7 @@ Semantic Scholar:
 
 ### 2. 从新到旧
 
-先检索最新文献，再追溯经典：
+先检索最新文献，再追溯奠基性文献：
 
 ```bash
 # 第1步：近5年

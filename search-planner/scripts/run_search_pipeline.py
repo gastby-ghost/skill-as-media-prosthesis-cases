@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-检索流程整合脚本 - 一键执行阶段2-4
+检索流程整合脚本 - 一键执行阶段3-4
 
-整合三个阶段为一个连续流程：
-- 阶段2: 执行检索（CNKI + S2）
-- 阶段3: 智能分析（DeepSeek API，自动删除P2/P3）
-- 阶段4: 生成检索总结
+整合三个步骤为一个连续流程：
+- 检索: 执行检索（CNKI + S2）
+- 分析: 智能分析（DeepSeek API，自动删除P2/P3）
+- 总结: 生成检索总结
 
 使用方式：
     uv run python run_search_pipeline.py --topic-dir topics/选题名称 --iteration 1
