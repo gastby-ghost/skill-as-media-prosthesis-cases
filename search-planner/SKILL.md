@@ -138,6 +138,41 @@ uv run python .claude/skills/search-planner/scripts/run_search_pipeline.py \
 - **检索策略示例**：[retrieval-strategies.md](references/retrieval-strategies.md)
 - **论文评级标准（旧版参考）**：[paper-grading.md](references/old/paper-grading.md)
 
+## 执行配置
+
+### 超时设置
+
+**所有 Python 脚本执行超时时间：30 分钟（1,800,000 ms）**
+
+| 脚本 | 预期执行时间 | 超时设置 |
+|------|-------------|----------|
+| `run_foundational_search.py` | 5-15 分钟 | 30 分钟 |
+| `run_search_pipeline.py` | 5-15 分钟 | 30 分钟 |
+| `merge_search_results.py` | 1-5 分钟 | 30 分钟 |
+| `s2_searcher.py` | 5-15 分钟 | 30 分钟 |
+| CNKI 检索脚本 | 10-20 分钟 | 30 分钟 |
+
+### Bash 调用示例
+
+```python
+# 使用 Bash tool 时设置 timeout 参数
+Bash(
+    command="uv run python .claude/skills/search-planner/scripts/run_search_pipeline.py --topic-dir topics/xxx --iteration 1",
+    timeout=1800000  # 30 分钟 = 30 * 60 * 1000 ms
+)
+```
+
+### Task (subagent) 调用示例
+
+```python
+Task(
+    subagent_type="Bash",
+    prompt="""执行检索脚本...""",
+    description="执行检索任务"
+    # subagent 会继承超时配置
+)
+```
+
 ## 关键设计原则
 
 ### 1. 书籍 vs 论文的根本区别（核心原则）
@@ -190,7 +225,8 @@ uv run python .claude/skills/search-planner/scripts/run_search_pipeline.py \
 **阶段3-4（查找并分析）必须使用 subagent**：
 - 主任务需要维护长对话上下文
 - 检索+分析+生成总结是完整流程，不应占用主上下文
-- **预期时间**：5-15分钟，建议设置 **30分钟超时**
+- **预期时间**：5-15分钟
+- **超时配置**：见上方「执行配置」节，统一使用 **30分钟超时**
 
 **正确用法**：
 ```python
