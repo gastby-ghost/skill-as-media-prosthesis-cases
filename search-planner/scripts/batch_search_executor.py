@@ -39,20 +39,65 @@ class SearchTaskExecutor:
         self.config = self._load_config()
 
     def _load_config(self) -> Dict[str, Any]:
-        """加载 JSON 配置"""
+        """加载 JSON 配置（支持新旧两种格式）"""
         if not self.config_path.exists():
             raise FileNotFoundError(f"配置文件不存在: {self.config_path}")
 
         with open(self.config_path, 'r', encoding='utf-8') as f:
             config = json.load(f)
 
-        # 验证配置格式
-        required_keys = ['topic', 'iteration', 'tasks']
-        for key in required_keys:
-            if key not in config:
-                raise ValueError(f"配置文件缺少必需字段: {key}")
+        # 检测配置格式并统一转换
+        if 'search_tasks' in config:
+            # 新格式：奠基性检索配置
+            # 格式：{ metadata: { topic, ... }, search_tasks: [{ id, direction, cnki_query, s2_query }] }
+            config = self._convert_foundational_config(config)
+        else:
+            # 旧格式：验证必需字段
+            required_keys = ['topic', 'iteration', 'tasks']
+            for key in required_keys:
+                if key not in config:
+                    raise ValueError(f"配置文件缺少必需字段: {key}")
 
         return config
+
+    def _convert_foundational_config(self, config: Dict[str, Any]) -> Dict[str, Any]:
+        """将奠基性检索配置转换为标准格式"""
+        metadata = config.get('metadata', {})
+        search_tasks = config.get('search_tasks', [])
+
+        topic = metadata.get('topic', '未知选题')
+
+        # 将每个 search_task 拆分为 CNKI 和 S2 两个任务
+        tasks = []
+        for task in search_tasks:
+            task_id = task.get('id', f'task_{len(tasks)}')
+            direction = task.get('direction', '')
+
+            # CNKI 任务
+            if task.get('cnki_query'):
+                tasks.append({
+                    'source': 'cnki',
+                    'query': task['cnki_query'],
+                    'max_results': 20,
+                    'direction': direction,
+                    'original_id': task_id
+                })
+
+            # Semantic Scholar 任务
+            if task.get('s2_query'):
+                tasks.append({
+                    'source': 'semanticscholar',
+                    'query': task['s2_query'],
+                    'max_results': 30,
+                    'direction': direction,
+                    'original_id': task_id
+                })
+
+        return {
+            'topic': topic,
+            'iteration': 0,  # 奠基性检索为 v0 版
+            'tasks': tasks
+        }
 
     def _build_command(self, task: Dict[str, Any], task_index: int) -> str:
         """

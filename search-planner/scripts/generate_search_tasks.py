@@ -205,6 +205,8 @@ def create_system_prompt() -> str:
 
 必须直接返回有效的 JSON 格式，不要包含 Markdown 标记（如 ```json）以外的多余文本。
 
+**重要**：每个任务必须包含 `tomt_combination` 字段，标注该检索任务覆盖的 TOMT 维度组合。
+
 ```json
 {
   "topic": "用户输入的研究方向",
@@ -221,6 +223,11 @@ def create_system_prompt() -> str:
       "source": "cnki",
       "query": "SU='媒介物质性' AND SU='界面'",
       "description": "理论在对象中的应用",
+      "tomt_combination": {
+        "type": "Theory + Object",
+        "theory": "媒介物质性",
+        "object": "界面"
+      },
       "max_results": 30,
       "delay": 2
     },
@@ -230,12 +237,42 @@ def create_system_prompt() -> str:
       "source": "semanticscholar",
       "query": "\"media materiality\" AND interface",
       "description": "English counterpart of Task 1",
+      "tomt_combination": {
+        "type": "Theory + Object",
+        "theory": "media materiality",
+        "object": "interface"
+      },
       "max_results": 30,
+      "delay": 2
+    },
+    {
+      "id": 3,
+      "priority": "P1",
+      "source": "cnki",
+      "query": "SU='民族志' AND SU='新闻生产'",
+      "description": "方法在对象中的应用",
+      "tomt_combination": {
+        "type": "Method + Object",
+        "method": "民族志",
+        "object": "新闻生产"
+      },
+      "max_results": 20,
       "delay": 2
     }
   ]
 }
 ```
+
+### TOMT 组合类型说明
+
+| 组合类型 | 说明 | 示例 |
+|----------|------|------|
+| `Theory + Object` | 理论在具体场景中的应用 | 框架理论 + 新闻生产 |
+| `Theory + Method` | 理论的方法论实现 | 拟剧论 + 民族志 |
+| `Method + Object` | 方法在对象中的应用 | 民族志 + 新闻生产 |
+| `Method + Tool` | 方法的技术实现 | 内容分析 + NLP |
+| `Object + Tool` | 对象的技术应用 | 社交媒体 + 机器学习 |
+| `Tool + Broad` | 工具的边缘探索 | BERT + 舆情 |
 
 ---
 
