@@ -242,6 +242,7 @@ def _normalize_merged_paper(paper: dict) -> dict:
     确保：
     - authors/year/bibtex 在顶层
     - detail 仅包含 abstract/keywords
+    - arxiv_id 和 version_mapping 保留在顶层
 
     Args:
         paper: 原始论文数据
@@ -272,6 +273,9 @@ def _normalize_merged_paper(paper: dict) -> dict:
     # bibtex 移到顶层（优先从顶层获取，否则从 detail 获取）
     if 'bibtex' not in normalized and 'bibtex' in detail:
         normalized['bibtex'] = detail['bibtex']
+
+    # 保留 arXiv 相关字段在顶层
+    # arxiv_id 和 version_mapping 已经在顶层，无需处理
 
     # 保留其他 detail 字段（如 doi, downloads）
     for key, value in detail.items():

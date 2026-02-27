@@ -34,6 +34,8 @@ class Article:
     paper_id: str = ""
     doi: str = ""  # DOI 号（用于从 CrossRef 获取完整 BibTeX）
     journal_ranking: Dict[str, Any] = field(default_factory=dict)
+    arxiv_id: str = ""  # arXiv ID（用于版本匹配）
+    version_mapping: Dict[str, str] = field(default_factory=dict)  # arXiv 与正式版本映射
 
     def to_dict(self) -> Dict[str, Any]:
         """转换为字典"""
@@ -54,6 +56,14 @@ class Article:
         # 添加期刊分区信息（如果有）
         if self.journal_ranking:
             result["journal_ranking"] = self.journal_ranking
+
+        # 添加 arXiv ID（如果有）
+        if self.arxiv_id:
+            result["arxiv_id"] = self.arxiv_id
+
+        # 添加版本映射（如果有）
+        if self.version_mapping:
+            result["version_mapping"] = self.version_mapping
 
         return result
 
@@ -231,8 +241,29 @@ class SemanticScholarSearcher:
 
         # 提取 DOI（用于从 CrossRef 获取完整 BibTeX）
         doi = ""
+        arxiv_id = ""
+        version_mapping = {}
         if hasattr(paper, 'externalIds') and paper.externalIds:
             doi = paper.externalIds.get('DOI', '')
+            arxiv_id = paper.externalIds.get('ArXiv', '')
+
+            # 构建版本映射：arXiv 论文可能已正式发表
+            if arxiv_id:
+                if doi:
+                    # 同时有 arXiv ID 和正式 DOI，说明已正式发表
+                    version_mapping = {
+                        'arxiv_id': arxiv_id,
+                        'arxiv_doi': f'10.48550/arXiv.{arxiv_id}',
+                        'official_doi': doi,
+                        'status': 'published'
+                    }
+                else:
+                    # 只有 arXiv ID，是预印本
+                    version_mapping = {
+                        'arxiv_id': arxiv_id,
+                        'arxiv_doi': f'10.48550/arXiv.{arxiv_id}',
+                        'status': 'preprint'
+                    }
 
         # 查询期刊分区信息
         journal_ranking = {}
@@ -252,7 +283,9 @@ class SemanticScholarSearcher:
             citation_count=citation_count,
             paper_id=paper_id,
             doi=doi,
-            journal_ranking=journal_ranking
+            journal_ranking=journal_ranking,
+            arxiv_id=arxiv_id,
+            version_mapping=version_mapping
         )
 
 

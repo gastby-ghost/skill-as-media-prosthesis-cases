@@ -83,6 +83,12 @@ search_expressions:
     - 作者2
   year: '2024'         # 年份（统一：在顶层）
   bibtex: "@article{...}"  # BibTeX（统一：在顶层，不在 detail 内）
+  arxiv_id: '2306.04025'  # arXiv ID（可选，用于版本匹配）
+  version_mapping:        # arXiv 与正式版本映射（可选）
+    arxiv_id: '2306.04025'
+    arxiv_doi: '10.48550/arXiv.2306.04025'
+    official_doi: '10.1234/example.2024.001'  # 正式发表后的 DOI
+    status: 'published'  # preprint 或 published
 ```
 
 **detail 字段（详细信息）**：
@@ -109,6 +115,8 @@ search_expressions:
 | BibTeX | `detail.bibtex` | `bibtex` 在顶层 | `bibtex` 在顶层 ✅ |
 | 摘要 | `detail.abstract` | `detail.abstract` | `detail.abstract` ✅ |
 | 关键词 | `detail.keywords` | `detail.keywords` | `detail.keywords` ✅ |
+| arXiv ID | ❌ 缺失 | ❌ 在 externalIds | `arxiv_id` 在顶层 ✅ |
+| 版本映射 | ❌ 缺失 | ❌ 缺失 | `version_mapping` 在顶层 ✅ |
 
 ## 迁移路径
 
