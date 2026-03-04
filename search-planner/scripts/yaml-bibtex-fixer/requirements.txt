@@ -1,6 +1,0 @@
-playwright>=1.40.0
-lxml>=4.9.0
-click>=8.0.0
-ddddocr>=1.4.11
-pypinyin>=0.55.0
-pyyaml>=6.0

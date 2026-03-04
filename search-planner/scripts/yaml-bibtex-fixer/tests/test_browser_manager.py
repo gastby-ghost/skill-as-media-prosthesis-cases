@@ -1,1 +1,0 @@
-# tests for browser manager
