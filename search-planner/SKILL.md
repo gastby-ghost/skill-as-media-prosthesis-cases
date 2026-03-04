@@ -111,7 +111,7 @@ uv run python .claude/skills/search-planner/scripts/run_foundational_search.py \
 
 ### 阶段3-4（一般论文检索）
 ```bash
-uv run python .claude/skills/search-planner/scripts/run_search_pipeline.py \
+uv run python -m shared.scripts.search_pipeline \
     --topic-dir topics/<选题名称> \
     --iteration <N>
 ```
@@ -147,7 +147,7 @@ uv run python .claude/skills/search-planner/scripts/run_search_pipeline.py \
 | 脚本 | 预期执行时间 | 超时设置 |
 |------|-------------|----------|
 | `run_foundational_search.py` | 5-15 分钟 | 30 分钟 |
-| `run_search_pipeline.py` | 5-15 分钟 | 30 分钟 |
+| `shared.scripts.search_pipeline` | 5-15 分钟 | 30 分钟 |
 | `merge_search_results.py` | 1-5 分钟 | 30 分钟 |
 | `s2_searcher.py` | 5-15 分钟 | 30 分钟 |
 | CNKI 检索脚本 | 10-20 分钟 | 30 分钟 |
@@ -157,7 +157,7 @@ uv run python .claude/skills/search-planner/scripts/run_search_pipeline.py \
 ```python
 # 使用 Bash tool 时设置 timeout 参数
 Bash(
-    command="uv run python .claude/skills/search-planner/scripts/run_search_pipeline.py --topic-dir topics/xxx --iteration 1",
+    command="uv run python -m shared.scripts.search_pipeline --topic-dir topics/xxx --iteration 1",
     timeout=1800000  # 30 分钟 = 30 * 60 * 1000 ms
 )
 ```
@@ -234,7 +234,7 @@ Task(
     subagent_type="Bash",
     prompt=f"""执行查找并分析任务（阶段3-4）：
 
-uv run python /home/shan/Humans_Mechines_Evolution/.claude/skills/search-planner/scripts/run_search_pipeline.py \\
+uv run python -m shared.scripts.search_pipeline \\
     --topic-dir {topic_dir} \\
     --iteration {iteration}
 """,
