@@ -69,12 +69,16 @@ description: 智能检索执行系统 - Claude 直接调用 CNKI 和 Semantic Sc
 
 ### 阶段1（奠基性论文检索）
 ```bash
+cd /home/shan/Humans_Mechines_Evolution
+PYTHONPATH=/home/shan/Humans_Mechines_Evolution/.claude/skills \
 uv run python -m shared.scripts.foundational_search_pipeline \
     --topic-dir topics/<选题名称>
 ```
 
 ### 阶段3-4（一般论文检索）
 ```bash
+cd /home/shan/Humans_Mechines_Evolution
+PYTHONPATH=/home/shan/Humans_Mechines_Evolution/.claude/skills \
 uv run python -m shared.scripts.search_pipeline \
     --topic-dir topics/<选题名称> \
     --iteration <N>
