@@ -65,9 +65,11 @@ description: 智能检索执行系统 - Claude 直接调用 CNKI 和 Semantic Sc
 
 ## 整合脚本
 
+> **所有脚本位于 `shared/scripts/` 目录**，详见 [shared/CLAUDE.md](../shared/CLAUDE.md)
+
 ### 阶段1（奠基性论文检索）
 ```bash
-uv run python .claude/skills/search-planner/scripts/run_foundational_search.py \
+uv run python -m shared.scripts.foundational_search_pipeline \
     --topic-dir topics/<选题名称>
 ```
 
