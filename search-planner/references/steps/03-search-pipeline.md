@@ -72,36 +72,8 @@ uv run python .claude/skills/search-planner/scripts/run_search_pipeline.py \
 
 ## 执行方式
 
-- **是否使用 subagent**: 是（必须）
-- **原因**: 检索+分析+生成是完整流程，不应占用主任务上下文
+直接运行整合脚本即可。
 
 ## 执行时间
 
 - **预期时间**：5-15分钟（取决于检索结果数量）
-- **建议超时**：**30分钟**（1800000ms）
-
-## 正确用法
-
-```python
-Task(
-    subagent_type="Bash",
-    prompt="""执行查找并分析任务（阶段3-4）：
-
-**当前状态**：
-- 选题目录：{topic_dir}
-- 迭代轮次：{iteration}
-
-**执行命令**：
-uv run python /home/shan/Humans_Mechines_Evolution/.claude/skills/search-planner/scripts/run_search_pipeline.py \\
-    --topic-dir {topic_dir} \\
-    --iteration {iteration}
-""",
-    description="执行检索+分析+总结流程"
-)
-```
-
-**注意**：
-- 使用**绝对路径**调用脚本，避免路径解析问题
-- `topic_dir` 使用完整路径（如 `/home/shan/Humans_Mechines_Evolution/topics/选题名称`）
-- 无需在 Task 中设置超时，subagent 会自动处理长时间任务
-```

@@ -28,7 +28,7 @@ description: 智能检索执行系统 - Claude 直接调用 CNKI 和 Semantic Sc
    ↓
 阶段2. 检索策略生成 → search-strategy-v{N}.md
    ↓
-阶段3-4. 检索+分析（⚠️ 必须使用 subagent）
+阶段3-4. 检索+分析
    ↓
 阶段5. 覆盖度评估 → 继续迭代或合并
    ↓
@@ -82,27 +82,14 @@ uv run python -m shared.scripts.search_pipeline \
 
 ## 阶段详细文档
 
-| 阶段 | 任务 | 参考文档 | 使用 subagent |
-|------|------|----------|---------------|
-| 阶段0 | 奠基性资源识别 | [00-foundational-resources.md](references/steps/00-foundational-resources.md) | 否 |
-| 阶段1 | 奠基性论文检索 | [01-foundational-search.md](references/steps/01-foundational-search.md) | 是 |
-| 阶段2 | 检索策略生成 | [02-retrieval-strategy.md](references/steps/02-retrieval-strategy.md) | 否 |
-| **阶段3-4** | **检索+分析** | [03-search-pipeline.md](references/steps/03-search-pipeline.md) | **是（必须）** |
-| 阶段5 | 覆盖度评估 | [06-optimization-decision.md](references/steps/06-optimization-decision.md) | 否 |
-| 阶段6-7 | 合并与下载 | [07-merge-download.md](references/steps/07-merge-download.md) | 否 |
-
-## 执行配置
-
-**所有脚本超时：30 分钟**
-
-```python
-# 阶段3-4 必须使用 subagent
-Task(
-    subagent_type="Bash",
-    prompt=f"""uv run python -m shared.scripts.search_pipeline --topic-dir {topic_dir} --iteration {iteration}""",
-    description="执行检索+分析+总结流程"
-)
-```
+| 阶段 | 任务 | 参考文档 |
+|------|------|----------|
+| 阶段0 | 奠基性资源识别 | [00-foundational-resources.md](references/steps/00-foundational-resources.md) |
+| 阶段1 | 奠基性论文检索 | [01-foundational-search.md](references/steps/01-foundational-search.md) |
+| 阶段2 | 检索策略生成 | [02-retrieval-strategy.md](references/steps/02-retrieval-strategy.md) |
+| 阶段3-4 | 检索+分析 | [03-search-pipeline.md](references/steps/03-search-pipeline.md) |
+| 阶段5 | 覆盖度评估 | [06-optimization-decision.md](references/steps/06-optimization-decision.md) |
+| 阶段6-7 | 合并与下载 | [07-merge-download.md](references/steps/07-merge-download.md) |
 
 ## 停止条件
 

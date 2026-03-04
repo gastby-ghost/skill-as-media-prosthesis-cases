@@ -56,8 +56,7 @@ uv run python .claude/skills/search-planner/scripts/run_foundational_search.py \
 
 ## 执行方式
 
-- **是否使用 subagent**: **是（必须）**
-- **原因**: 检索任务生成 + 检索 + 分析 + 总结是完整流程
+直接运行整合脚本即可。
 
 ## 检索式生成（自动）
 
