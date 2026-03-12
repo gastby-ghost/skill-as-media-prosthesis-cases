@@ -68,6 +68,13 @@ description: 智能检索执行系统 - Claude 直接调用 CNKI 和 Semantic Sc
 
 > **所有脚本位于 `shared/scripts/` 目录**，详见 [shared/CLAUDE.md](../shared/CLAUDE.md)
 
+### 超时配置
+
+> **⚠️ 重要**：知网检索可能因网络或反爬检测导致长时间等待。所有检索脚本默认使用 **20 分钟超时**。
+>
+> - 如遇超时，可使用 `--timeout` 参数延长（如 `--timeout 1800` 设为 30 分钟）
+> - 知网页面加载和结果等待默认 **60 秒**超时
+
 ### 阶段1（奠基性论文检索）
 ```bash
 cd /home/shan/Humans_Mechines_Evolution
