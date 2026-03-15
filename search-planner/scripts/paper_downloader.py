@@ -47,6 +47,12 @@ def truncate(text: str, limit: int = 200) -> str:
     return text[: limit - 3] + "..."
 
 
+def paper_uid(title: str, url: str) -> str:
+    """生成论文唯一标识符：基于标题和URL的短哈希。"""
+    content = f"{title}|{url}"
+    return hashlib.md5(content.encode("utf-8")).hexdigest()[:12]
+
+
 def normalize_papers(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
     papers: list[dict[str, Any]] = []
     for index, entry in enumerate(entries, start=1):
@@ -56,9 +62,11 @@ def normalize_papers(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
         url = get_field(entry, "url")
         year = get_field(entry, "year")
         abstract = get_field(entry, "abstract")
+        uid = paper_uid(title, url)
         papers.append(
             {
                 "index": index,
+                "uid": uid,
                 "title": title,
                 "journal": journal,
                 "grade": grade or "未评估",
@@ -85,8 +93,9 @@ def render_rows(papers: list[dict[str, Any]]) -> str:
         journal = html.escape(paper["journal"])
         year = html.escape(paper["year"] or "")
         grade = html.escape(paper["grade"])
+        uid = paper["uid"]
         row = [
-            f'<tr data-grade="{grade}" data-index="{paper["index"]}" id="row-{paper["index"]}">',
+            f'<tr data-grade="{grade}" data-uid="{uid}" id="row-{uid}">',
             f"<td>{paper['index']}</td>",
             '<td class="title-cell">',
             f'<span class="title">{title}</span>',
@@ -105,8 +114,8 @@ def render_rows(papers: list[dict[str, Any]]) -> str:
             href = html.escape(paper["pdf_url"], quote=True)
             row.append(
                 f'<a href="{href}" target="_blank" rel="noopener noreferrer" '
-                f'class="download-link" id="link-{paper["index"]}" '
-                f'onclick="markAsDownloaded({paper["index"]})">📥 下载</a>'
+                f'class="download-link" id="link-{uid}" '
+                f'onclick="markAsDownloaded(\'{uid}\')">📥 下载</a>'
             )
         else:
             row.append('<span class="download-link disabled">无链接</span>')
@@ -257,10 +266,10 @@ def build_html(input_path: Path, papers: list[dict[str, Any]]) -> str:
             localStorage.setItem(STORAGE_KEY, JSON.stringify(papersList));
         }}
 
-        function markAsDownloaded(index) {{
+        function markAsDownloaded(uid) {{
             const downloaded = getDownloadedPapers();
-            if (!downloaded.includes(index)) {{
-                downloaded.push(index);
+            if (!downloaded.includes(uid)) {{
+                downloaded.push(uid);
                 saveDownloadedPapers(downloaded);
                 updateUI();
             }}
@@ -274,10 +283,10 @@ def build_html(input_path: Path, papers: list[dict[str, Any]]) -> str:
             document.getElementById('progress-percent').textContent = progress + '%';
 
             papers.forEach((paper) => {{
-                const link = document.getElementById(`link-${{paper.index}}`);
-                const row = document.getElementById(`row-${{paper.index}}`);
+                const link = document.getElementById(`link-${{paper.uid}}`);
+                const row = document.getElementById(`row-${{paper.uid}}`);
                 if (!link || !row) return;
-                if (downloaded.includes(paper.index)) {{
+                if (downloaded.includes(paper.uid)) {{
                     link.classList.add('downloaded');
                     link.textContent = '✅ 已下载';
                     row.classList.add('downloaded');
@@ -307,22 +316,22 @@ def build_html(input_path: Path, papers: list[dict[str, Any]]) -> str:
         }}
 
         function markAllAsDownloaded() {{
-            saveDownloadedPapers(papers.map((paper) => paper.index));
+            saveDownloadedPapers(papers.map((paper) => paper.uid));
             updateUI();
         }}
 
         function exportDownloadedList() {{
             const downloaded = getDownloadedPapers();
-            const downloadedPapers = papers.filter((paper) => downloaded.includes(paper.index));
-            let content = '已下载论文列表\n';
-            content += '='.repeat(81) + '\n\n';
-            content += `总计: ${{downloadedPapers.length}} 篇论文\n\n`;
+            const downloadedPapers = papers.filter((paper) => downloaded.includes(paper.uid));
+            let content = '已下载论文列表\\n';
+            content += '='.repeat(81) + '\\n\\n';
+            content += `总计: ${{downloadedPapers.length}} 篇论文\\n\\n`;
             downloadedPapers.forEach((paper) => {{
-                content += `${{paper.index}}. ${{paper.title}}\n`;
-                content += `   期刊: ${{paper.journal}}\n`;
-                content += `   年份: ${{paper.year}}\n`;
-                content += `   等级: ${{paper.grade}}\n`;
-                content += `   链接: ${{paper.url}}\n\n`;
+                content += `${{paper.index}}. ${{paper.title}}\\n`;
+                content += `   期刊: ${{paper.journal}}\\n`;
+                content += `   年份: ${{paper.year}}\\n`;
+                content += `   等级: ${{paper.grade}}\\n`;
+                content += `   链接: ${{paper.url}}\\n\\n`;
             }});
             const blob = new Blob([content], {{ type: 'text/plain;charset=utf-8' }});
             const blobUrl = URL.createObjectURL(blob);
