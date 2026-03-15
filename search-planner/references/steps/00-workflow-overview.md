@@ -1,307 +1,89 @@
-# 工作流程详细总览
+# 工作流总览
 
-## 核心改进
+## 当前可验证的阶段
 
-**重构阶段0和阶段1，明确检索目的**：
-- **阶段0**：奠基性资源识别（AI 基于领域知识直接给出）
-- **阶段1**：奠基性论文元数据检索（获取完整元数据）
-- **阶段2**：一般论文检索策略生成
-- **阶段3**：检索与分析
-- **阶段5**：覆盖度评估与优化决策
-- **阶段5**：合并与下载
+| 阶段 | 目标 | 主要执行者 | 主要产物 |
+|------|------|------------|----------|
+| 0 | 识别奠基性资源 | 模型 | `planning/foundational-resources.md` |
+| 1 | 奠基性检索 | `shared.scripts.foundational_search_pipeline` | `planning/foundational-summary.md` |
+| 2 | 生成一般检索策略 | 模型 | `planning/search-strategy-v{N}.md` |
+| 3 | 执行一般检索与总结 | `shared.scripts.search_pipeline` | `planning/search-summary-v{N}.md` |
+| 4 | 读取总结并决定是否继续 | 模型 | 继续 / 停止 |
+| 5 | 合并结果并生成下载页 | `scripts/merge_search_results.py` + `scripts/paper_downloader.py` | `merged-papers.yaml` + `merged-papers-download.html` |
 
-## 完整工作流程图
+## 主流程
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│ 阶段0: 奠基性资源识别（AI 基于领域知识直接给出）                 │
-│    参见：[00-foundational-resources.md](00-foundational-resources.md) │
-│    ├─ 识别奠基性书籍（AI 直接给出）                            │
-│    └─ 识别奠基性论文（AI 直接给出标题/作者）                   │
-│    输入：exploration/*（按优先级动态加载）                       │
-│    输出：foundational-resources.md                              │
-└────────────────────────────┬────────────────────────────────────┘
-                             ↓
-┌─────────────────────────────────────────────────────────────────┐
-│ 阶段1: 奠基性论文元数据检索                                      │
-│    参见：[01-foundational-search.md](01-foundational-search.md) │
-│    ├─ 检索目的：获取完整元数据（DOI、摘要、引用数）            │
-│    ├─ 检索方式：基于已知标题精准检索                           │
-│    └─ 输出：填充文献矩阵所需信息                                │
-│    输入：foundational-resources.md                              │
-│    输出：temp/foundational/foundational-papers.yaml             │
-│           temp/foundational/foundational-summary.md             │
-└────────────────────────────┬────────────────────────────────────┘
-                             ↓
-┌─────────────────────────────────────────────────────────────────┐
-│ 阶段2: 一般论文检索策略生成（Claude）                            │
-│    参见：[02-retrieval-strategy.md](02-retrieval-strategy.md)   │
-│    ├─ 检索策略：主题词组合                                      │
-│    └─ 时间范围：2010-至今                                       │
-│    输入：foundational-resources.md + exploration/*              │
-│    输出：search-strategy-v{N}.md                                │
-└────────────────────────────┬────────────────────────────────────┘
-                             ↓
-┌─────────────────────────────────────────────────────────────────┐
-│ 阶段3: 检索与分析（整合脚本）                                    │
-│    参见：[03-search-pipeline.md](03-search-pipeline.md)         │
-│    整合脚本：run_search_pipeline.py                             │
-│    ├─ 阶段3: 执行检索（CNKI + Semantic Scholar）                │
-│    ├─ 阶段4a: 智能分析（DeepSeek API并发，自动删除P2/P3）        │
-│    └─ 阶段4b: 生成检索总结（为覆盖度评估提供上下文）             │
-│    输入：search-strategy-v{N}.md                                │
-│    输出：*.yaml（仅P0/P1）, search-summary-v{N}.md               │
-└────────────────────────────┬────────────────────────────────────┘
-                             ↓
-┌─────────────────────────────────────────────────────────────────┐
-│ 阶段5: 覆盖度评估与优化决策（Claude 自动判断）                   │
-│    参见：[06-optimization-decision.md](06-optimization-decision.md) │
-│    ├─ 按方向评估检索覆盖度（核心改进）                          │
-│    ├─ 识别空白方向（确实没有文章）                              │
-│    ├─ 评估检索饱和度                                            │
-│    └─ 决定优化策略：                                            │
-│       ├─ ✅ 达标 → 停止迭代，进入下一步                          │
-│       └─ ⚠️ 未达标 → 回到阶段2，生成优化后的检索策略（循环）     │
-│    输入：search-summary-v{N}.md                                 │
-│    输出：决策（继续/停止）                                       │
-└────────────────────────────┬────────────────────────────────────┘
-                             ↓ (达标后)
-┌─────────────────────────────────────────────────────────────────┐
-│ 阶段5: 合并与下载                                                │
-│    参见：[07-merge-download.md](07-merge-download.md)           │
-│    ├─ 合并：奠基性论文 + 所有迭代的一般论文                      │
-│    └─ 去重并输出 merged-papers.yaml                             │
-│    输入：temp/foundational/ + temp/iter-*/                       │
-│    输出：merged-papers.yaml + merged-papers-download.html       │
-└─────────────────────────────────────────────────────────────────┘
+```text
+research-proposal.md + idea-log.md
+  -> 阶段0: foundational-resources.md
+  -> 阶段1: foundational-summary.md + temp/foundational/*.yaml
+  -> 阶段2: search-strategy-vN.md
+  -> 阶段3: temp/iter-N/*.yaml + search-summary-vN.md
+  -> 阶段4: 继续 or 停止
+  -> 阶段5: merged-papers.yaml + merged-papers-download.html
 ```
 
-**迭代循环**：阶段2 → 阶段3 → 阶段4 → （如需继续）→ 阶段2
+## 标准命令
 
----
+在仓库根目录执行：
 
-## 阶段详细说明
-
-### 阶段0: 奠基性资源识别（Claude 主任务）
-
-**核心原则**：奠基性书籍和论文是 AI 直接知道的，不是通过检索得到的。
-
-**输入（动态加载）**：
-
-**优先级1（必须加载）**：
-- `exploration/research-proposal.md` - 研究方案
-- `exploration/idea-log.md` - 选题想法
-
-**优先级2（高优先级，存在则加载）**：
-- `exploration/literature-matrix.md` - 文献整理矩阵
-- `exploration/research-gap.md` - 研究空白识别
-- `exploration/conversation-position.md` - 学术对话定位
-
-**输出**：
-- `planning/foundational-resources.md` - 奠基性资源清单
-  - 奠基性书籍（AI 直接给出）
-  - 奠基性论文候选（需要定向检索）
-
-**执行方式**：
-- 由 Claude 直接执行，基于领域知识识别
-
----
-
-### 阶段1: 奠基性论文定向检索
-
-**核心原则**：奠基性论文使用精准检索策略，与一般论文检索完全不同。
-
-**输入**：
-- `planning/foundational-resources.md` - 奠基性资源清单
-
-**输出**：
-- `planning/temp/foundational/foundational-papers.yaml` - 奠基性论文（P1 以上）
-- `planning/temp/foundational/foundational-summary.md` - v0 版总结
-
-**检索策略**：
-| 维度 | 奠基性论文检索 | 一般论文检索 |
-|------|----------------|--------------|
-| 检索策略 | 核心概念/关键词组合（不限制作者/年份/数量） | 主题词组合 |
-| 时间范围 | 不限制 | 2010-至今 |
-| 评级方式 | DeepSeek 验证（P1 以上） | DeepSeek 分析 |
-
-**执行方式**：
-- 使用整合脚本执行
-
----
-
-### 阶段2: 一般论文检索策略生成（Claude 主任务）
-
-**核心原则**：一般论文使用主题词组合检索近些年的论文。
-
-**输入**：
-- `planning/foundational-resources.md` - 奠基性资源清单
-- `exploration/*` - 研究上下文
-
-**输出**：
-- `planning/search-strategy-v{N}.md` - 检索策略文档
-
-**执行方式**：
-- 由 Claude 直接执行，需要理解研究背景生成检索方向
-
----
-
-### 阶段3: 检索与分析（整合脚本）
-
-**输入**：
-- `planning/search-strategy-v{N}.md` - 检索策略文档
-
-**输出**：
-- `planning/temp/iter-{N}/*.yaml` - 检索结果（只保留 P0/P1）
-- `planning/search-summary-v{N}.md` - 检索总结
-
-**执行方式**：
-- 使用整合脚本执行
-
----
-
-### 阶段5: 覆盖度评估与优化决策（Claude 主任务）
-
-**核心改进**：停止条件不再通过简单数量限制，而是基于覆盖度评估。
-
-**输入**：
-- `planning/search-summary-v{N}.md` - 检索总结
-
-**输出**：
-- 决策：继续迭代 或 停止迭代
-
-**评估维度**：
-
-| 维度 | 说明 |
-|------|------|
-| **方向覆盖度** | 每个预设方向是否有充分覆盖 |
-| **空白方向识别** | 某方向是否确实没有文章 |
-| **检索饱和度** | 连续 2 轮高质量论文增长是否停滞 |
-| **总量上限** | 累计高质量论文 ≤ 300 篇 |
-
-**停止条件（满足以下全部条件）**：
-1. 覆盖度达标：所有预设方向都有充分覆盖（或有明确理由说明某方向确实无文章）
-2. 质量饱和：连续 2 轮高质量论文增长 < 10%
-3. 检索策略穷尽：所有预设方向都已尝试检索
-4. 总量未超限：累计高质量论文（P0+P1）≤ 300 篇
-
-**执行方式**：
-- 由 Claude 直接决策，便于协调迭代流程
-
----
-
-### 阶段5: 合并与下载
-
-**输入**：
-- `planning/temp/foundational/` - 奠基性论文
-- `planning/temp/iter-*/` - 所有迭代的一般论文
-
-**输出**：
-- `planning/merged-papers.yaml` - 合并后的论文列表（已去重）
-- `planning/merged-papers-download.html` - 交互式下载页面
-
-**执行方式**：
-- 阶段6（合并）：使用脚本自动合并
-- 阶段7（下载）：需要用户确认
-
----
-
-## 数据流图
-
-```
-exploration/*（研究上下文）
-    ↓
-[阶段0] AI 基于领域知识直接给出奠基资源
-    ↓
-foundational-resources.md（包含论文标题/作者）
-    ├─→ [阶段1] 精准检索获取元数据 → foundational-papers.yaml
-    │
-    └─→ [阶段2] 一般论文检索策略生成 → search-strategy-v1.md
-            ↓
-        [阶段3] 检索与分析（整合脚本）
-            ├─→ 检索结果 YAML 文件（含 grade/reason）
-            └─→ search-summary-v1.md
-            ↓
-        [阶段4] 覆盖度评估
-            ↓
-            ├─ 达标 → 进入合并
-            └─ 未达标 → search-strategy-v2.md → 回到阶段3
-            ↓
-        [阶段5] 合并与下载
-            ↓
-        material/*.pdf
+```bash
+export PYTHONPATH=.claude/skills
 ```
 
-## 目录结构示例
+### 奠基性检索
 
-```
-topics/媒介物质性研究/
-├── exploration/
-│   ├── research-proposal.md
-│   └── idea-log.md
-│
-├── planning/
-│   ├── foundational-resources.md       # 阶段0生成
-│   │
-│   ├── search-strategy-v1.md           # 阶段2生成
-│   ├── search-strategy-v2.md           # 第2轮迭代生成
-│   │
-│   ├── search-summary-v1.md            # 阶段4生成
-│   ├── search-summary-v2.md            # 第2轮迭代生成
-│   │
-│   ├── merged-papers.yaml              # 阶段6生成
-│   │
-│   └── temp/
-│       ├── foundational/               # 阶段1输出
-│       │   └── foundational-papers.yaml
-│       │
-│       ├── iter-1/                     # 第1轮迭代
-│       │   ├── search_tasks.json
-│       │   └── *.yaml
-│       │
-│       └── iter-2/                     # 第2轮迭代
-│           ├── search_tasks.json
-│           └── *.yaml
-│
-└── material/
-    ├── 论文1.pdf
-    └── ...
+```bash
+PYTHONPATH=.claude/skills \
+uv run python -m shared.scripts.foundational_search_pipeline \
+  --topic-dir topics/<选题名称>
 ```
 
-## 关键设计原则
+### 一般检索
 
-### 1. 奠基资源识别与检索目的（核心原则）
+```bash
+PYTHONPATH=.claude/skills \
+uv run python -m shared.scripts.search_pipeline \
+  --topic-dir topics/<选题名称> \
+  --iteration <N>
+```
 
-| 维度 | 奠基性书籍 | 奠基性论文 | 一般论文 |
-|------|------------|------------|----------|
-| **识别方式** | AI 直接给出书名/作者 | AI 直接给出标题/作者 | 主题词组合检索 |
-| **检索目的** | 无需检索 | 获取完整元数据 | 发现新论文 |
-| **AI 知识** | 基于领域知识 | 基于领域知识 | 通过检索发现 |
+### 合并与下载
 
-**核心原则**：
-- **奠基性书籍**：AI 基于领域知识直接给出（无需检索）
-- **奠基性论文**：AI 基于领域知识直接给出标题/作者，检索目的是获取完整元数据
-- **一般论文**：通过主题词组合检索发现
+```bash
+PYTHONPATH=.claude/skills \
+uv run python .claude/skills/search-planner/scripts/merge_search_results.py \
+  --planning-dir topics/<选题名称>/planning
 
-### 2. 覆盖度评估替代数量限制
+PYTHONPATH=.claude/skills \
+uv run python .claude/skills/search-planner/scripts/paper_downloader.py \
+  -i topics/<选题名称>/planning/merged-papers.yaml
+```
 
-**原问题**：通过简单数量限制（50-100 篇）会导致：
-- 某些方向过度覆盖，某些方向完全遗漏
-- 无法识别"确实没有文章"的方向
-- 检索不够全面
+## 决策点
 
-**新方案**：通过覆盖度评估：
-- 每个方向都有明确的覆盖目标
-- 可以识别"确实没有文章"的方向
-- 确保检索的全面性
+### 什么时候回到阶段2
 
-### 3. 总量上限提高到 300 篇
+满足任一条件即可继续迭代：
 
-**原上限（50-100 篇）过低**：
-- 学术研究需要广泛的文献基础
-- 不同方向的论文数量差异很大
+- `search-summary-v{N}.md` 判定存在 2 个以上薄弱维度
+- Theory 或 Object 维度仍明显不足
+- 当前轮次只补到了局部主题，未形成完整覆盖
 
-**新上限（300 篇）**：
-- 足够支持深入的文献综述
-- 与主流学术实践一致
-- 仍然在可管理的范围内
+### 什么时候停止并进入阶段5
+
+通常同时满足以下条件才停止：
+
+- TOMT 四个维度基本达到充分覆盖
+- 新增高质量论文增速明显下降
+- 剩余缺口属于新兴议题或检索范围外边角问题
+
+## 默认读取顺序
+
+1. `00-foundational-resources.md`
+2. `01-foundational-search.md`
+3. `02-retrieval-strategy.md`
+4. `03-search-pipeline.md`
+5. `06-optimization-decision.md`
+6. `07-merge-download.md`
+7. `08-iteration-management.md`

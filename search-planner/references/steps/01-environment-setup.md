@@ -1,42 +1,30 @@
-# 环境准备（首次使用必需）
+# 环境准备
 
-## 安装步骤
+## 最低要求
+
+在仓库根目录准备以下条件：
+
+1. `.env` 中存在 `DEEPSEEK_API_KEY`
+2. 已安装 shared 模块依赖
+3. 已安装 Playwright 浏览器
+
+## 安装命令
 
 ```bash
-# 1. 确保在项目根目录（包含 .venv 的目录）
-cd <项目根目录>
-
-# 2. 配置 DeepSeek API Key
-echo "DEEPSEEK_API_KEY=your_api_key_here" >> .env
-
-# 3. 安装 CNKI 工具依赖（使用根目录 .venv）
-uv pip install -r .claude/skills/search-planner/scripts/cnki-search-tool/requirements.txt
-
-# 4. 安装 Playwright 浏览器
+uv pip install -r .claude/skills/shared/requirements.txt
 uv run playwright install
-
-# 5. 安装 Semantic Scholar 工具依赖
-uv pip install -r .claude/skills/search-planner/scripts/paper-search-tool/requirements.txt
-
-# 6. 安装 DeepSeek 分析工具依赖
-uv pip install -r .claude/skills/search-planner/scripts/requirements.txt
 ```
 
-## 获取 DeepSeek API Key
+## 可选环境变量
 
-- 访问 https://platform.deepseek.com/
-- 注册并创建 API Key
-- 将 API Key 添加到 `.env` 文件
+- `OPENALEX_API_KEY`: OpenAlex 配额优化，可选
+- `CNKI_API_KEY`: 只有底层实现需要时才会读取；多数检索流程不要求手动设置
 
-## 验证安装
+## 验证命令
 
 ```bash
-# 验证 DeepSeek API Key 是否配置
-grep DEEPSEEK_API_KEY .env
-
-# 验证 CNKI 工具
-uv run python .claude/skills/search-planner/scripts/cnki-search-tool/main.py --help
-
-# 验证 Semantic Scholar 工具
-uv run python .claude/skills/search-planner/scripts/paper-search-tool/search_papers.py --help
+PYTHONPATH=.claude/skills uv run python -m shared.scripts.foundational_search_pipeline --help
+PYTHONPATH=.claude/skills uv run python -m shared.scripts.search_pipeline --help
 ```
+
+如果这里只是做文档规划而不执行脚本，可以不安装依赖，但不要在说明里假装某个命令已经验证成功。

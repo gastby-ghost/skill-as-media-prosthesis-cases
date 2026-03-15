@@ -1,0 +1,266 @@
+#!/usr/bin/env python3
+"""Merge retained search results into planning/merged-papers.yaml."""
+
+from __future__ import annotations
+
+import argparse
+import copy
+import re
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+GRADE_ORDER = {"P0": 0, "P1": 1, "P2": 2, "P3": 3}
+
+
+def load_yaml(path: Path) -> Any:
+    with open(path, "r", encoding="utf-8") as handle:
+        return yaml.safe_load(handle)
+
+
+def dump_yaml(path: Path, data: Any) -> None:
+    with open(path, "w", encoding="utf-8") as handle:
+        yaml.safe_dump(data, handle, allow_unicode=True, sort_keys=False, width=120)
+
+
+def normalize_title(title: str) -> str:
+    title = (title or "").strip().lower()
+    title = re.sub(r"[^\w\s]", "", title, flags=re.UNICODE)
+    return " ".join(title.split())
+
+
+def normalize_scalar(value: Any) -> str:
+    return str(value or "").strip().lower()
+
+
+def paper_key(paper: dict[str, Any]) -> str:
+    doi = normalize_scalar(paper.get("doi") or paper.get("detail", {}).get("doi"))
+    if doi:
+        return f"doi:{doi}"
+
+    arxiv_id = normalize_scalar(paper.get("arxiv_id") or paper.get("detail", {}).get("arxiv_id"))
+    if arxiv_id:
+        return f"arxiv:{arxiv_id}"
+
+    title_key = normalize_title(paper.get("title", ""))
+    if title_key:
+        return f"title:{title_key}"
+
+    return ""
+
+
+def grade_rank(paper: dict[str, Any]) -> int:
+    return GRADE_ORDER.get(str(paper.get("grade") or "").strip(), 99)
+
+
+def content_score(value: Any) -> int:
+    if isinstance(value, dict):
+        return sum(content_score(v) for v in value.values())
+    if isinstance(value, list):
+        return sum(content_score(v) for v in value)
+    return 1 if str(value or "").strip() else 0
+
+
+def merge_missing(preferred: dict[str, Any], fallback: dict[str, Any]) -> dict[str, Any]:
+    result = copy.deepcopy(preferred)
+
+    for key, fallback_value in fallback.items():
+        preferred_value = result.get(key)
+
+        if isinstance(preferred_value, dict) and isinstance(fallback_value, dict):
+            result[key] = merge_missing(preferred_value, fallback_value)
+            continue
+
+        if isinstance(preferred_value, list) and isinstance(fallback_value, list):
+            if not preferred_value and fallback_value:
+                result[key] = copy.deepcopy(fallback_value)
+            continue
+
+        if preferred_value in (None, "", [], {}):
+            result[key] = copy.deepcopy(fallback_value)
+
+    return result
+
+
+def choose_paper(existing: dict[str, Any], incoming: dict[str, Any]) -> dict[str, Any]:
+    existing_rank = grade_rank(existing)
+    incoming_rank = grade_rank(incoming)
+
+    if incoming_rank < existing_rank:
+        return merge_missing(incoming, existing)
+    if existing_rank < incoming_rank:
+        return merge_missing(existing, incoming)
+
+    existing_score = content_score(existing)
+    incoming_score = content_score(incoming)
+    if incoming_score > existing_score:
+        return merge_missing(incoming, existing)
+    return merge_missing(existing, incoming)
+
+
+def extract_papers(data: Any) -> list[dict[str, Any]]:
+    if data is None:
+        return []
+
+    if isinstance(data, list):
+        return [item for item in data if isinstance(item, dict)]
+
+    if isinstance(data, dict):
+        if isinstance(data.get("papers"), list):
+            return [item for item in data["papers"] if isinstance(item, dict)]
+        if isinstance(data.get("articles"), list):
+            return [item for item in data["articles"] if isinstance(item, dict)]
+        if isinstance(data.get("search_expressions"), list):
+            papers: list[dict[str, Any]] = []
+            for expr in data["search_expressions"]:
+                if not isinstance(expr, dict):
+                    continue
+                source = expr.get("source")
+                for article in expr.get("articles", []) or []:
+                    if not isinstance(article, dict):
+                        continue
+                    paper = copy.deepcopy(article)
+                    if source and not paper.get("source"):
+                        paper["source"] = source
+                    papers.append(paper)
+            return papers
+
+    return []
+
+
+def should_keep(paper: dict[str, Any], include_low_grade: bool) -> bool:
+    grade = str(paper.get("grade") or "").strip()
+    if include_low_grade:
+        return True
+    return grade in {"P0", "P1"}
+
+
+def annotate_paper(paper: dict[str, Any], yaml_file: Path, iteration: int | None) -> dict[str, Any]:
+    annotated = copy.deepcopy(paper)
+    annotated.setdefault("source_file", yaml_file.name)
+    if iteration is not None and annotated.get("iteration") in (None, ""):
+        annotated["iteration"] = iteration
+    return annotated
+
+
+def discover_result_files(planning_dir: Path) -> list[tuple[Path, int | None]]:
+    result: list[tuple[Path, int | None]] = []
+
+    foundational_dir = planning_dir / "temp" / "foundational"
+    if foundational_dir.exists():
+        for path in sorted(foundational_dir.glob("*.yaml")):
+            result.append((path, None))
+
+    for iter_dir in sorted((planning_dir / "temp").glob("iter-*"), key=lambda p: int(p.name.split("-")[-1])):
+        try:
+            iteration = int(iter_dir.name.split("-")[-1])
+        except ValueError:
+            iteration = None
+        for path in sorted(iter_dir.glob("*.yaml")):
+            result.append((path, iteration))
+
+    return result
+
+
+def merge_results(planning_dir: Path, output_file: Path, include_existing: bool, include_low_grade: bool) -> dict[str, Any]:
+    merged: list[dict[str, Any]] = []
+    index_map: dict[str, int] = {}
+    added = 0
+    updated = 0
+    scanned_files = 0
+    scanned_papers = 0
+
+    if include_existing and output_file.exists():
+        existing_papers = extract_papers(load_yaml(output_file))
+        for paper in existing_papers:
+            key = paper_key(paper)
+            if not key:
+                continue
+            if key not in index_map:
+                index_map[key] = len(merged)
+                merged.append(paper)
+            else:
+                current_index = index_map[key]
+                merged[current_index] = choose_paper(merged[current_index], paper)
+
+    for yaml_file, iteration in discover_result_files(planning_dir):
+        scanned_files += 1
+        for paper in extract_papers(load_yaml(yaml_file)):
+            if not should_keep(paper, include_low_grade):
+                continue
+            scanned_papers += 1
+            paper = annotate_paper(paper, yaml_file, iteration)
+            key = paper_key(paper)
+            if not key:
+                continue
+
+            if key not in index_map:
+                index_map[key] = len(merged)
+                merged.append(paper)
+                added += 1
+                continue
+
+            current_index = index_map[key]
+            current_paper = merged[current_index]
+            chosen = choose_paper(current_paper, paper)
+            if chosen != current_paper:
+                merged[current_index] = chosen
+                updated += 1
+
+    dump_yaml(output_file, merged)
+
+    grade_counts = Counter(str(paper.get("grade") or "未评估") for paper in merged)
+    return {
+        "output_file": output_file,
+        "total": len(merged),
+        "added": added,
+        "updated": updated,
+        "scanned_files": scanned_files,
+        "scanned_papers": scanned_papers,
+        "grade_counts": grade_counts,
+    }
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="合并检索结果为 merged-papers.yaml")
+    parser.add_argument("--planning-dir", required=True, help="planning 目录路径，例如 topics/选题/planning")
+    parser.add_argument("--output", help="输出文件路径，默认 <planning-dir>/merged-papers.yaml")
+    parser.add_argument("--no-existing", action="store_true", help="忽略已有 merged-papers.yaml，从 temp 目录重建")
+    parser.add_argument("--include-low-grade", action="store_true", help="同时保留 P2/P3 论文")
+    return parser.parse_args()
+
+
+def main() -> int:
+    args = parse_args()
+    planning_dir = Path(args.planning_dir).resolve()
+    output_file = Path(args.output).resolve() if args.output else planning_dir / "merged-papers.yaml"
+
+    if not planning_dir.exists():
+        print(f"错误: planning 目录不存在: {planning_dir}")
+        return 1
+
+    summary = merge_results(
+        planning_dir=planning_dir,
+        output_file=output_file,
+        include_existing=not args.no_existing,
+        include_low_grade=args.include_low_grade,
+    )
+
+    print(f"输出文件: {summary['output_file']}")
+    print(f"扫描 YAML 文件: {summary['scanned_files']}")
+    print(f"扫描论文条目: {summary['scanned_papers']}")
+    print(f"新增论文: {summary['added']}")
+    print(f"更新论文: {summary['updated']}")
+    print(f"总论文数: {summary['total']}")
+    print("等级分布:")
+    for grade in ["P0", "P1", "P2", "P3", "未评估"]:
+        count = summary["grade_counts"].get(grade, 0)
+        if count:
+            print(f"  {grade}: {count}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

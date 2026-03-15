@@ -1,79 +1,65 @@
-# 阶段3: 检索与分析
+# 阶段3: 一般检索执行
 
-## 概述
-
-阶段3 使用整合脚本 `search_pipeline` 一键执行检索+分析。
-
-**前置条件**：
-- 阶段0：奠基性资源识别（已完成）
-- 阶段1：奠基性论文定向检索（已完成）
-- 阶段2：一般论文检索策略生成（已完成）
-
-## 整合脚本
+## 入口脚本
 
 ```bash
-uv run python .claude/skills/search-planner/scripts/run_search_pipeline.py \
-    --topic-dir topics/<选题名称> \
-    --iteration <N>
+PYTHONPATH=.claude/skills \
+uv run python -m shared.scripts.search_pipeline \
+  --topic-dir topics/<选题名称> \
+  --iteration <N>
 ```
 
-### 参数说明
+## 前置条件
 
-| 参数 | 必需 | 说明 |
-|------|------|------|
-| `--topic-dir` | 是 | 选题目录路径 |
-| `--iteration` | 是 | 迭代轮次 |
-| `--concurrency` | 否 | DeepSeek API 并发数（默认 20） |
-| `--skip-search` | 否 | 跳过检索（已有检索结果） |
-| `--skip-analysis` | 否 | 跳过智能分析 |
-| `--skip-summary` | 否 | 跳过检索总结生成 |
+- `planning/search-strategy-v{N}.md` 已存在
+- `.env` 中已配置 `DEEPSEEK_API_KEY`
+- Playwright 与 shared 依赖已安装
 
-### 常用场景
+## 这一步会做什么
+
+1. 从 `search-strategy-v{N}.md` 自动生成 `search_tasks.json`
+2. 并行执行 CNKI + OpenAlex 检索
+3. 对结果做分级分析，只保留 P0/P1
+4. 生成 `search-summary-v{N}.md`
+
+## 主要输出
+
+- `planning/temp/iter-{N}/search_tasks.json`
+- `planning/temp/iter-{N}/*.yaml`
+- `planning/temp/iter-{N}/logs/*.log`
+- `planning/search-summary-v{N}.md`
+
+## 常用参数
+
+| 参数 | 作用 |
+|------|------|
+| `--cnki-workers <N>` | CNKI 并发浏览器数，建议 2-4 |
+| `--s2-concurrency <N>` | 英文源并发数，参数名沿用旧名，但当前实现对接 OpenAlex |
+| `--concurrency <N>` | 分析阶段并发数 |
+| `--timeout <秒>` | 整体检索超时 |
+| `--skip-tasks-generation` | 跳过任务生成，直接复用现有 `search_tasks.json` |
+| `--skip-search` | 跳过检索 |
+| `--skip-analysis` | 跳过分级 |
+| `--skip-summary` | 跳过总结 |
+
+## 常见场景
+
+### 只重跑总结
 
 ```bash
-# 场景1: 完整执行（检索 + 分析 + 总结）
-uv run python .claude/skills/search-planner/scripts/run_search_pipeline.py \
-    --topic-dir topics/选题名称 \
-    --iteration 1
-
-# 场景2: 已有检索结果，只执行分析+总结
-uv run python .claude/skills/search-planner/scripts/run_search_pipeline.py \
-    --topic-dir topics/选题名称 \
-    --iteration 1 \
-    --skip-search
-
-# 场景3: 只执行论文分析
-uv run python .claude/skills/search-planner/scripts/run_search_pipeline.py \
-    --topic-dir topics/选题名称 \
-    --iteration 1 \
-    --skip-search --skip-summary
+PYTHONPATH=.claude/skills \
+uv run python -m shared.scripts.search_pipeline \
+  --topic-dir topics/<选题名称> \
+  --iteration <N> \
+  --skip-tasks-generation --skip-search --skip-analysis
 ```
 
-## 输入输出
+### 延长超时
 
-| 步骤 | 输入 | 输出 |
-|------|------|------|
-| 检索 | `search_tasks.json` | `*.yaml`（检索结果） |
-| 分析 | `*.yaml` | `*.yaml`（添加 grade/reason，删除 P2/P3） |
-| 总结 | `*.yaml` + `search-strategy-v{N}.md` | `search-summary-v{N}.md` |
-
-## 执行流程
-
+```bash
+PYTHONPATH=.claude/skills \
+uv run python -m shared.scripts.search_pipeline \
+  --topic-dir topics/<选题名称> \
+  --iteration <N> \
+  --timeout 1800
 ```
-检索: 执行检索（CNKI + S2）
-    ↓
-分析: 智能分析（DeepSeek API，20并发）
-    ├─ 添加 grade 和 reason 字段
-    └─ 删除 P2/P3 论文
-    ↓
-总结: 生成检索总结
-    └─ search-summary-v{N}.md
-```
-
-## 执行方式
-
-直接运行整合脚本即可。
-
-## 执行时间
-
-- **预期时间**：5-15分钟（取决于检索结果数量）
