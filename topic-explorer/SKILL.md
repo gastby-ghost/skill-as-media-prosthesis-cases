@@ -28,13 +28,33 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 
 ## 五阶段流程
 
-| 阶段 | 任务 | 输出 | 自由度 |
-|------|------|------|--------|
-| 1. Idea **协作探索** | 深度讨论 + 价值最大化 | `exploration/idea-log.md` | **高**（协作讨论） |
-| 2. 检索方向 | → 调用 search-planner | `planning/search-strategy-v{N}.md` | 中 |
-| 3. 文献对话 | → 调用 reference-library | `literature/` 三个文件 | 低（依赖素材） |
-| 4. 选题优化 | 协作式讨论 | `exploration/optimization-notes.md` | **高**（协作讨论） |
-| 5. 方案形成 | 协作式讨论 | `exploration/research-proposal.md` | 中 |
+| 阶段 | 任务 | 输出 | 自由度 | 关键约束 |
+|------|------|------|--------|----------|
+| 1. Idea **协作探索** | 确定研究对象 + 深度讨论 | `exploration/idea-log.md` | **高** | **必须确定研究对象** |
+| 2. 检索方向 | → 调用 search-planner | `planning/search-strategy-v{N}.md` | 中 | - |
+| 3. 文献对话 | → 调用 reference-library | `literature/` 三个文件 | 低 | - |
+| 4. 选题优化 | 协作式讨论 | `exploration/optimization-notes.md` | **高** | **检查研究对象一致性** |
+| 5. 方案形成 | 协作式讨论 | `exploration/research-proposal.md` | 中 | - |
+
+## 研究对象一致性原则
+
+**核心要求**：所有研究内容应围绕一个明确的研究对象展开。
+
+### 研究对象定义
+
+| 概念 | 说明 |
+|------|------|
+| **研究对象** | 被研究的核心实体（人、群体、组织、现象、文本等） |
+| **研究主题** | 关于研究对象的什么方面 |
+| **研究问题** | 关于主题的具体问题 |
+
+### 一致性要求
+
+- 研究对象应在阶段1早期确定
+- 后续讨论应围绕同一研究对象展开
+- 如需变化研究对象，需要明确讨论和确认
+
+**详细说明**：见 [00b-research-object-philosophy.md](references/00b-research-object-philosophy.md)
 
 ### 各阶段的目标与原因
 
