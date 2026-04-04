@@ -1,6 +1,6 @@
 ---
 name: topic-explorer
-description: 学术研究选题打磨系统，通过协作式批判对话探索和优化选题。使用场景：(1) 从模糊idea协作探索为有价值的研究问题，(2) 通过协作式批判对话优化选题，(3) 形成结构化研究方案。支持所有学科。触发命令：「选题探索 [想法]」「优化选题 [题目]」「继续选题」。调用关系：阶段2调用search-planner，阶段3调用reference-library，输出供topic-deepener和research-designer使用。
+description: 学术研究选题打磨系统，通过协作式批判对话探索和优化选题。使用场景：(1) 从模糊idea协作探索为有价值的研究问题，(2) 通过协作式批判对话优化选题，(3) 形成结构化研究方案。支持所有学科。触发命令：「选题探索 [想法]」「优化选题 [题目]」「继续选题」。调用关系：阶段1嵌入探索性圆桌，阶段2调用search-planner，阶段3调用reference-library，阶段4嵌入验证性圆桌+攻核验证，输出供topic-deepener和research-designer使用。引用 shared/roundtable-mechanism.md 和 shared/research-quality-gates.md。
 ---
 
 # 选题探索与优化
@@ -31,9 +31,12 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 阶段 | 任务 | 输出 | 自由度 | 关键约束 |
 |------|------|------|--------|----------|
 | 1. Idea **协作探索** | 确定研究对象 + 深度讨论 | `exploration/idea-log.md` | **高** | **必须确定研究对象** |
+| 1+. **探索性圆桌** | 多视角冲击原始想法 | `exploration/roundtable-stage1.md` | 中 | **自动触发**，引用 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) |
 | 2. 检索方向 | → 调用 search-planner | `planning/search-strategy-v{N}.md` | 中 | - |
-| 3. 文献对话 | → 调用 reference-library | `literature/` 三个文件 | 低 | - |
-| 4. 选题优化 | 协作式讨论 | `exploration/optimization-notes.md` | **高** | **检查研究对象一致性** |
+| 3. 文献对话 | → 调用 reference-library | `literature/` 五个文件 | 低 | - |
+| 4a. **验证性圆桌** | 文献作者压力测试研究问题 | `exploration/roundtable-stage4.md` | 中 | **自动触发**，引用 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) |
+| 4b. **攻核验证** | 单点深层爆破核心前提 | （结果写入 optimization-notes） | 低 | **自动触发**，三种结果路由 |
+| 4c. 选题优化 | 协作式讨论 | `exploration/optimization-notes.md` | **高** | **检查研究对象一致性** |
 | 5. 方案形成 | 协作式讨论 | `exploration/research-proposal.md` | 中 | - |
 
 ## 研究对象一致性原则
@@ -61,9 +64,12 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 阶段 | 目标（做什么） | 为什么要做 |
 |------|---------------|-----------|
 | **1. 协作探索** | 从模糊idea到有价值的研究问题 | 研究者的洞察力比文献更重要；过早检索会限制思维 |
-| **2. 检索方向** | 生成验证直觉的检索策略 | 只在有价值的方向上投入检索成本；避免盲目检索 |
+| **1+. 探索性圆桌** | 多视角冲击原始想法，暴露盲区 | 一对一讨论容易"Claude顺着用户想"，圆桌强制不同立场交锋 |
+| **2. 检索方向** | 生成验证直觉的检索策略 | 只在有价值的方向上投入检索成本；圆桌暴露的盲区指导检索方向 |
 | **3. 文献对话** | 理解文献、发现空白、定位研究 | 找到创新点；确保研究与现有文献对话 |
-| **4. 选题优化** | 基于文献发现调整选题 | 文献发现需要整合到选题中；否则选题与文献脱节 |
+| **4a. 验证性圆桌** | 文献作者压力测试研究问题 | 不是Claude告诉你哪里弱，而是对立学者亲自攻击 |
+| **4b. 攻核验证** | 单点深层爆破核心前提 | 圆桌暴露弱点在哪，攻核测试弱点是否致命 |
+| **4c. 选题优化** | 基于圆桌+攻核结果调整选题 | 确保选题经过了真实压力测试而非只是讨论 |
 | **5. 方案形成** | 整合成完整研究方案 | 形成可执行的计划；为 research-designer 提供输入 |
 
 **⚠️ 核心原则**：阶段1（协作探索）**不依赖论文检索**，AI是协作思考者而非评判者。
@@ -75,10 +81,11 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 状态 | 识别标志 | 处理策略 |
 |------|----------|----------|
 | 新选题 | 无 `project.json` | 创建项目目录，初始化 |
-| 阶段1完成 | 有 `exploration/idea-log.md` + 通过评估 | 询问是否进入阶段2 |
+| 阶段1完成 | 有 `exploration/idea-log.md` + 通过评估 | 自动触发探索性圆桌 |
+| 阶段1+完成 | 有 `exploration/roundtable-stage1.md` | 询问是否进入阶段2 |
 | 阶段2完成 | 有 `planning/search-strategy-v{N}.md` | 进入阶段3 |
-| **阶段3完成** | 有 `literature/` 三个输出文件 | **进入阶段4（选题优化）** |
-| 阶段4完成 | 有 `exploration/optimization-notes.md` | 进入阶段5 |
+| **阶段3完成** | 有 `literature/` 三个输出文件 | **自动触发验证性圆桌+攻核** |
+| 阶段4完成 | 有 `exploration/roundtable-stage4.md` + `exploration/optimization-notes.md` | 进入阶段5 |
 | 阶段5完成 | 有 `exploration/research-proposal.md` | 选题完成 |
 
 ### 为什么要检测状态？
@@ -111,11 +118,13 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 文件 | 阶段 | 职责 |
 |------|------|------|
 | `exploration/idea-log.md` | 1 | 记录初始想法、诊断、探索过程 |
+| `exploration/roundtable-stage1.md` | 1+ | 探索性圆桌记录（多视角冲击） |
 | `planning/search-strategy-v{N}.md` | 2 | 检索策略（search-planner输出） |
 | `literature/literature-matrix.md` | 3 | 文献矩阵（reference-library输出） |
 | `literature/research-gap.md` | 3 | 研究空白（reference-library输出） |
 | `literature/conversation-position.md` | 3 | 对话定位（reference-library输出） |
-| `exploration/optimization-notes.md` | 4 | 选题优化讨论记录 |
+| `exploration/roundtable-stage4.md` | 4a | 验证性圆桌记录（文献作者压力测试） |
+| `exploration/optimization-notes.md` | 4c | 选题优化讨论记录（含攻核结果） |
 | `exploration/research-proposal.md` | 5 | 最终研究方案 |
 
 ### 为什么要输出这些文件？
@@ -148,7 +157,19 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 ## 协作 Skills
 
 - **调用**: search-planner (阶段2)、reference-library (阶段3)
+- **引用**: [roundtable-mechanism.md](../shared/roundtable-mechanism.md)（阶段1+和4a圆桌）、[research-quality-gates.md](../shared/research-quality-gates.md)（红线）
 - **输出**: topic-deepener → 选题深化 → research-designer
+
+## 攻核验证机制（阶段4b）
+
+圆桌（4a）完成后自动触发。对着研究问题的核心前提，问一个让前提自爆的问题。
+
+**三种结果路由**：
+- **A. 扛住了** → 置信度+1，进入阶段4c选题优化
+- **B. 变形了** → 问题重新表述，回到4a圆桌再验证
+- **C. 碎了** → 不是失败：碎片指向一个没看到过的更值得研究的问题，回到阶段1或阶段3重新定位
+
+**红线**：攻核结果必须明确判定（扛住/变形/碎了），不允许含糊跳过。详见 [research-quality-gates.md](../shared/research-quality-gates.md)
 
 ## 关键设计原则
 
