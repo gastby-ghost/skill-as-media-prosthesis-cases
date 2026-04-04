@@ -1,135 +1,131 @@
 ---
 name: search-planner
-description: 为 `topics/<选题>` 执行迭代式学术检索规划与检索执行：识别奠基性资源、生成 `search-strategy-v{N}.md`，调用 `shared.scripts.foundational_search_pipeline` / `shared.scripts.search_pipeline` 产出检索结果，并用 `scripts/merge_search_results.py` / `scripts/paper_downloader.py` 生成 `merged-papers.yaml` 与下载页面。适用于 `检索执行 @topics/<选题>` 或基于 `deepening-proposal-v{N}.md` 的深化检索。
+description: 学术文献检索工具，支持三种模式：快速检索（"检索XX"/"找几篇关于XX的论文"）、定向检索（"补充XX方向"/"深化检索XX"）、系统检索（"检索执行 @topics/XX"）。在选题框架下执行 CNKI + OpenAlex 检索，AI 分级分析，输出结构化 YAML 结果。调用 shared.scripts.search_pipeline 和 shared.scripts.foundational_search_pipeline。
 ---
 
 # Search Planner
 
-用于研究选题的系统性文献检索，覆盖五个可验证阶段：
+学术文献检索，从轻量探索到系统覆盖。
 
-1. 识别奠基性资源
-2. 运行奠基性检索
-3. 生成一般检索策略
-4. 运行迭代检索并读取覆盖度总结
-5. 合并保留论文并生成下载页面
+## 三种模式
 
-## 触发方式
+| 模式 | 触发方式 | 场景 | 产物 |
+|------|----------|------|------|
+| 快速检索 | "检索XX" / "找几篇XX的论文" | 探索方向、补充概念、作者检索 | YAML 结果 |
+| 定向检索 | "补充XX方向" / "深化检索XX" | 补特定维度/方法/案例 | 策略+结果+总结 |
+| 系统检索 | "检索执行 @topics/XX" | TOMT 全维度系统覆盖 | 完整6阶段产物 |
 
-```text
-检索执行 @topics/<选题名称>
-检索执行 @topics/<选题名称>/exploration/deepening-proposal-vN.md
-```
+**模式选择**：用户指定具体方向 → 快速检索；在选题框架下补缺 → 定向检索；系统性覆盖 → 系统检索。
 
-## 快速开始
+## 快速检索
 
-假设在仓库根目录执行，统一使用：
+无需策略文档，Claude 直接生成检索任务并执行。
 
-```bash
-export PYTHONPATH=.claude/skills
-```
-
-### 阶段0: 生成 `foundational-resources.md`
-
-如果 `topics/<选题>/planning/foundational-resources.md` 不存在，先根据研究方案和想法日志手动生成。
-具体格式见 `references/steps/00-foundational-resources.md`。
-
-### 阶段1: 运行奠基性检索
-
-```bash
-PYTHONPATH=.claude/skills \
-uv run python -m shared.scripts.foundational_search_pipeline \
-  --topic-dir topics/<选题名称>
-```
-
-### 阶段2: 编写 `search-strategy-v{N}.md`
-
-由模型直接生成或更新：
-
-- 一般模式：围绕 `research-proposal.md` 和 `foundational-resources.md`
-- 深化模式：额外读取最新的 `deepening-proposal-v{N}.md` 与历史 `search-summary-v*.md`
-
-具体格式见 `references/steps/02-retrieval-strategy.md`。
-
-### 阶段3: 运行一般检索
+1. Claude 生成 `search_tasks.json`（直接写 JSON，不走策略文件和 AI 任务生成）
+2. 保存到 `planning/temp/iter-{N}/search_tasks.json`（选未用编号，建议 50+）
+3. 执行（跳过策略生成和总结）：
 
 ```bash
 PYTHONPATH=.claude/skills \
 uv run python -m shared.scripts.search_pipeline \
-  --topic-dir topics/<选题名称> \
-  --iteration <N>
+  --topic-dir topics/<选题> --iteration <N> \
+  --skip-tasks-generation --skip-summary
 ```
 
-这一步会自动生成 `planning/temp/iter-<N>/search_tasks.json`，不需要在阶段2手动产出任务 JSON。
+**search_tasks.json 最小格式**：
+```json
+{
+  "topic": "选题名", "mode": "quick", "iteration": 50,
+  "tasks": [
+    {"id": 1, "priority": "P0", "source": "cnki", "query": "概念1 概念2", "description": "...", "max_results": 20, "delay": 2},
+    {"id": 2, "priority": "P0", "source": "openalex", "query": "\"concept1\" AND \"concept2\"", "description": "...", "max_results": 20, "delay": 2}
+  ]
+}
+```
 
-### 阶段4: 读取 `search-summary-v{N}.md` 决策
+生成原则：二元限定（≤2概念组合），中英各半，任务数 2-6。详见 [灵活检索指南](references/flexible-search.md)。
 
-`search-summary-v{N}.md` 的当前标准结构是：
+## 定向检索
 
-1. 检索结果统计
-2. TOMT 维度分析
-3. 薄弱维度与补充建议
-4. 决策建议
+在选题框架下，针对用户指定的方向/维度/方法检索。
 
-如果建议继续迭代，生成 `search-strategy-v{N+1}.md` 并回到阶段3；如果建议停止，则进入阶段5。
-
-### 阶段5: 生成 `merged-papers.yaml` 与下载页面
+1. 读取选题上下文（research-proposal、已有检索总结）
+2. 写针对性检索策略 `planning/search-strategy-v{N}.md`（迭代编号建议 10-49）
+3. 执行完整 pipeline（含 AI 分析和总结）：
 
 ```bash
 PYTHONPATH=.claude/skills \
-uv run python .claude/skills/search-planner/scripts/merge_search_results.py \
-  --planning-dir topics/<选题名称>/planning
-
-PYTHONPATH=.claude/skills \
-uv run python .claude/skills/search-planner/scripts/paper_downloader.py \
-  -i topics/<选题名称>/planning/merged-papers.yaml
+uv run python -m shared.scripts.search_pipeline \
+  --topic-dir topics/<选题> --iteration <N>
 ```
 
-## 输入与输出
+策略文件只需**检索目标**和**检索任务**，不需要完整 TOMT 分析。详见 [灵活检索指南](references/flexible-search.md)。
 
-### 核心输入
+## 系统检索
 
-- `topics/<选题>/exploration/research-proposal.md`
-- `topics/<选题>/exploration/idea-log.md`
-- `topics/<选题>/planning/foundational-resources.md`
-- `topics/<选题>/planning/search-strategy-v{N}.md`
-- 可选：`topics/<选题>/exploration/deepening-proposal-v{N}.md`
+完整的 6 阶段迭代检索，追求 TOMT 全维度覆盖。
 
-### 核心输出
+```
+阶段0: foundational-resources.md
+  → 阶段1: 奠基性检索（foundational_search_pipeline）
+  → 阶段2: search-strategy-v{N}.md
+  → 阶段3: 检索 + 分析（search_pipeline）
+  → 阶段4: 覆盖度评估 → 继续或停止
+  → 阶段5: merged-papers.yaml + 下载页面
+```
 
-- `topics/<选题>/planning/foundational-resources.md`
-- `topics/<选题>/planning/foundational-summary.md`
-- `topics/<选题>/planning/temp/foundational/*.yaml`
-- `topics/<选题>/planning/search-strategy-v{N}.md`
-- `topics/<选题>/planning/temp/iter-{N}/*.yaml`
-- `topics/<选题>/planning/temp/iter-{N}/search_tasks.json`
-- `topics/<选题>/planning/search-summary-v{N}.md`
-- `topics/<选题>/planning/merged-papers.yaml`
-- `topics/<选题>/planning/merged-papers-download.html`
+```bash
+# 奠基性检索
+PYTHONPATH=.claude/skills \
+uv run python -m shared.scripts.foundational_search_pipeline \
+  --topic-dir topics/<选题>
+
+# 一般检索
+PYTHONPATH=.claude/skills \
+uv run python -m shared.scripts.search_pipeline \
+  --topic-dir topics/<选题> --iteration <N>
+
+# 合并与下载
+PYTHONPATH=.claude/skills \
+uv run python .claude/skills/search-planner/scripts/merge_search_results.py \
+  --planning-dir topics/<选题>/planning
+```
+
+## 输入依赖
+
+| 文件 | 快速 | 定向 | 系统 |
+|------|------|------|------|
+| `exploration/research-proposal.md` | - | 推荐 | 必须 |
+| `planning/foundational-resources.md` | - | - | 必须 |
+| `planning/search-summary-v*.md` | - | 推荐 | 必须 |
+| 用户指定的检索需求 | 必须 | 必须 | - |
+
+## 参考文档
+
+### 灵活检索
+- **快速/定向检索详解**：[references/flexible-search.md](references/flexible-search.md)
+
+### 系统检索各阶段
+| 阶段 | 文档 |
+|------|------|
+| 总览 | [00-workflow-overview.md](references/steps/00-workflow-overview.md) |
+| 阶段0 奠基性资源 | [00-foundational-resources.md](references/steps/00-foundational-resources.md) |
+| 阶段1 奠基性检索 | [01-foundational-search.md](references/steps/01-foundational-search.md) |
+| 阶段2 检索策略 | [02-retrieval-strategy.md](references/steps/02-retrieval-strategy.md) |
+| 阶段3 检索执行 | [03-search-pipeline.md](references/steps/03-search-pipeline.md) |
+| 阶段4 覆盖度决策 | [06-optimization-decision.md](references/steps/06-optimization-decision.md) |
+| 阶段5 合并下载 | [07-merge-download.md](references/steps/07-merge-download.md) |
+| 迭代目录管理 | [08-iteration-management.md](references/steps/08-iteration-management.md) |
+
+### 补充文档
+- **检索式模板**：[references/retrieval-strategies.md](references/retrieval-strategies.md)
+- **总结结构**：[references/summary-structure.md](references/summary-structure.md)
+- **论文管理**：[references/paper-management.md](references/paper-management.md)
+- **环境准备**：[references/steps/01-environment-setup.md](references/steps/01-environment-setup.md)
 
 ## 运行规则
 
-- 英文检索源当前实现对接 OpenAlex，但中间结果文件名仍可能保留 `semanticscholar_*.yaml` 的历史命名。
-- 一般检索阶段会自动过滤掉 P2/P3，仅保留 P0/P1 到 YAML 输出。
-- 覆盖度评估以 TOMT 为准；旧的“主要发现 / 研究空白”结构只属于历史产物。
-- 阶段5会先读取已有 `merged-papers.yaml` 做增量合并，并按 DOI / arXiv / 标题去重，冲突时保留更高等级或信息更完整的记录。
-- `paper_downloader.py` 会基于 `merged-papers.yaml` 生成可筛选、可标记、可导出的下载 HTML 页面。
-
-## 按需加载的参考文档
-
-- 全流程总览：`references/steps/00-workflow-overview.md`
-- 阶段0 输出格式：`references/steps/00-foundational-resources.md`
-- 环境准备：`references/steps/01-environment-setup.md`
-- 奠基性检索：`references/steps/01-foundational-search.md`
-- 检索策略写法：`references/steps/02-retrieval-strategy.md`
-- 一般检索执行：`references/steps/03-search-pipeline.md`
-- 迭代与停止判断：`references/steps/06-optimization-decision.md`
-- 合并与下载：`references/steps/07-merge-download.md`
-- 总结文件结构：`references/summary-structure.md`
-- 迭代目录约定：`references/steps/08-iteration-management.md`
-- 补充说明：`references/paper-management.md`
-
-## 历史文档
-
-以下目录仍然只作为历史参考：
-
-- `references/old/*`
+- 英文检索源对接 OpenAlex，中间文件可能保留 `semanticscholar_*.yaml` 历史命名
+- 一般检索自动过滤 P2/P3，仅保留 P0/P1
+- 合并阶段增量更新 `merged-papers.yaml`，按 DOI/arXiv/标题去重
+- 环境变量：`.env` 中需配置 `DEEPSEEK_API_KEY`
