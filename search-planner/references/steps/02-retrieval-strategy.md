@@ -13,9 +13,11 @@
 用于系统检索的迭代轮次，需要 TOMT 全维度覆盖。
 
 **必读输入**：
-- `exploration/research-proposal.md`
 - `exploration/idea-log.md`
 - `planning/foundational-resources.md`
+
+**建议读取**（如存在）：
+- `exploration/research-proposal.md`
 - 最新一轮 `planning/search-summary-v*.md`（如果是迭代轮）
 - `exploration/deepening-proposal-v{N}.md`（如果用户在做深化检索）
 

@@ -95,7 +95,8 @@ uv run python .claude/skills/search-planner/scripts/merge_search_results.py \
 
 | 文件 | 快速 | 定向 | 系统 |
 |------|------|------|------|
-| `exploration/research-proposal.md` | - | 推荐 | 必须 |
+| `exploration/idea-log.md` | - | 推荐 | 必须 |
+| `exploration/research-proposal.md` | - | 推荐 | 推荐 |
 | `planning/foundational-resources.md` | - | - | 必须 |
 | `planning/search-summary-v*.md` | - | 推荐 | 必须 |
 | 用户指定的检索需求 | 必须 | 必须 | - |

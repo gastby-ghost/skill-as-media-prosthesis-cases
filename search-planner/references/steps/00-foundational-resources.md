@@ -8,13 +8,13 @@
 
 ## 读取输入
 
-优先读取：
+必须读取：
 
-- `exploration/research-proposal.md`
 - `exploration/idea-log.md`
 
-按需补充读取：
+按需补充读取（如存在）：
 
+- `exploration/research-proposal.md`
 - `exploration/literature-matrix.md`
 - `exploration/research-gap.md`
 - `exploration/conversation-position.md`

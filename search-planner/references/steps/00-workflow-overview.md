@@ -14,7 +14,7 @@
 ## 主流程
 
 ```text
-research-proposal.md + idea-log.md
+idea-log.md (+ research-proposal.md 如可用)
   -> 阶段0: foundational-resources.md
   -> 阶段1: foundational-summary.md + temp/foundational/*.yaml
   -> 阶段2: search-strategy-vN.md
