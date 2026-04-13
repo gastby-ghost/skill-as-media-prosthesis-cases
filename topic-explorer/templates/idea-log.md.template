@@ -39,13 +39,10 @@ discipline_type: unknown    # natural / engineering / social_science / humanitie
 
 - [兴趣点 1]
 - [兴趣点 2]
-- [...]
 
 ---
 
 ## 学科类型识别
-
-### 识别结果
 
 - **主学科**: [待识别]
 - **研究范式**: [待识别]
@@ -67,14 +64,6 @@ discipline_type: unknown    # natural / engineering / social_science / humanitie
 - **对象边界**: [研究对象的范围和限制]
 - **确定时间**: [ISO时间戳]
 
-### 研究对象确定过程
-
-**识别过程**:
-[记录如何从原始idea中识别出研究对象]
-
-**边界讨论**:
-[记录如何确定研究对象的边界]
-
 ### 研究对象一致性检查
 
 | 检查项 | 状态 | 说明 |
@@ -92,17 +81,13 @@ discipline_type: unknown    # natural / engineering / social_science / humanitie
 |------|------|----------|--------|--------|----------|----------|
 | - | - | - | - | - | - | - |
 
-> 格式说明：
-> - 变化类型：确定 / 扩展 / 收缩 / 更换 / 细化
-> - 用户确认：已确认 / 待确认
+> 变化类型：确定 / 扩展 / 收缩 / 更换 / 细化
 
 ---
 
 ## Full Assessment 诊断
 
 ### 诊断框架
-
-根据学科类型应用相应框架：
 
 | 学科类型 | 框架 | 诊断维度 |
 |----------|------|----------|
@@ -111,7 +96,7 @@ discipline_type: unknown    # natural / engineering / social_science / humanitie
 | **社会科学** | SCHOLAR | 问题质量(30%)、创新性(25%)、可行性(25%)、理论价值(20%) |
 | **人文学科** | SCHOLAR | 问题质量(25%)、原创性(30%)、可行性(20%)、论证深度(25%) |
 
-### 各维度诊断
+### 各维度得分
 
 | 维度 | 得分 | 参考 | 状态 |
 |------|------|------|------|
@@ -126,9 +111,7 @@ discipline_type: unknown    # natural / engineering / social_science / humanitie
 
 ### 详细诊断
 
-#### 维度 1：[维度名称]
-
-**得分**: 待诊断 / XX/100
+#### [维度名称]：XX/100
 
 **现状分析**：
 - [当前状态]
@@ -141,42 +124,13 @@ discipline_type: unknown    # natural / engineering / social_science / humanitie
 
 ---
 
-## 协作探索过程
-
-[记录 AI 与用户的协作讨论过程]
-
-### 第 N 轮：[标题]
-
-**时间**: [时间戳]
-
-**用户输入**:
-[用户说了什么]
-
-**AI 诊断**:
-[AI 如何诊断，给出什么探索方向]
-
-**探索方向**:
-- [方向1]
-- [方向2]
-- [方向3]
-
-**用户选择**:
-[用户选择了哪个方向或提出了新的想法]
-
-**状态更新**:
-[是否找到了有价值的方向，需要继续探索]
-
-[... 继续记录更多轮次 ...]
-
----
-
 ## 关键词提炼
 
 ### 核心概念
 
 1. **[概念 1]**
    - 中文：[...]
-   - 英文：[...] / [...] / [...]
+   - 英文：[...]
    - 相关概念：[...]
 
 2. **[概念 2]**
@@ -184,10 +138,8 @@ discipline_type: unknown    # natural / engineering / social_science / humanitie
    - 英文：[...]
    - 相关概念：[...]
 
-3. **[概念 3]**
-   - [...]
-
 ### 关键词组合
+
 - 组合 A：[概念 1] + [概念 2]
 - 组合 B：[概念 1] + [概念 3]
 - 组合 C：[概念 2] + [概念 3]
@@ -203,8 +155,6 @@ discipline_type: unknown    # natural / engineering / social_science / humanitie
 - **矛盾 2**：[描述]
   - 表面现象：[...]
   - 深层原因：[...]
-
-- **矛盾 3**：[...]
 
 ---
 
@@ -222,27 +172,21 @@ discipline_type: unknown    # natural / engineering / social_science / humanitie
 **方法**：
 - [方法描述]
 
-**特点**：
-- [特点 1]
-- [特点 2]
-
 **优势**：
 - [优势 1]
 - [优势 2]
 
 ### 方向 B：[研究类型]
+
 [...]
 
 ### 方向 C：[研究类型]
+
 [...]
 
 ---
 
 ## 最终决定
-
-### 探索结论
-
-**状态**: 探索中 / ✅ 找到方向 / 🔄 继续探索 / ❌ 暂时放下
 
 ### 如果找到方向（✅）
 
@@ -250,7 +194,7 @@ discipline_type: unknown    # natural / engineering / social_science / humanitie
 [记录最终确定的研究方向]
 
 **理由**：
-- [说明为什么这个方向有价值]
+- [为什么这个方向有价值]
 - [问题具体性]
 - [创新空间]
 - [理论贡献]
@@ -260,7 +204,7 @@ discipline_type: unknown    # natural / engineering / social_science / humanitie
 - 探索方向：[X个]
 - 最终选择：[方向X]
 
-**建议的下一步**：
+**下一步**：
 - [ ] 进入阶段 2（检索方向生成）
 - [ ] 验证直觉判断，了解研究现状
 
@@ -272,7 +216,6 @@ discipline_type: unknown    # natural / engineering / social_science / humanitie
 **待探索方向**：
 - [方向1：需要探索什么]
 - [方向2：需要探索什么]
-- [方向3：需要探索什么]
 
 **下次讨论重点**：
 - [下次讨论要聚焦的问题]
@@ -285,25 +228,15 @@ discipline_type: unknown    # natural / engineering / social_science / humanitie
 **核心挑战**：
 1. [挑战1：为什么无法找到有价值的路径]
 2. [挑战2：具体的障碍]
-3. [挑战3：其他问题]
 
 **收获**：
 - [这次探索的收获，即使最终放下]
-- [对相关主题的理解]
 - [可能的未来方向]
 
 **下一步选择**：
 - [ ] A. 探索其他完全不同的方向
 - [ ] B. 把这个idea作为未来研究方向，先做其他题目
 - [ ] C. 暂停，稍后重新思考
-
----
-
-## 下一步
-
-- [ ] 如果找到方向：进入阶段 2（检索方向生成）
-- [ ] 如果继续探索：准备下次讨论的重点问题
-- [ ] 如果暂时放下：探索其他方向或暂停
 
 ---
 
@@ -329,16 +262,13 @@ discipline_type: unknown    # natural / engineering / social_science / humanitie
 
 ### 待讨论项
 
-- [ ] 继续探索其他方向
-- [ ] 深化当前方向
-- [ ] 调整研究类型或角度
-- [ ] ...
+- [ ] [待讨论的问题1]
+- [ ] [待讨论的问题2]
 
 ### 待澄清问题
 
 - [问题 1]：...
 - [问题 2]：...
-- [问题 3]：...
 
 ### 关键共识
 
@@ -355,6 +285,8 @@ discipline_type: unknown    # natural / engineering / social_science / humanitie
 
 ---
 
-## 笔记与反思
+<!-- APPEND_BELOW -->
 
-[记录过程中的想法、疑问、灵感...]
+## 对话记录
+
+> 以下为实时追加的对话记录，保留完整对话细节。每轮对话（AI 回复 + 用户回答）立即追加，不事后重写。

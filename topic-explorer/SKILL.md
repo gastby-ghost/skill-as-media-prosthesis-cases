@@ -202,5 +202,6 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | **AI是协作思考者** | 研究者的洞察力比现有文献更重要，AI帮助发掘价值而非否定 |
 | **Full Assessment是诊断工具** | 分数帮助聚焦讨论，不是评判idea价值的标准 |
 | **防止跳过阶段4** | 文献对话后需要基于发现调整选题，否则选题与文献脱节 |
+| **idea-log 实时写入** | 对话中每轮 AI 回复和用户回答都立即追加到 idea-log，不事后重写 |
 
 **详细设计理念**：见 [00-design-philosophy.md](references/00-design-philosophy.md) ⭐
