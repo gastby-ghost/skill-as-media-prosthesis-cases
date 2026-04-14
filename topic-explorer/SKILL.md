@@ -32,6 +32,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 |------|------|------|--------|----------|
 | 1. Idea **协作探索** | 确定研究对象 + 深度讨论 | `exploration/idea-log.md` | **高** | **必须确定研究对象** |
 | 1+. **探索性圆桌** | 多视角冲击原始想法 | `exploration/roundtable-stage1.md` | 中 | **自动触发**，引用 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) |
+| 1++. **全局库投影** | 生成 fingerprint + library-prior | `planning/topic-fingerprint.yaml` + `planning/library-prior.yaml` | 低 | ⚠️ 脚本调用，见下方 |
 | 2. 检索方向 | → 调用 search-planner | `planning/search-strategy-v{N}.md` | 中 | - |
 | 3. 文献对话 | → 调用 reference-library | `literature/` 五个文件 | 低 | - |
 | 4a. **验证性圆桌** | 文献作者压力测试研究问题 | `exploration/roundtable-stage4.md` | 中 | **自动触发**，引用 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) |
@@ -119,6 +120,9 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 |------|------|------|
 | `exploration/idea-log.md` | 1 | 记录初始想法、诊断、探索过程 |
 | `exploration/roundtable-stage1.md` | 1+ | 探索性圆桌记录（多视角冲击） |
+| `planning/topic-fingerprint.yaml` | 1++ | 选题检索意图指纹（full 档） |
+| `planning/library-prior.yaml` | 1++ | 全局素材库投影（匹配+导入候选） |
+| `planning/import-log.jsonl` | 1++ | 从 organized 导入论文的记录 |
 | `planning/search-strategy-v{N}.md` | 2 | 检索策略（search-planner输出） |
 | `literature/literature-matrix.md` | 3 | 文献矩阵（reference-library输出） |
 | `literature/research-gap.md` | 3 | 研究空白（reference-library输出） |
@@ -153,6 +157,41 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 原则框架 | 选题原则 | [02-principles.md](references/02-principles.md) | - |
 | 交互模式 | A/B/C 选项 | [05-interaction-patterns.md](references/05-interaction-patterns.md) | - |
 | 完整示例 | 工作流程 | [06-examples.md](references/06-examples.md) | - |
+
+## 全局素材库投影（阶段1++ / 阶段4可选）
+
+阶段1+ 探索性圆桌完成后，自动触发全局库投影流程，让新选题感知 organized/ 中的已有论文。
+
+### 阶段1++：投影流程
+
+1. **Claude 生成 `topic-fingerprint.yaml`**（full 档）
+   - 填写: core_concepts, synonyms, research_object, method_tendency, exclusions
+   - Schema: `shared/schemas/topic-fingerprint-schema.yaml`
+   - ⚠️ 低自由度：严格按 schema 格式
+
+2. **运行 build_library_prior**
+   ```bash
+   PYTHONPATH=.claude/skills uv run python -m shared.scripts.build_library_prior topics/<选题>
+   ```
+
+3. **展示匹配结果** → 向用户展示 library-prior.yaml 的 matched_themes、import_candidates、coverage_assessment
+
+4. **用户确认导入清单** → 用户可删减 import_candidates
+
+5. **运行 import_from_organized**
+   ```bash
+   PYTHONPATH=.claude/skills uv run python -m shared.scripts.import_from_organized topics/<选题>
+   ```
+
+### 阶段4可选：重写 fingerprint
+
+如果文献对话后研究问题明显变化，可重写 fingerprint（tier 保持 full），重新 build_library_prior。
+
+### 检查新鲜度
+
+```bash
+PYTHONPATH=.claude/skills uv run python -m shared.scripts.check_prior_freshness topics/<选题>
+```
 
 ## 协作 Skills
 

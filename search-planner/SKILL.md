@@ -124,6 +124,34 @@ uv run python .claude/skills/search-planner/scripts/merge_search_results.py \
 - **论文管理**：[references/paper-management.md](references/paper-management.md)
 - **环境准备**：[references/steps/01-environment-setup.md](references/steps/01-environment-setup.md)
 
+## 全局素材库感知
+
+检索前先感知 organized/ 全局素材库，避免重复检索已有论文。
+
+### 启动检查
+
+1. **检查 `library-prior.yaml`** 是否存在于 `planning/`
+2. 存在 → 做被动 **freshness 警告**：
+   ```bash
+   PYTHONPATH=.claude/skills uv run python -m shared.scripts.check_prior_freshness topics/<选题>
+   ```
+3. 不存在 → **lazy fallback**：
+   - 有 topic 目录（inferred 模式）：Claude 从 research-proposal/idea-log 生成 fingerprint，运行 build_library_prior
+   - 无 topic 目录（minimal 模式）：从检索词生成临时 fingerprint，运行 build_library_prior（不持久化）
+
+### 检索策略注入
+
+- 读 `library-prior.yaml` 的 **coverage_assessment** → `candidate_gap` 的概念优先检索
+- 读 **identity_index**（通过 search-context.json）→ 检索结果按 doi/arxiv_id/normalized_title 去重
+- 读 **import_candidates** → 这些论文已在 materials/ 中，无需再检索
+
+### rebuild_search_context
+
+organized/ 数据变更后重建索引：
+```bash
+PYTHONPATH=.claude/skills uv run python -m shared.scripts.rebuild_search_context
+```
+
 ## 运行规则
 
 - 英文检索源对接 OpenAlex，中间文件可能保留 `semanticscholar_*.yaml` 历史命名
