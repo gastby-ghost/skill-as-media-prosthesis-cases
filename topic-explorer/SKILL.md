@@ -31,12 +31,12 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 阶段 | 任务 | 输出 | 自由度 | 关键约束 |
 |------|------|------|--------|----------|
 | 1. Idea **协作探索** | 确定研究对象 + 深度讨论 | `exploration/idea-log.md` | **高** | **必须确定研究对象** |
-| 1+. **探索性圆桌** | 多视角冲击原始想法 | `exploration/roundtable-stage1.md` | 中 | **自动触发**，引用 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) |
+| 1+. **探索性圆桌** | 多视角冲击原始想法 | `exploration/roundtable-stage1.md` | 中 | 触发条件：`最终决定` = 继续探索；引用 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) |
 | 1++. **全局库投影** | 生成 fingerprint + library-prior | `planning/topic-fingerprint.yaml` + `planning/library-prior.yaml` | 低 | ⚠️ 脚本调用，见下方 |
 | 2. 检索方向 | → 调用 search-planner | `planning/search-strategy-v{N}.md` | 中 | - |
 | 3. 文献对话 | → 调用 reference-library | `literature/` 五个文件 | 低 | - |
-| 4a. **验证性圆桌** | 文献作者压力测试研究问题 | `exploration/roundtable-stage4.md` | 中 | **自动触发**，引用 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) |
-| 4b. **攻核验证** | 单点深层爆破核心前提 | （结果写入 optimization-notes） | 低 | **自动触发**，三种结果路由 |
+| 4a. **验证性圆桌** | 文献作者压力测试研究问题 | `exploration/roundtable-stage4.md` | 中 | 触发条件：`literature/` 三文件存在；引用 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) |
+| 4b. **攻核验证** | 单点深层爆破核心前提 | （结果写入 optimization-notes） | 低 | 4a 完成后自动链式触发，三种结果路由 |
 | 4c. 选题优化 | 协作式讨论 | `exploration/optimization-notes.md` | **高** | **检查研究对象一致性** |
 | 5. 方案形成 | 协作式讨论 | `exploration/research-proposal.md` | 中 | - |
 
@@ -82,12 +82,27 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 状态 | 识别标志 | 处理策略 |
 |------|----------|----------|
 | 新选题 | 无 `project.json` | 创建项目目录，初始化 |
-| 阶段1完成 | 有 `exploration/idea-log.md` + 通过评估 | 自动触发探索性圆桌 |
+| 阶段1完成 | 有 `exploration/idea-log.md`，且 `最终决定` = 继续探索 | 触发探索性圆桌（见下方触发规则） |
 | 阶段1+完成 | 有 `exploration/roundtable-stage1.md` | 询问是否进入阶段2 |
 | 阶段2完成 | 有 `planning/search-strategy-v{N}.md` | 进入阶段3 |
-| **阶段3完成** | 有 `literature/` 三个输出文件 | **自动触发验证性圆桌+攻核** |
+| **阶段3完成** | 有 `literature/` 三个输出文件 | 触发验证性圆桌+攻核（见下方触发规则） |
 | 阶段4完成 | 有 `exploration/roundtable-stage4.md` + `exploration/optimization-notes.md` | 进入阶段5 |
 | 阶段5完成 | 有 `exploration/research-proposal.md` | 选题完成 |
+
+### 圆桌触发规则
+
+**"自动触发"= 系统检测到条件满足后主动提议，告知用户目的并获得确认后开始。** 不需要用户主动请求，但不会跳过告知和确认。
+
+| 圆桌 | 触发条件 | 确认方式 | 链式后续 |
+|------|----------|----------|----------|
+| 阶段1+ 探索性圆桌 | `idea-log.md` 存在且 `最终决定` = 继续探索 | 告知目的 → 用户确认 → 开始 | 完成后触发全局库投影（1++） |
+| 阶段4a 验证性圆桌 | `literature/` 三个文件都存在 | 告知目的 → 用户确认 → 开始 | 完成后自动触发攻核验证（4b） |
+
+**为什么这样设计**：
+- 触发条件基于文件系统（客观证据），不依赖主观判断
+- "最终决定 = 继续探索"是 idea-log 中的结构化字段，读取即可判定
+- 阶段4a 的文件检测同样基于文件存在性，标准对称
+- 确认环节尊重用户节奏，但防止因遗忘而跳过关键环节
 
 ### 为什么要检测状态？
 

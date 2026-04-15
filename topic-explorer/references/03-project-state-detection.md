@@ -50,10 +50,13 @@ project.json 的状态字段可能过期，但文件系统的文件是真实的�
    | 已完成的最后阶段 | 当前阶段 | 下一步 |
    |----------------|---------|--------|
    | 无 | 新选题 | 开始阶段1 |
-   | 阶段1 | idea-capture 完成 | 阶段2或3 |
+   | 阶段1 | idea-capture 完成 | 阶段1+（探索性圆桌） |
+   | 阶段1+ | roundtable-stage1 完成 | 阶段1++（全局库投影）→ 阶段2或3 |
    | 阶段2 | literature-search 完成 | 阶段3 |
-   | 阶段3 | literature-dialogue 完成 | **阶段4（选题优化）** |
-   | 阶段4 | optimization 完成 | 阶段5 |
+   | 阶段3 | literature-dialogue 完成 | **阶段4a（验证性圆桌）** |
+   | 阶段4a | roundtable-stage4 完成 | **阶段4b（攻核验证）** |
+   | 阶段4b | 攻核结果已判定 | 阶段4c（选题优化） |
+   | 阶段4c | optimization 完成 | 阶段5 |
    | 阶段5 | proposal-formation 完成 | research-designer |
 
 ---
@@ -65,10 +68,13 @@ project.json 的状态字段可能过期，但文件系统的文件是真实的�
 | 已完成阶段 | 文件证据 | 当前阶段 | 下一步 |
 |-----------|----------|----------|--------|
 | 无 | - | 新选题 | 开始阶段1 |
-| idea-capture | `exploration/idea-log.md` | 阶段1完成 | 阶段2或3 |
+| idea-capture | `exploration/idea-log.md`（`最终决定` = 继续探索） | 阶段1完成 | **阶段1+（探索性圆桌）** |
+| roundtable-stage1 | `exploration/roundtable-stage1.md` | 阶段1+完成 | 阶段1++（全局库投影）→ 阶段2或3 |
 | literature-search | `planning/search-strategy-v{N}.md` | 阶段2完成 | 阶段3 |
-| **literature-dialogue** | **3个文献输出** | **阶段3完成** | **阶段4（选题优化）** |
-| optimization | `exploration/optimization-notes.md` | 阶段4完成 | 阶段5 |
+| **literature-dialogue** | **`literature/` 三文件** | **阶段3完成** | **阶段4a（验证性圆桌）** |
+| roundtable-stage4 | `exploration/roundtable-stage4.md` | 阶段4a完成 | **阶段4b（攻核验证）** |
+| attack-verification | 攻核结果已写入 `optimization-notes.md` | 阶段4b完成 | 阶段4c（选题优化） |
+| optimization | `exploration/optimization-notes.md`（完整版） | 阶段4完成 | 阶段5 |
 | proposal-formation | `exploration/research-proposal.md` | 阶段5完成 | research-designer |
 
 ### 特殊情况：跳过阶段2
@@ -146,6 +152,26 @@ ls topics/{选题}/literature/*.md | wc -l
 
 **问题**：某些情况下可能从阶段3（文献对话）直接跳到阶段5（方案形成），跳过阶段4（选题优化）
 
+**阶段4的子阶段结构**：
+
+阶段4不是一个单一步骤，而是三个子阶段的链式流程：
+
+```
+阶段3完成（文献对话）
+    ↓
+4a. 验证性圆桌 — 文献作者压力测试研究问题
+    输出：exploration/roundtable-stage4.md
+    ↓
+4b. 攻核验证 — 单点深层爆破核心前提（4a完成后自动链式触发）
+    结果写入：exploration/optimization-notes.md
+    路由：扛住→4c / 变形→回到4a / 碎了→回到1或3
+    ↓
+4c. 选题优化 — 协作式讨论，检查研究对象一致性
+    完善：exploration/optimization-notes.md
+    ↓
+阶段5（方案形成）
+```
+
 **检测条件**：
 
 当检测到以下情况时：
@@ -162,22 +188,17 @@ ls topics/{选题}/literature/*.md | wc -l
 ✓ literature/research-gap.md
 ✓ literature/conversation-position.md
 
-【建议下一步：阶段4 - 选题优化】
+【建议下一步：阶段4a - 验证性圆桌】
 
-基于文献对话结果进行选题优化，通过协作式讨论确定最终的研究方向。
+基于文献对话结果，邀请文献作者作为对立立场代表，
+对你的研究问题进行压力测试。
 
-**评估维度**（四维度 Full Assessment）：
-- 问题质量：是否清晰、具体、可研究？
-- 创新性：是否填补空白或提供新视角？
-- 可行性：数据、方法、资源是否可行？
-- 理论价值：是否有理论或实践意义？
+阶段4的完整流程：
+  4a. 验证性圆桌（多视角攻击研究问题）
+  4b. 攻核验证（测试核心前提是否致命）
+  4c. 选题优化（协作调整选题）
 
-**交互模式**（A/B/C 三选项）：
-- A. AI 建议主导：提供多个优化方案
-- B. AI 分析主导：基于文献深度分析
-- C. 用户主导：你提出方向，我批判评估
-
-是否现在开始选题优化？
+是否现在开始验证性圆桌？
 ```
 
 **阶段5的前置条件**：
@@ -224,7 +245,7 @@ ls topics/{选题}/literature/*.md | wc -l
 
 **判断**：
 - 当前阶段：阶段3完成（literature_dialogue）
-- 下一步：阶段4（选题优化）
+- 下一步：阶段4a（验证性圆桌）
 
 **AI 响应**：
 ```
@@ -233,10 +254,14 @@ ls topics/{选题}/literature/*.md | wc -l
 ✓ 研究空白：research-gap.md (75KB)
 ✓ 对话位置：conversation-position.md (63KB)
 
-【下一步：阶段4 - 选题优化】
-基于文献对话结果，进行选题优化...
+【下一步：阶段4a - 验证性圆桌】
+基于文献对话结果，邀请文献作者作为对立立场代表，
+对你的研究问题进行压力测试。
 
-是否现在开始选题优化？
+阶段4完整流程：
+  4a. 验证性圆桌 → 4b. 攻核验证 → 4c. 选题优化
+
+是否现在开始验证性圆桌？
 ```
 
 ### 场景2：project.json 过期
