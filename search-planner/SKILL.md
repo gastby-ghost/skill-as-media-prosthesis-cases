@@ -152,6 +152,40 @@ organized/ 数据变更后重建索引：
 PYTHONPATH=.claude/skills uv run python -m shared.scripts.rebuild_search_context
 ```
 
+## 本地素材感知
+
+检索流程自动感知选题目录下 `materials/` 中已有的论文，避免重复检索和重复入库。
+
+### 自动构建素材索引
+
+系统检索启动前，先构建选题级素材索引：
+
+```bash
+PYTHONPATH=.claude/skills uv run python -m shared.scripts.build_materials_index topics/<选题>
+```
+
+输出 `planning/materials-index.json`，包含：
+- `paper_keys`: 多维度身份键映射（doi/arxiv/normalized_title → bibkey）
+- `entries`: 论文列表（标题、DOI、arXiv ID、评级）
+- `grade_counts`: 按 P0/P1/P2/P3 分组计数
+
+### 检索任务生成感知
+
+`tasks_generator` 读取 `materials-index.json`，将已有素材按 grade 分组注入 LLM prompt：
+- system prompt 添加「已有素材感知」指令，明确禁止生成重复查询
+- user prompt 注入 `## 已有素材（N 篇，无需重复检索）` 摘要（每 grade 最多 30 篇标题）
+
+### 合并阶段去重标记
+
+`merge_search_results` 读取 `materials-index.json`，与已有素材按 paper_key 去重：
+- 匹配到的论文标记 `"dedup_source": "materials"` 但仍保留
+- 输出摘要新增 `"materials_dedup": N` 计数
+
+### 优雅降级
+
+- `materials-index.json` 不存在时，tasks_generator 跳过素材注入，merge_search_results 跳过去重
+- `materials/` 目录不存在时，`build_materials_index` 输出空索引
+
 ## 运行规则
 
 - 英文检索源对接 OpenAlex，中间文件可能保留 `semanticscholar_*.yaml` 历史命名

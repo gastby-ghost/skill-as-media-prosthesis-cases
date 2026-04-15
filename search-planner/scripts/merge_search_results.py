@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import json
 import re
 from collections import Counter
 from pathlib import Path
@@ -13,6 +14,25 @@ from typing import Any
 import yaml
 
 GRADE_ORDER = {"P0": 0, "P1": 1, "P2": 2, "P3": 3}
+
+
+def load_materials_index(planning_dir: Path) -> dict[str, str]:
+    """加载 materials-index.json 中的 paper_keys 映射
+
+    Returns:
+        paper_key → bibkey 的字典，如 {"doi:10.xxx": "bibkey1", "title:normalized": "bibkey2"}
+        文件不存在或解析失败时返回空字典。
+    """
+    index_path = planning_dir / "materials-index.json"
+    if not index_path.exists():
+        return {}
+
+    try:
+        with open(index_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data.get("paper_keys", {})
+    except Exception:
+        return {}
 
 
 def load_yaml(path: Path) -> Any:
@@ -171,6 +191,10 @@ def merge_results(planning_dir: Path, output_file: Path, include_existing: bool,
     updated = 0
     scanned_files = 0
     scanned_papers = 0
+    materials_dedup = 0
+
+    # 加载 materials index 用于去重感知
+    materials_keys = load_materials_index(planning_dir)
 
     if include_existing and output_file.exists():
         existing_papers = extract_papers(load_yaml(output_file))
@@ -196,6 +220,11 @@ def merge_results(planning_dir: Path, output_file: Path, include_existing: bool,
             if not key:
                 continue
 
+            # 检查是否与已有素材重复
+            if key in materials_keys:
+                paper["dedup_source"] = "materials"
+                materials_dedup += 1
+
             if key not in index_map:
                 index_map[key] = len(merged)
                 merged.append(paper)
@@ -219,6 +248,7 @@ def merge_results(planning_dir: Path, output_file: Path, include_existing: bool,
         "updated": updated,
         "scanned_files": scanned_files,
         "scanned_papers": scanned_papers,
+        "materials_dedup": materials_dedup,
         "grade_counts": grade_counts,
     }
 
@@ -254,6 +284,8 @@ def main() -> int:
     print(f"新增论文: {summary['added']}")
     print(f"更新论文: {summary['updated']}")
     print(f"总论文数: {summary['total']}")
+    if summary['materials_dedup']:
+        print(f"与已有素材重复: {summary['materials_dedup']}")
     print("等级分布:")
     for grade in ["P0", "P1", "P2", "P3", "未评估"]:
         count = summary["grade_counts"].get(grade, 0)
