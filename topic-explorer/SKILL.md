@@ -159,6 +159,8 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | `conversation-position.md` | 定位研究与文献的关系，确保理论对话 |
 | `optimization-notes.md` | 记录优化决策和理由，防止选题与文献脱节 |
 | `research-proposal.md` | 形成完整方案，为后续 research-designer 提供输入 |
+| `roundtable-stage1.md` | 圆桌洞见供 search-planner（指导检索方向）和 reference-library（指导文献对话）消费 |
+| `roundtable-stage4.md` | 验证性圆桌洞见供 search-planner 和 reference-library 消费 |
 
 ## 阶段详细文档（表格导航）⭐
 
