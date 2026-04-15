@@ -12,7 +12,8 @@
 2. [示例 2：增量优化（已有选题）](#示例-2增量优化已有选题)
 3. [示例 3：阶段感知优化](#示例-3阶段感知优化)
 4. [示例 4：完整的历史维护](#示例-4完整的历史维护)
-5. [交互模式总结](#交互模式总结)
+5. [示例 5：旧版选题迁移](#示例-5旧版选题迁移)
+6. [交互模式总结](#交互模式总结)
 
 ---
 
@@ -457,6 +458,249 @@ Skill: 【阶段检测】execution
 | 优化选题（execution） | C | 基于初步结果 |
 | 生成检索方向 | A 或 B | 视素材库情况 |
 | 文献对话 | B（必须） | 需要素材卡片 |
+
+---
+
+## 示例 5：旧版选题迁移
+
+**场景**：旧版 topic-explorer 选题（如"人机物共进化传播史"）需要迁移到新流程。旧版缺少圆桌、攻核、库投影等新环节。
+
+```
+用户：迁移选题 @topics/人机物共进化传播史
+
+Skill：【迁移检测】
+
+     检测到旧版 project.json 格式：
+     - 无 `phases` 字段
+     - 使用旧 schema（phase: 5, fullAssessment, coreInsight 等）
+
+     【迁移模式】
+
+     将在已有信息基础上按新标准重新走一遍流程。
+
+     已有阶段产出（将复用）：
+     ✓ 阶段1 idea-log（需格式升级）
+     ✓ 阶段2 search-strategy（v1, v2）
+     ✓ 阶段3 literature 三文件
+     ✓ 素材库 + organized 聚类结果
+     ✓ 文章草稿（article/）
+
+     缺失的新环节（将运行）：
+     △ 阶段1+ 探索性圆桌
+     △ 阶段1++ 全局库投影
+     △ 阶段4a 验证性圆桌
+     △ 阶段4b 攻核验证
+     △ 阶段4c optimization-notes
+     △ 阶段5 research-proposal
+
+     将逐阶段处理，每阶段让你确认后继续。
+     是否开始迁移？
+
+用户：开始
+```
+
+### 阶段1：idea-log 格式升级
+
+```
+Skill：【阶段1：Idea 协作探索 - 格式升级】
+
+     检查 exploration/idea-log.md：
+     ✓ 有核心内容（研究问题、三元定义、理论框架）
+     ✗ 缺 YAML frontmatter
+     ✗ 缺"最终决定"段落
+     ✗ 缺 <!-- APPEND_BELOW --> 标记
+
+     将增量补充缺失元素（不删除任何现有内容）：
+     - 补 frontmatter（从 project.json 提取 createdAt, discipline 等）
+     - 补"最终决定"：已有明确方向 → 标为"找到方向"
+     - 补 APPEND 标记
+
+     是否确认升级？
+
+用户：确认
+
+Skill: ✓ exploration/idea-log.md 已升级
+     ✓ YAML frontmatter 已添加
+     ✓ "最终决定"段落已插入
+     ✓ APPEND 标记已添加
+
+     → 阶段1完成。进入阶段1+。
+```
+
+### 阶段1+：探索性圆桌
+
+```
+Skill：【阶段1+：探索性圆桌】
+
+     exploration/roundtable-stage1.md 不存在。
+
+     检测到 idea-log 中有 deepening-results 记录，可以选择：
+     A. 从已有内容总结为 roundtable 格式（快，但缺交锋张力）
+     B. 真正运行圆桌（慢，但暴露更深盲点）
+
+用户：B，运行圆桌
+
+Skill: 【正在运行探索性圆桌...】
+     source=scholar
+     输入：idea-log 核心内容（三元定义、理论框架、研究问题）
+
+     [... 圆桌交互过程 ...]
+
+     ✓ exploration/roundtable-stage1.md 已创建
+     → 阶段1+完成。进入阶段1++。
+```
+
+### 阶段1++：全局库投影
+
+```
+Skill：【阶段1++：全局库投影】
+
+     topic-fingerprint.yaml 和 library-prior.yaml 不存在。
+     必须生成。
+
+     从 idea-log 提取核心概念：
+     - 核心概念：可重复的历史辩证结构、技术个体、共同个体化
+     - 研究对象：人机物三元关系
+     - 理论框架：斯蒂格勒 + 西蒙栋 + 基特勒学派
+
+     生成 topic-fingerprint.yaml → 展示给你确认
+     运行 build_library_prior → 展示匹配结果
+     你确认导入清单 → 运行 import_from_organized
+
+用户：确认
+
+Skill: ✓ planning/topic-fingerprint.yaml 已创建
+     ✓ planning/library-prior.yaml 已创建
+     ✓ 匹配 organized/ 中 23 篇相关论文，导入 15 篇
+     → 阶段1++完成。
+```
+
+### 阶段2-3：跳过确认
+
+```
+Skill：【阶段2-3：检索方向 + 文献对话】
+
+     阶段2：
+     ✓ planning/search-strategy-v1.md 存在
+     ✓ planning/search-strategy-v2.md 存在
+     → 直接复用，无需转化
+
+     阶段3：
+     ✓ literature/literature-matrix.md 存在
+     ✓ literature/research-gap.md 存在
+     ✓ literature/conversation-position.md 存在
+     → 直接复用
+
+     圆桌是否暴露了需要补充检索的新盲点？
+     A. 无新盲点，继续
+     B. 有新盲点，补充检索
+
+用户：A
+
+Skill: → 阶段2-3完成。进入阶段4a。
+```
+
+### 阶段4a-4b：验证性圆桌 + 攻核
+
+```
+Skill：【阶段4a：验证性圆桌】
+
+     roundtable-stage4.md 不存在。这是旧选题从未经历的新环节。
+     将真正运行。
+
+     source=author
+     从 literature-matrix 选择对立立场作者：
+     - 作者A（技术决定论立场）vs 你的"共同个体化"框架
+     - 作者B（人类中心主义）vs 你的"三元对称"框架
+
+     [... 圆桌压力测试交互过程 ...]
+
+     ✓ exploration/roundtable-stage4.md 已创建
+
+     → 自动触发阶段4b：攻核验证
+
+     [... 攻核过程 ...]
+
+     攻核结果：B-变形
+     → 核心前提需要重新表述，但不致命
+     → 进入阶段4c
+```
+
+### 阶段4c：选题优化
+
+```
+Skill：【阶段4c：选题优化】
+
+     exploration/optimization-notes.md 不存在。
+
+     检测到已有 deepening-results-v1.md：
+     → 将其内容映射到 optimization-notes 模板格式
+     → 叠加 4a/4b 圆桌+攻核结果
+
+     正在合成 optimization-notes.md...
+
+     ✓ exploration/optimization-notes.md 已创建
+       （迁移生成：内容来自 deepening-results-v1.md + roundtable-stage4 + 攻核结果）
+
+     基于攻核变形结果，建议调整：[具体调整建议]
+
+     你是否同意这个调整方向？
+     A. 同意，按此调整
+     B. 部分同意，我补充修改
+     C. 不同意，重新讨论
+
+用户：A
+
+Skill: ✓ optimization-notes.md 已更新（含最终决策）
+     → 阶段4完成。进入阶段5。
+```
+
+### 阶段5：方案形成 + project.json 更新
+
+```
+Skill：【阶段5：方案形成】
+
+     exploration/research-proposal.md 不存在。
+
+     检测到已有文章草稿（article/draft-structure.md）：
+     → 从文章结构反向提取研究方案，填入模板格式
+
+     正在合成 research-proposal.md...
+
+     ✓ exploration/research-proposal.md 已创建
+       （迁移生成：内容来自 article/draft-structure + idea-log + literature 对话文件）
+
+     → 阶段5完成。
+
+═══════════════════════════════════
+
+【迁移完成】
+
+所有阶段已处理完毕。正在更新 project.json...
+
+旧字段映射：
+  topic/id → name: "human-machine-matter-coevolution-communication-history"
+  createdAt → created_at: "2026-02-01T00:00:00Z"
+  fullAssessment → assessment: {problem_quality: 85, originality: 90, ...}
+  coreInsight → core_concept: "可重复的历史辩证结构..."
+
+文件系统推断 phases：
+  idea_capture: true
+  exploratory_roundtable: true
+  library_projection: true
+  literature_search: true
+  literature_dialogue: true
+  roundtable_verification: true
+  optimization: true
+  proposal_formation: true
+
+新字段：
+  migrated_from: "legacy"
+  migrated_at: "2026-04-15T..."
+
+✓ project.json 已更新为新格式
+✓ 迁移完成，选题已就绪
+```
 
 ---
 

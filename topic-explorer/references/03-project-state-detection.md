@@ -16,6 +16,14 @@ project.json 的状态字段可能过期，但文件系统的文件是真实的�
 
 ### 检测流程
 
+#### 0. 迁移检测（优先于正常状态检测）
+
+**检查条件**：project.json 是否缺少 `phases` 字段
+
+**处理**：
+- 是 → 标记为旧版格式，进入迁移模式（见 [07-legacy-migration.md](07-legacy-migration.md)）
+- 否 → 继续正常状态检测
+
 1. **检查 project.json**（如果存在）
    - 读取但不完全信任其状态字段
    - 用作参考，但不作为判断依据
@@ -134,6 +142,20 @@ ls topics/{选题}/literature/*.md | wc -l
 **有效输出判断**：
 - 只检查 literature/ 根目录的三个文件
 - 忽略 windows/ 子目录
+
+### Q4: 检测到旧版 project.json（无 `phases` 字段）怎么办？
+
+**问题**：project.json 有 `phase`（数字）、`fullAssessment`、`coreInsight` 等旧字段，但无 `phases` 对象
+
+**说明**：
+- 旧版 topic-explorer 使用不同 schema，缺少 `phases`、`current_phase`、`completed_phases` 等字段
+- 这不是错误，而是版本差异
+
+**处理**：
+- ✅ 触发迁移模式（见 [07-legacy-migration.md](07-legacy-migration.md)）
+- ✅ 展示迁移概览，用户确认后逐阶段迁移
+- ❌ 不要直接覆盖旧 project.json
+- ❌ 不要假设旧文件可以跳过——逐阶段检查
 
 ---
 
