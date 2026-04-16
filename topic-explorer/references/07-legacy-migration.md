@@ -34,11 +34,11 @@
 
 ### 检测标志
 
-**主判断**：project.json 缺少 `phases` 字段。
+**主判断**：project.json 缺少 `stages` 字段。
 
 旧版 project.json 特征：
 - 有 `phase`（数字）、`id`、`fullAssessment`、`coreInsight`、`theoreticalFramework` 等字段
-- 无 `phases`（对象）、`current_phase`、`completed_phases`、`created_at` 等字段
+- 无 `stages`（对象）、`current_stage`、`completed_stages`、`created_at` 等字段
 
 ### 入口流程
 
@@ -171,25 +171,25 @@ fullAssessment.dimensions         → assessment.{problem_quality, originality, 
 ### 从文件系统推断
 
 ```
-已有文件                          → phases 字段
+已有文件                          → stages 字段
 ─────────────────────────────────────────────
-exploration/idea-log.md           → phases.idea_capture = true
-exploration/roundtable-stage1.md  → phases.exploratory_roundtable = true
-planning/topic-fingerprint.yaml   → phases.library_projection = true
-planning/search-strategy-v{N}.md  → phases.literature_search = true
-literature/ 三文件                → phases.literature_dialogue = true
-exploration/roundtable-stage4.md  → phases.roundtable_verification = true
-exploration/optimization-notes.md → phases.optimization = true
-exploration/research-proposal.md  → phases.proposal_formation = true
+exploration/idea-log.md           → stages.exploration.idea_capture = true
+exploration/roundtable-stage1.md  → stages.exploration.exploratory_roundtable = true
+planning/topic-fingerprint.yaml   → stages.exploration.library_projection = true
+planning/search-strategy-v{N}.md  → stages.planning.literature_search = true
+literature/ 三文件                → stages.planning.literature_dialogue = true
+exploration/roundtable-stage4.md  → stages.exploration.roundtable_verification = true
+exploration/optimization-notes.md → stages.exploration.attack_core + stages.exploration.optimization = true
+exploration/research-proposal.md  → stages.exploration.proposal_formation = true
 ```
 
 ### 新字段
 
 ```json
 {
-  "current_phase": "从 completed_phases 推断",
-  "completed_phases": ["文件系统推断的列表"],
-  "phases": { "各阶段布尔值" },
+  "current_stage": "从 completed_stages 推断",
+  "completed_stages": ["文件系统推断的列表"],
+  "stages": { "各阶段布尔值" },
   "migrated_from": "legacy",
   "migrated_at": "当前时间 ISO 8601"
 }

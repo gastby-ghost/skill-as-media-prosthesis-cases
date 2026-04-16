@@ -5,36 +5,24 @@
   "updated_at": "TEMPLATE_TIME",
 
   "current_stage": "exploration",
+  "completed_stages": [],
   "current_epoch": 0,
   "current_mutation": 0,
   "growth_initialized": false,
 
-  "discussion_progress": {
-    "enabled": true,
-    "current_phase": null,
-    "last_checkpoint": null,
-    "completed_items": [],
-    "pending_items": [],
-    "open_questions": [],
-    "key_insights": [],
-    "user_agreements": []
-  },
-
   "stages": {
     "exploration": {
-      "status": "in_progress",
-      "started_at": "TEMPLATE_TIME",
-      "keywords": [],
-      "selected_direction": null,
-      "notes": ""
+      "idea_capture": false,
+      "exploratory_roundtable": false,
+      "library_projection": false,
+      "roundtable_verification": false,
+      "attack_core": false,
+      "optimization": false,
+      "proposal_formation": false
     },
     "planning": {
-      "status": "pending",
-      "started_at": null,
-      "completed_at": null,
-      "databases": [],
-      "search_terms": {},
-      "material_library_used": false
+      "literature_search": false,
+      "literature_dialogue": false
     },
     "design": {
       "status": "pending",
@@ -56,6 +44,16 @@
       "completed_at": null,
       "arguments_generated": false
     }
+  },
+
+  "discussion_progress": {
+    "enabled": true,
+    "last_checkpoint": null,
+    "completed_items": [],
+    "pending_items": [],
+    "open_questions": [],
+    "key_insights": [],
+    "user_agreements": []
   },
 
   "growth": {
