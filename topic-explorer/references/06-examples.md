@@ -180,7 +180,7 @@ Skill：【调用 reference-library】
      ✓ literature/conversation-position.md 已创建
 
      【验证输出】
-     ✓ 三个文件全部生成
+     ✓ 五个文件全部生成
      ✓ 研究空白已识别：
        1. 缺乏高等教育语境下的实证研究
        2. "批判性思维"概念未被历史化
@@ -481,7 +481,7 @@ Skill：【迁移检测】
      已有阶段产出（将复用）：
      ✓ 阶段1 idea-log（需格式升级）
      ✓ 阶段2 search-strategy（v1, v2）
-     ✓ 阶段3 literature 三文件
+     ✓ 阶段3 literature 五文件
      ✓ 素材库 + organized 聚类结果
      ✓ 文章草稿（article/）
 

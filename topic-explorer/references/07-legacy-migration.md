@@ -16,7 +16,7 @@
 | 阶段1++ 库投影 | 新建 fingerprint | **真正运行** build_library_prior |
 | 阶段2 | 调用 search-planner | 已有 search-strategy → 检查覆盖 |
 | 阶段3 | 调用 reference-library | 已有 literature → 直接标记 |
-| 阶段4a 圆桌 | 文献作者压力测试 | **真正运行**（从未经过） |
+| 阶段4a 圆桌 | 文献综述驱动的专家压力测试 | **真正运行**（从未经过） |
 | 阶段4b 攻核 | 单点爆破 | **真正运行** |
 | 阶段4c 优化 | 协作讨论 | 已有 deepening-results → 转格式+补充 |
 | 阶段5 方案 | 从零写 | 已有 article → 反向生成 proposal |
@@ -110,7 +110,7 @@
 
 ### 阶段3：文献对话
 
-**检查**：`literature/` 三个核心文件（literature-matrix.md、research-gap.md、conversation-position.md）是否都存在？
+**检查**：`literature/` 五个文件（conversation-position.md、literature-matrix.md、methodology-landscape.md、research-gap.md、theoretical-framework.md）是否都存在？
 
 **转化**：直接复用
 
@@ -122,7 +122,7 @@
 
 **转化**：无法转化——这是旧选题从未经历的新环节
 
-**运行**：**真正运行**。使用 [roundtable-mechanism.md](../../shared/roundtable-mechanism.md) 的 `source=author` 模式，从 literature-matrix 中选择对立立场作者，对研究问题进行压力测试
+**运行**：**真正运行**。使用 [roundtable-mechanism.md](../../shared/roundtable-mechanism.md) 的 `source=scholar` + `pressure_overview=true` + `literature_context=true` 模式，从文献综述提取攻击向量，邀请文献知情专家对研究问题进行压力测试
 
 ### 阶段4b：攻核验证
 
@@ -177,7 +177,7 @@ exploration/idea-log.md           → stages.exploration.idea_capture = true
 exploration/roundtable-stage1.md  → stages.exploration.exploratory_roundtable = true
 planning/topic-fingerprint.yaml   → stages.exploration.library_projection = true
 planning/search-strategy-v{N}.md  → stages.planning.literature_search = true
-literature/ 三文件                → stages.planning.literature_dialogue = true
+literature/ 五文件                → stages.planning.literature_dialogue = true
 exploration/roundtable-stage4.md  → stages.exploration.roundtable_verification = true
 exploration/optimization-notes.md → stages.exploration.attack_core + stages.exploration.optimization = true
 exploration/research-proposal.md  → stages.exploration.proposal_formation = true

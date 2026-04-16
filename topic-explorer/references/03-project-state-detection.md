@@ -40,10 +40,12 @@ project.json 的状态字段可能过期，但文件系统的文件是真实的�
    - 同时记录最新版本号
 
    **阶段3：文献对话**（关键检查）
-   - 检查：`literature/literature-matrix.md`
-   - 检查：`literature/research-gap.md`
    - 检查：`literature/conversation-position.md`
-   - **三个文件都存在** → 标记为阶段3完成
+   - 检查：`literature/literature-matrix.md`
+   - 检查：`literature/methodology-landscape.md`
+   - 检查：`literature/research-gap.md`
+   - 检查：`literature/theoretical-framework.md`
+   - **五个文件都存在** → 标记为阶段3完成
 
    **阶段4：选题优化**
    - 检查：`exploration/optimization-notes.md`
@@ -79,7 +81,7 @@ project.json 的状态字段可能过期，但文件系统的文件是真实的�
 | idea-capture | `exploration/idea-log.md`（`最终决定` = 继续探索） | 阶段1完成 | **阶段1+（探索性圆桌）** |
 | roundtable-stage1 | `exploration/roundtable-stage1.md` | 阶段1+完成 | 阶段1++（全局库投影）→ 阶段2或3 |
 | literature-search | `planning/search-strategy-v{N}.md` | 阶段2完成 | 阶段3 |
-| **literature-dialogue** | **`literature/` 三文件** | **阶段3完成** | **阶段4a（验证性圆桌）** |
+| **literature-dialogue** | **`literature/` 五文件** | **阶段3完成** | **阶段4a（验证性圆桌）** |
 | roundtable-stage4 | `exploration/roundtable-stage4.md` | 阶段4a完成 | **阶段4b（攻核验证）** |
 | attack-verification | 攻核结果已写入 `optimization-notes.md` | 阶段4b完成 | 阶段4c（选题优化） |
 | optimization | `exploration/optimization-notes.md`（完整版） | 阶段4完成 | 阶段5 |
@@ -118,18 +120,18 @@ project.json 的状态字段可能过期，但文件系统的文件是真实的�
 
 ### Q2: 如何判断文献对话是否完成？
 
-**三文件检查**：
+**五文件检查**：
 ```bash
-# 方法1：检查三个核心文件是否存在
-ls topics/{选题}/literature/{literature-matrix,research-gap,conversation-position}.md
+# 方法1：检查五个文件是否存在
+ls topics/{选题}/literature/{conversation-position,literature-matrix,methodology-landscape,research-gap,theoretical-framework}.md
 
 # 方法2：统计文件数量
 ls topics/{选题}/literature/*.md | wc -l
-# 应该 ≥ 3（不含 windows/ 子目录）
+# 应该 ≥ 5（不含 windows/ 子目录）
 ```
 
 **判断逻辑**：
-- 如果三个文件都存在 → 文献对话完成
+- 如果五个文件都存在 → 文献对话完成
 - 如果只有部分文件 → 文献对话未完成或失败
 
 ### Q3: windows/ 目录是什么？
@@ -140,7 +142,7 @@ ls topics/{选题}/literature/*.md | wc -l
 - 这些是历史版本，不是当前有效输出
 
 **有效输出判断**：
-- 只检查 literature/ 根目录的三个文件
+- 只检查 literature/ 根目录的五个文件
 - 忽略 windows/ 子目录
 
 ### Q4: 检测到旧版 project.json（无 `phases` 字段）怎么办？
@@ -197,7 +199,7 @@ ls topics/{选题}/literature/*.md | wc -l
 **检测条件**：
 
 当检测到以下情况时：
-- ✅ 有文献对话输出（`literature/literature-matrix.md`, `literature/research-gap.md`, `literature/conversation-position.md`）
+- ✅ 有文献对话输出（`literature/` 五个文件）
 - ❌ 无选题优化文件（`exploration/optimization-notes.md`）
 
 **应提示用户**：
@@ -212,11 +214,22 @@ ls topics/{选题}/literature/*.md | wc -l
 
 【建议下一步：阶段4a - 验证性圆桌】
 
-基于文献对话结果，邀请文献作者作为对立立场代表，
-对你的研究问题进行压力测试。
+基于文献对话结果，从 literature/ 5个文件中提取攻击向量，
+邀请相关研究方向的专家（已阅读文献综述）进行压力测试。
+
+文献综述文件：
+  - literature/conversation-position.md
+  - literature/literature-matrix.md
+  - literature/methodology-landscape.md
+  - literature/research-gap.md
+  - literature/theoretical-framework.md
+
+阶段4a 流程：
+  ① 压力概览 — 从文献综述中提取核心挑战，生成攻击向量表
+  ② 文献知情专家圆桌 — 基于概览的专家角色压力测试
 
 阶段4的完整流程：
-  4a. 验证性圆桌（多视角攻击研究问题）
+  4a. 验证性圆桌（压力概览 + 专家圆桌）
   4b. 攻核验证（测试核心前提是否致命）
   4c. 选题优化（协作调整选题）
 
@@ -260,9 +273,11 @@ ls topics/{选题}/literature/*.md | wc -l
 **检测**：
 ```
 ✅ exploration/idea-log.md 存在
-✅ literature/literature-matrix.md 存在
-✅ literature/research-gap.md 存在
 ✅ literature/conversation-position.md 存在
+✅ literature/literature-matrix.md 存在
+✅ literature/methodology-landscape.md 存在
+✅ literature/research-gap.md 存在
+✅ literature/theoretical-framework.md 存在
 ```
 
 **判断**：
@@ -277,8 +292,8 @@ ls topics/{选题}/literature/*.md | wc -l
 ✓ 对话位置：conversation-position.md (63KB)
 
 【下一步：阶段4a - 验证性圆桌】
-基于文献对话结果，邀请文献作者作为对立立场代表，
-对你的研究问题进行压力测试。
+基于文献对话结果，从 literature/ 5个文件中提取攻击向量，
+邀请相关研究方向的专家（已阅读文献综述）进行压力测试。
 
 阶段4完整流程：
   4a. 验证性圆桌 → 4b. 攻核验证 → 4c. 选题优化
@@ -300,9 +315,11 @@ ls topics/{选题}/literature/*.md | wc -l
 
 **但文件系统显示**：
 ```
-✅ literature/literature-matrix.md 存在
-✅ literature/research-gap.md 存在
 ✅ literature/conversation-position.md 存在
+✅ literature/literature-matrix.md 存在
+✅ literature/methodology-landscape.md 存在
+✅ literature/research-gap.md 存在
+✅ literature/theoretical-framework.md 存在
 ```
 
 **处理**：
