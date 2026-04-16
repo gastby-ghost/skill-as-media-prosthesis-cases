@@ -140,6 +140,8 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | `planning/topic-fingerprint.yaml` | 1++ | 选题检索意图指纹（full 档） |
 | `planning/library-prior.yaml` | 1++ | 全局素材库投影（匹配+导入候选） |
 | `planning/import-log.jsonl` | 1++ | 从 organized 导入论文的记录 |
+| `planning/merged-papers.yaml` | 1++ | 检索基线（materials 论文同步 + 检索合并） |
+| `planning/materials-index.json` | 1++ | 素材索引（供 search-planner 去重感知） |
 | `planning/search-strategy-v{N}.md` | 2 | 检索策略（search-planner输出） |
 | `literature/literature-matrix.md` | 3 | 文献矩阵（reference-library输出） |
 | `literature/research-gap.md` | 3 | 研究空白（reference-library输出） |
@@ -202,6 +204,24 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
    ```bash
    PYTHONPATH=.claude/skills uv run python -m shared.scripts.import_from_organized topics/<选题>
    ```
+
+6. **运行 sync_materials_to_yaml**（同步 materials/ 论文到检索基线）
+   ```bash
+   PYTHONPATH=.claude/skills uv run python -m paper-initializer.scripts.sync_materials_to_yaml \
+     --materials topics/<选题>/materials \
+     --yaml topics/<选题>/planning/merged-papers.yaml
+   ```
+
+7. **运行 build_materials_index**（刷新素材索引）
+   ```bash
+   PYTHONPATH=.claude/skills uv run python -m shared.scripts.build_materials_index topics/<选题>
+   ```
+
+### 阶段1++ 出口条件
+
+- 论文已导入 `materials/`
+- `merged-papers.yaml` 已同步（含 bibkey、authors、year、journal、bibtex）
+- `materials-index.json` 已刷新
 
 ### 阶段4可选：重写 fingerprint
 
