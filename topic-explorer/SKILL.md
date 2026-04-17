@@ -19,6 +19,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 优化选题 [题目]        # 聚焦阶段4
 继续选题 / 选题状态    # 续接现有项目
 迁移选题 [选题路径]    # 旧版选题迁移到新流程
+讨论 [想法]            # 旁注圆桌：任意阶段随时开一个轻量级圆桌讨论想法
 ```
 
 ## 快速开始
@@ -41,6 +42,25 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 4c. 选题优化 | 协作式讨论 | `exploration/optimization-notes.md` | **高** | **检查研究对象一致性** |
 | 5. 方案形成 | 协作式讨论 | `exploration/research-proposal.md` | 中 | - |
 | 5+. **方案审查圆桌** | 方法论专家对着方案挑毛病 | `exploration/roundtable-stage5.md` | 中 | 触发条件：`research-proposal.md` 存在；压力概览从方案自身提取弱点；圆桌后更新 proposal；引用 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) |
+
+## 旁注圆桌（任意阶段可用）
+
+在主流程任意阶段，用户可用 `讨论 [想法]` 触发一个**旁注圆桌**——2-3位专家围绕想法的多角度价值进行探索性交锋。旁注圆桌**不推进阶段**，不影响状态检测。
+
+| 维度 | 主流程圆桌 | 旁注圆桌 |
+|------|-----------|---------|
+| 核心 | "最致命的弱点？" | "最值得探索的角度？" |
+| 专家 | 3-5 | 2-3 |
+| 压力概览 | 有 | 无 |
+| 文献知情 | 按阶段 | 自适应（阶段3+且相关时） |
+
+**流程**：定位意图 → 旁注圆桌（复用 [roundtable-mechanism.md](../shared/roundtable-mechanism.md)）→ 归属决策
+
+**归属选项**：A. 融入选题（AI 建议目标文件，用户确认） / B. 记为旁注 / C. 另立选题 / D. 归档
+
+**输出**：`exploration/side-note-{N}.md`（自动被 exploration 全量加载规则覆盖，不参与阶段判定）
+
+**详细说明**：见 [05-interaction-patterns.md](references/05-interaction-patterns.md) 模式 8
 
 ## 研究对象一致性原则
 
@@ -166,6 +186,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | `exploration/optimization-notes.md` | 4c | 选题优化讨论记录（含攻核结果） |
 | `exploration/research-proposal.md` | 5 | 最终研究方案 |
 | `exploration/roundtable-stage5.md` | 5+ | 方案审查圆桌记录（含方案审查概览 + 方法论专家圆桌记录） |
+| `exploration/side-note-{N}.md` | 旁注 | 旁注圆桌记录（任意阶段可触发，不推进阶段） |
 
 ### 为什么要输出这些文件？
 

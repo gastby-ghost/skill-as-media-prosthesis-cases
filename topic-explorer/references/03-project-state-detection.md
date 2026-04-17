@@ -69,6 +69,8 @@ project.json 的状态字段可能过期，但文件系统的文件是真实的�
    | 阶段4c | optimization 完成 | 阶段5 |
    | 阶段5 | proposal-formation 完成 | research-designer |
 
+   **⚠️ 旁注文件排除规则**：`side-note-*.md` 文件**不参与**阶段状态判定。旁注圆桌是主流程的旁路分支，其存在不改变任何阶段的状态。检测文件时遇到 `side-note-*.md` 应跳过，不影响阶段判断逻辑。
+
 ---
 
 ## 状态判断表
