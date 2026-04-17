@@ -6,6 +6,7 @@ modified: "TEMPLATE_TIME"
 author: "研究者姓名"
 stage: exploration
 status: in_progress
+proposal_type: single  # single | aggregated
 depends_on:
   - "literature/literature-matrix.md"
   - "literature/research-gap.md"
@@ -339,3 +340,40 @@ lineage:
 **方案完成日期**：[日期]
 
 **状态**：✅ 选题方案完成 → 下一步：调用 research-designer 生成详细研究设计
+
+---
+
+## 聚合方案（proposal_type=aggregated 时使用）
+
+> 当阶段5+圆桌判断方案过大、建议拆分为多篇文章时，将此模板替换为聚合方案格式。
+> 同时将 frontmatter 中 `proposal_type` 改为 `aggregated`。
+
+### 统领性问题
+
+[所有子方案共同回答的上一层问题]
+
+### 子方案 A：[标题]
+
+- **主轴**：[本子方案的核心研究任务]
+- **RQ**：[研究问题]
+- **核心贡献**：[预期贡献]
+- **方法概述**：[简要方法说明]
+- **与其他子方案的关系**：[如何衔接/互补]
+
+### 子方案 B：[标题]
+
+- **主轴**：[...]
+- **RQ**：[...]
+- **核心贡献**：[...]
+- **方法概述**：[...]
+- **与其他子方案的关系**：[...]
+
+### 子方案 C：[标题]（如有）
+
+[同上格式]
+
+### 聚合逻辑
+
+- **为什么拆分**：[说明拆分理由，来自圆桌讨论]
+- **整体贡献**：[多篇文章合在一起能回答什么单篇回答不了的问题]
+- **执行顺序建议**：[哪篇先做，为什么]

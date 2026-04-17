@@ -1,6 +1,6 @@
 ---
 name: topic-explorer
-description: 学术研究选题打磨系统，通过协作式批判对话探索和优化选题。使用场景：(1) 从模糊idea协作探索为有价值的研究问题，(2) 通过协作式批判对话优化选题，(3) 形成结构化研究方案。支持所有学科。触发命令：「选题探索 [想法]」「优化选题 [题目]」「继续选题」。调用关系：阶段1嵌入探索性圆桌，阶段2调用search-planner，阶段3调用reference-library，阶段4嵌入验证性圆桌+攻核验证，输出供topic-deepener和research-designer使用。引用 shared/roundtable-mechanism.md 和 shared/research-quality-gates.md。
+description: 学术研究选题打磨系统，通过协作式批判对话探索和优化选题。使用场景：(1) 从模糊idea协作探索为有价值的研究问题，(2) 通过协作式批判对话优化选题，(3) 形成结构化研究方案。支持所有学科。触发命令：「选题探索 [想法]」「优化选题 [题目]」「继续选题」。调用关系：阶段1嵌入探索性圆桌，阶段2调用search-planner，阶段3调用reference-library，阶段4嵌入验证性圆桌+攻核验证，阶段5嵌入方案审查圆桌，输出供topic-deepener和research-designer使用。引用 shared/roundtable-mechanism.md 和 shared/research-quality-gates.md。
 ---
 
 # 选题探索与优化
@@ -40,6 +40,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 4b. **攻核验证** | 单点深层爆破核心前提 | （结果写入 optimization-notes） | 低 | 4a 完成后自动链式触发，三种结果路由 |
 | 4c. 选题优化 | 协作式讨论 | `exploration/optimization-notes.md` | **高** | **检查研究对象一致性** |
 | 5. 方案形成 | 协作式讨论 | `exploration/research-proposal.md` | 中 | - |
+| 5+. **方案审查圆桌** | 方法论专家对着方案挑毛病 | `exploration/roundtable-stage5.md` | 中 | 触发条件：`research-proposal.md` 存在；压力概览从方案自身提取弱点；圆桌后更新 proposal；引用 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) |
 
 ## 研究对象一致性原则
 
@@ -73,6 +74,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | **4b. 攻核验证** | 单点深层爆破核心前提 | 圆桌暴露弱点在哪，攻核测试弱点是否致命 |
 | **4c. 选题优化** | 基于圆桌+攻核结果调整选题 | 确保选题经过了真实压力测试而非只是讨论 |
 | **5. 方案形成** | 整合成完整研究方案 | 形成可执行的计划；为 research-designer 提供输入 |
+| **5+. 方案审查圆桌** | 方法论专家对着方案挑毛病，优化方案结构质量 | 方案写完不等于方案可用；需要外部视角检验主轴聚焦、论断校准、反目的论、比较对齐、理论节制、标题收敛 |
 
 **⚠️ 核心原则**：阶段1（协作探索）**不依赖论文检索**，AI是协作思考者而非评判者。
 
@@ -89,7 +91,8 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 阶段2完成 | 有 `planning/search-strategy-v{N}.md` | 进入阶段3 |
 | **阶段3完成** | 有 `literature/` 五个输出文件 | 触发验证性圆桌+攻核（见下方触发规则） |
 | 阶段4完成 | 有 `exploration/roundtable-stage4.md` + `exploration/optimization-notes.md` | 进入阶段5 |
-| 阶段5完成 | 有 `exploration/research-proposal.md` | 选题完成 |
+| 阶段5完成 | 有 `exploration/research-proposal.md` | 触发方案审查圆桌（见下方触发规则） |
+| 阶段5+完成 | 有 `exploration/roundtable-stage5.md` | 选题完成 |
 
 ### 圆桌触发规则
 
@@ -99,6 +102,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 |------|----------|----------|----------|
 | 阶段1+ 探索性圆桌 | `idea-log.md` 存在且 `最终决定` = 继续探索 | 告知目的 → 用户确认 → 开始 | 完成后触发全局库投影（1++） |
 | 阶段4a 验证性圆桌 | `literature/` 五个文件都存在 | 告知目的 → 用户确认 → 开始 | 完成后自动触发攻核验证（4b） |
+| 阶段5+ 方案审查圆桌 | `exploration/research-proposal.md` 存在 | 告知目的 → 用户确认 → 开始 | 完成后更新 `research-proposal.md`（changelog + 内容调整） |
 
 **为什么这样设计**：
 - 触发条件基于文件系统（客观证据），不依赖主观判断
@@ -161,6 +165,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | `exploration/roundtable-stage4.md` | 4a | 验证性圆桌记录（含压力概览 + 专家圆桌记录） |
 | `exploration/optimization-notes.md` | 4c | 选题优化讨论记录（含攻核结果） |
 | `exploration/research-proposal.md` | 5 | 最终研究方案 |
+| `exploration/roundtable-stage5.md` | 5+ | 方案审查圆桌记录（含方案审查概览 + 方法论专家圆桌记录） |
 
 ### 为什么要输出这些文件？
 
@@ -175,6 +180,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | `research-proposal.md` | 形成完整方案，为后续 research-designer 提供输入 |
 | `roundtable-stage1.md` | 圆桌洞见供 search-planner（指导检索方向）和 reference-library（指导文献对话）消费 |
 | `roundtable-stage4.md` | 验证性圆桌洞见供 search-planner 和 reference-library 消费 |
+| `roundtable-stage5.md` | 方案审查圆桌记录，供 research-designer 消费；记录了方案的结构弱点和修复决策 |
 
 ## 阶段详细文档（表格导航）⭐
 
@@ -248,7 +254,7 @@ PYTHONPATH=.claude/skills uv run python -m shared.scripts.check_prior_freshness 
 ## 协作 Skills
 
 - **调用**: search-planner (阶段2)、reference-library (阶段3)
-- **引用**: [roundtable-mechanism.md](../shared/roundtable-mechanism.md)（阶段1+和4a圆桌）、[research-quality-gates.md](../shared/research-quality-gates.md)（红线）
+- **引用**: [roundtable-mechanism.md](../shared/roundtable-mechanism.md)（阶段1+、4a和5+圆桌）、[research-quality-gates.md](../shared/research-quality-gates.md)（红线）
 - **输出**: topic-deepener → 选题深化 → research-designer
 
 ## 攻核验证机制（阶段4b）
