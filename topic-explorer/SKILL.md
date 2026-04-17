@@ -36,8 +36,8 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 1+. **探索性圆桌** | 多视角冲击原始想法 | `exploration/roundtable-stage1.md` | 中 | 触发条件：`最终决定` = 继续探索；引用 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) |
 | 1++. **全局库投影** | 生成 fingerprint + library-prior | `planning/topic-fingerprint.yaml` + `planning/library-prior.yaml` | 低 | ⚠️ 脚本调用，见下方 |
 | 2. 检索方向 | → 调用 search-planner | `planning/search-strategy-v{N}.md` | 中 | - |
-| 3. 文献对话 | → 调用 reference-library | `literature/` 五个文件 | 低 | - |
-| 4a. **验证性圆桌** | 文献综述驱动的专家压力测试 | `exploration/roundtable-stage4.md` | 中 | 两阶段：①压力概览（从 literature/ 5个文件提取攻击向量）②文献知情专家圆桌；触发条件：`literature/` 5文件存在 |
+| 3. 文献对话 | → 调用 reference-library | `literature/` 6个文件 | 低 | - |
+| 4a. **验证性圆桌** | 文献综述驱动的专家压力测试 | `exploration/roundtable-stage4.md` | 中 | 两阶段：①压力概览（从 literature/ 6个文件提取攻击向量）②文献知情专家圆桌；触发条件：`literature/` 6文件存在 |
 | 4b. **攻核验证** | 单点深层爆破核心前提 | （结果写入 optimization-notes） | 低 | 4a 完成后自动链式触发，三种结果路由 |
 | 4c. 选题优化 | 协作式讨论 | `exploration/optimization-notes.md` | **高** | **检查研究对象一致性** |
 | 5. 方案形成 | 协作式讨论 | `exploration/research-proposal.md` | 中 | - |
@@ -109,7 +109,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 阶段1完成 | 有 `exploration/idea-log.md`，且 `最终决定` = 继续探索 | 触发探索性圆桌（见下方触发规则） |
 | 阶段1+完成 | 有 `exploration/roundtable-stage1.md` | 询问是否进入阶段2 |
 | 阶段2完成 | 有 `planning/search-strategy-v{N}.md` | 进入阶段3 |
-| **阶段3完成** | 有 `literature/` 五个输出文件 | 触发验证性圆桌+攻核（见下方触发规则） |
+| **阶段3完成** | 有 `literature/` 6个输出文件 | 触发验证性圆桌+攻核（见下方触发规则） |
 | 阶段4完成 | 有 `exploration/roundtable-stage4.md` + `exploration/optimization-notes.md` | 进入阶段5 |
 | 阶段5完成 | 有 `exploration/research-proposal.md` | 触发方案审查圆桌（见下方触发规则） |
 | 阶段5+完成 | 有 `exploration/roundtable-stage5.md` | 选题完成 |
@@ -121,7 +121,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 圆桌 | 触发条件 | 确认方式 | 链式后续 |
 |------|----------|----------|----------|
 | 阶段1+ 探索性圆桌 | `idea-log.md` 存在且 `最终决定` = 继续探索 | 告知目的 → 用户确认 → 开始 | 完成后触发全局库投影（1++） |
-| 阶段4a 验证性圆桌 | `literature/` 五个文件都存在 | 告知目的 → 用户确认 → 开始 | 完成后自动触发攻核验证（4b） |
+| 阶段4a 验证性圆桌 | `literature/` 6个文件都存在 | 告知目的 → 用户确认 → 开始 | 完成后自动触发攻核验证（4b） |
 | 阶段5+ 方案审查圆桌 | `exploration/research-proposal.md` 存在 | 告知目的 → 用户确认 → 开始 | 完成后更新 `research-proposal.md`（changelog + 内容调整） |
 
 **为什么这样设计**：
@@ -182,6 +182,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | `literature/literature-matrix.md` | 3 | 文献矩阵（reference-library输出） |
 | `literature/research-gap.md` | 3 | 研究空白（reference-library输出） |
 | `literature/conversation-position.md` | 3 | 对话定位（reference-library输出） |
+| `literature/reading-guide.md` | 3 | 阅读导航（reference-library输出） |
 | `exploration/roundtable-stage4.md` | 4a | 验证性圆桌记录（含压力概览 + 专家圆桌记录） |
 | `exploration/optimization-notes.md` | 4c | 选题优化讨论记录（含攻核结果） |
 | `exploration/research-proposal.md` | 5 | 最终研究方案 |
@@ -201,6 +202,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | `research-proposal.md` | 形成完整方案，为后续 research-designer 提供输入 |
 | `roundtable-stage1.md` | 圆桌洞见供 search-planner（指导检索方向）和 reference-library（指导文献对话）消费 |
 | `roundtable-stage4.md` | 验证性圆桌洞见供 search-planner 和 reference-library 消费 |
+| `reading-guide.md` | 帮助用户确定阅读优先级，验证 AI 分析 |
 | `roundtable-stage5.md` | 方案审查圆桌记录，供 research-designer 消费；记录了方案的结构弱点和修复决策 |
 
 ## 阶段详细文档（表格导航）⭐
