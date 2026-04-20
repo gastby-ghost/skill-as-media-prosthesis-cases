@@ -6,7 +6,13 @@
 步骤1: 素材卡片生成（增量）
   materials/*/content.md → reference.md
   ↓
-步骤2: 文献对话生成（并行窗口）
+步骤1.5: 筛选清理（curation）
+  reference.md 中 curation=remove → 删除目录 + 黑名单
+  ↓
+步骤2: 翻译非中文论文（仅保留论文）
+  content.md → content_zh.md（非中文论文，deepseek-reasoner 128k）
+  ↓
+步骤3: 文献对话生成（并行窗口）
   reference.md × N → 窗口1, 窗口2, ... → 整合 → 最终文档
 ```
 
@@ -66,5 +72,7 @@
 
 核心功能复用 `shared/` 模块：
 - `shared/scripts/reference_library.py` - 统一入口脚本
+- `shared/scripts/translate_content.py` - 独立翻译脚本
 - `shared/services/reference/` - 卡片生成、对话生成、引用验证等
+- `shared/services/paper_processing/translator.py` - 翻译服务
 - `shared/lib/api_clients/llm/` - LLM 客户端和提示词

@@ -45,6 +45,7 @@ PYTHONPATH=".claude/skills" uv run python -m shared.scripts.reference_library to
 # --dialogue-only  只生成文献对话（前提：卡片已存在）
 # --full           强制全量重新生成
 # --no-curate      跳过筛选清理步骤
+# 注：筛选后自动翻译保留的非中文论文（Step 2.5）
 ```
 
 ### 独立筛选（重评估/恢复）
@@ -54,6 +55,14 @@ PYTHONPATH=".claude/skills" uv run python -m shared.scripts.curate_papers topics
 # --force           重新评估所有论文（包括已评估的）
 # --restore <key>   从黑名单恢复指定论文
 # --list-rejected   显示当前黑名单
+```
+
+### 翻译非中文论文
+```bash
+PYTHONPATH=".claude/skills" uv run python -m shared.scripts.translate_content topics/{选题}
+# --material <path>   翻译指定单篇论文
+# --force             强制重新翻译（即使 content_zh.md 已存在）
+# --dry-run           预览哪些论文会被翻译
 ```
 
 ### 重新整合（复用已有窗口文件）
@@ -70,6 +79,8 @@ PYTHONPATH=".claude/skills" uv run python -m shared.scripts.reintegrate_dialogue
 | `PYTHONPATH=".claude/skills" uv run python -m shared.scripts.sync_materials_to_yaml --materials X --yaml Y` | 同步 materials/ 回 merged-papers.yaml |
 | `PYTHONPATH=".claude/skills" uv run python -m shared.scripts.curate_papers topics/{选题} --dry-run` | 预览筛选报告 |
 | `PYTHONPATH=".claude/skills" uv run python -m shared.scripts.curate_papers topics/{选题} --restore <key>` | 恢复被移除论文 |
+| `PYTHONPATH=".claude/skills" uv run python -m shared.scripts.translate_content topics/{选题} --dry-run` | 预览翻译报告 |
+| `PYTHONPATH=".claude/skills" uv run python -m shared.scripts.translate_content topics/{选题} --material <path>` | 翻译指定论文 |
 
 ## 输出结构
 
@@ -77,6 +88,7 @@ PYTHONPATH=".claude/skills" uv run python -m shared.scripts.reintegrate_dialogue
 topics/{topic}/
 ├── materials/{NNN}_Author_Year_Title/
 │   ├── content.md       # [A输出→B输入]
+│   ├── content_zh.md    # [B输出: 非中文论文翻译（仅非中文论文）]
 │   ├── summary.md       # [A输出]
 │   ├── metadata.md      # [A输出]
 │   ├── reference.bib    # [A输出]
