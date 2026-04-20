@@ -186,6 +186,52 @@ OpenAlex：
 - "\"literature review\" AND XX"
 ```
 
+## 跨学科映射检索
+
+当研究主题涉及多个学科时，同一现象可能在不同学科使用完全不同的术语。
+
+### 术语映射示例
+
+| 研究概念 | 传播学 | 社会学/心理学 | 计算机科学 |
+|---------|--------|-------------|-----------|
+| 信息茧房 | filter bubble / echo chamber | homophily / selective exposure | filter effect / recommender bias |
+| 人机协作 | human-AI collaboration | sociotechnical system | human-in-the-loop |
+| 算法偏见 | algorithmic bias | digital inequality | fairness / debiasing |
+| 协同演化 | reciprocal influence | co-evolution | feedback loop / reinforcement |
+
+### 类比检索
+
+当目标概念在学术文献中可能不存在直接对应时，寻找类似的结构/机制。仍遵循二元限定原则，将复杂概念拆为多个二元检索：
+
+```yaml
+# 研究问题: "算法与用户偏见的协同强化"
+# 直接检索可能结果少 → 类比检索（每个检索式仍≤2概念）
+
+CNKI:
+  - "回音室 选择性接触"         # 类似机制：选择性接触的强化效应
+  - "算法推荐 反馈循环"         # 技术视角：推荐系统的反馈机制
+  - "信息同质化 社交网络"        # 社会网络视角：同质化机制
+
+OpenAlex:
+  - "\"filter bubble\" AND \"confirmation bias\""       # 经典组合
+  - "\"recommender system\" AND \"feedback loop\""      # 技术视角
+  - "\"homophily\" AND \"algorithm\""                   # 社会学视角
+```
+
+### 从综述论文反向检索
+
+当某个方向的直接检索困难时，先找综述论文，从综述的参考文献中找到原始研究：
+
+```yaml
+CNKI:
+  - "综述 核心概念"
+  - "回顾 核心概念"
+
+OpenAlex:
+  - "\"systematic review\" AND \"核心概念\""
+  - "\"literature review\" AND \"核心概念\""
+```
+
 ## 迭代写法建议
 
 ### 系统检索迭代
