@@ -1,0 +1,106 @@
+---
+research_gap:
+  topic: "{{研究主题}}"
+
+  gaps:
+    - gap_id: 1
+      type: "{{空白类型}}"
+
+      title: "{{空白标题}}"
+      description: |
+        {{空白描述}}
+
+      existence_validation:
+        question: "为什么这是空白？"
+        evidence:
+          - "[{{编号}}] @{{citekey}}: {{证据}}"
+          - "[{{编号}}] @{{citekey}}: {{证据}}"
+
+      importance_validation:
+        question: "这个空白重要吗？"
+        theoretical_significance: "{{理论重要性评分}}"
+        theoretical_reason: "{{理论重要性理由}}"
+        practical_significance: "{{实践重要性评分}}"
+        practical_reason: "{{实践重要性理由}}"
+
+      feasibility_validation:
+        question: "有可行性吗？"
+        data_availability: "{{数据可获得性评分}}"
+        data_reason: "{{数据可获得性理由}}"
+        method_feasibility: "{{方法可行性评分}}"
+        method_reason: "{{方法可行性理由}}"
+
+      related_literatures:
+        - "[{{编号}}] @{{citekey}}"
+        - "[{{编号}}] @{{citekey}}"
+
+      opportunity:
+        research_question: "{{建议的研究问题}}"
+        suggested_method: "{{建议的研究方法}}"
+        expected_contribution: "{{预期贡献}}"
+
+metadata:
+  version: "v1.0"
+  created_at: "{{创建时间}}"
+  generated_by: "reference-library"
+---
+
+# 研究空白分析
+
+## 主题: {{研究主题}}
+
+生成时间: {{生成时间}}
+本窗口文献: {{文献数量}} 篇
+
+---
+
+## 研究空白详细分析
+
+### 空白 1: {{空白标题}}
+
+**类型**: {{空白类型}}
+**来源文献**: [{{编号}}] @{{citekey}}, [{{编号}}] @{{citekey}}
+
+#### 为什么这是空白？
+
+现有研究的局限：
+1. **[{{编号}}] @{{citekey}}** - {{局限}}
+2. **[{{编号}}] @{{citekey}}** - {{局限}}
+3. **[{{编号}}] @{{citekey}}** - {{局限}}
+
+**结论**: {{存在性结论}}
+
+#### 这个空白重要吗？
+
+**理论意义**: {{理论重要性评分}}
+- {{理论重要性理由}}
+
+**实践意义**: {{实践重要性评分}}
+- {{实践重要性理由}}
+
+**结论**: {{重要性结论}}
+
+#### 有可行性吗？
+
+**数据可获得性**: {{数据可获得性评分}}
+- {{数据可获得性理由}}
+
+**研究方法可行性**: {{方法可行性评分}}
+- {{方法可行性理由}}
+
+**结论**: {{可行性结论}}
+
+#### 研究机会
+
+**建议的研究问题**:
+{{建议的研究问题}}
+
+**建议的研究方法**:
+{{建议的研究方法}}
+
+**预期贡献**:
+{{预期贡献}}
+
+---
+
+[重复以上结构，添加更多空白，使用双重引用格式 [编号] @citekey]

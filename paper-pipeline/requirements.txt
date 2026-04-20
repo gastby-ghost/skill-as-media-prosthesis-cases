@@ -1,0 +1,14 @@
+# Paper Pipeline Skill Dependencies
+# 合并自 paper-initializer + reference-library
+#
+# 安装方法：
+#   uv pip install -r .claude/skills/paper-pipeline/requirements.txt
+
+python-dotenv>=1.0.0      # 加载 .env 文件中的 API 配置
+httpx[http2]>=0.25.0      # 异步 HTTP 客户端（DeepSeek API、MinerU）
+aiohttp>=3.9.0            # 异步 HTTP 客户端（reference-library 流水线）
+tenacity>=8.2.0           # 重试机制（指数退避）
+tqdm>=4.66.0              # 进度条显示
+PyYAML>=6.0               # YAML 解析
+PyPDF2>=3.0.0             # PDF 元数据提取
+PyMuPDF>=1.24.0           # PDF 文本提取（支持中文和复杂布局）

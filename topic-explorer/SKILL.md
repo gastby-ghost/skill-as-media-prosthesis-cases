@@ -1,6 +1,6 @@
 ---
 name: topic-explorer
-description: 学术研究选题打磨系统，通过协作式批判对话探索和优化选题。使用场景：(1) 从模糊idea协作探索为有价值的研究问题，(2) 通过协作式批判对话优化选题，(3) 形成结构化研究方案。支持所有学科。触发命令：「选题探索 [想法]」「优化选题 [题目]」「继续选题」。调用关系：阶段1嵌入探索性圆桌，阶段2调用search-planner，阶段3调用reference-library，阶段4嵌入验证性圆桌+攻核验证，阶段5嵌入方案审查圆桌，输出供topic-deepener和research-designer使用。引用 shared/roundtable-mechanism.md 和 shared/research-quality-gates.md。
+description: 学术研究选题打磨系统，通过协作式批判对话探索和优化选题。使用场景：(1) 从模糊idea协作探索为有价值的研究问题，(2) 通过协作式批判对话优化选题，(3) 形成结构化研究方案。支持所有学科。触发命令：「选题探索 [想法]」「优化选题 [题目]」「继续选题」。调用关系：阶段1嵌入探索性圆桌，阶段2调用search-planner，阶段3调用paper-pipeline，阶段4嵌入验证性圆桌+攻核验证，阶段5嵌入方案审查圆桌，输出供topic-deepener和research-designer使用。引用 shared/roundtable-mechanism.md 和 shared/research-quality-gates.md。
 ---
 
 # 选题探索与优化
@@ -36,7 +36,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 1+. **探索性圆桌** | 多视角冲击原始想法 | `exploration/roundtable-stage1.md` | 中 | 触发条件：`最终决定` = 继续探索；引用 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) |
 | 1++. **全局库投影** | 生成 fingerprint + library-prior | `planning/topic-fingerprint.yaml` + `planning/library-prior.yaml` | 低 | ⚠️ 脚本调用，见下方 |
 | 2. 检索方向 | → 调用 search-planner | `planning/search-strategy-v{N}.md` | 中 | - |
-| 3. 文献对话 | → 调用 reference-library | `literature/` 6个文件 | 低 | - |
+| 3. 文献对话 | → 调用 paper-pipeline | `literature/` 6个文件 | 低 | - |
 | 4a. **验证性圆桌** | 文献综述驱动的专家压力测试 | `exploration/roundtable-stage4.md` | 中 | 两阶段：①压力概览（从 literature/ 6个文件提取攻击向量）②文献知情专家圆桌；触发条件：`literature/` 6文件存在 |
 | 4b. **攻核验证** | 单点深层爆破核心前提 | （结果写入 optimization-notes） | 低 | 4a 完成后自动链式触发，三种结果路由 |
 | 4c. 选题优化 | 协作式讨论 | `exploration/optimization-notes.md` | **高** | **检查研究对象一致性** |
@@ -179,10 +179,10 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | `planning/merged-papers.yaml` | 1++ | 检索基线（materials 论文同步 + 检索合并） |
 | `planning/materials-index.json` | 1++ | 素材索引（供 search-planner 去重感知） |
 | `planning/search-strategy-v{N}.md` | 2 | 检索策略（search-planner输出） |
-| `literature/literature-matrix.md` | 3 | 文献矩阵（reference-library输出） |
-| `literature/research-gap.md` | 3 | 研究空白（reference-library输出） |
-| `literature/conversation-position.md` | 3 | 对话定位（reference-library输出） |
-| `literature/reading-guide.md` | 3 | 阅读导航（reference-library输出） |
+| `literature/literature-matrix.md` | 3 | 文献矩阵（paper-pipeline输出） |
+| `literature/research-gap.md` | 3 | 研究空白（paper-pipeline输出） |
+| `literature/conversation-position.md` | 3 | 对话定位（paper-pipeline输出） |
+| `literature/reading-guide.md` | 3 | 阅读导航（paper-pipeline输出） |
 | `exploration/roundtable-stage4.md` | 4a | 验证性圆桌记录（含压力概览 + 专家圆桌记录） |
 | `exploration/optimization-notes.md` | 4c | 选题优化讨论记录（含攻核结果） |
 | `exploration/research-proposal.md` | 5 | 最终研究方案 |
@@ -200,8 +200,8 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | `conversation-position.md` | 定位研究与文献的关系，确保理论对话 |
 | `optimization-notes.md` | 记录优化决策和理由，防止选题与文献脱节 |
 | `research-proposal.md` | 形成完整方案，为后续 research-designer 提供输入 |
-| `roundtable-stage1.md` | 圆桌洞见供 search-planner（指导检索方向）和 reference-library（指导文献对话）消费 |
-| `roundtable-stage4.md` | 验证性圆桌洞见供 search-planner 和 reference-library 消费 |
+| `roundtable-stage1.md` | 圆桌洞见供 search-planner（指导检索方向）和 paper-pipeline（指导文献对话）消费 |
+| `roundtable-stage4.md` | 验证性圆桌洞见供 search-planner 和 paper-pipeline 消费 |
 | `reading-guide.md` | 帮助用户确定阅读优先级，验证 AI 分析 |
 | `roundtable-stage5.md` | 方案审查圆桌记录，供 research-designer 消费；记录了方案的结构弱点和修复决策 |
 
@@ -213,7 +213,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | **阶段1** | Idea 协作探索 | [01-phase1-collaborative-exploration.md](references/01-phase1-collaborative-exploration.md) | **高** |
 | 状态检测 | 项目状态检测 | [03-project-state-detection.md](references/03-project-state-detection.md) | 低 |
 | 阶段2 | 检索方向 | 调用 search-planner | 中 |
-| 阶段3 | 文献对话 | 调用 reference-library | 低 |
+| 阶段3 | 文献对话 | 调用 paper-pipeline | 低 |
 | 阶段4 | 选题优化 | 见阶段1文档（协作模式） | **高** |
 | 阶段5 | 方案形成 | [04-templates.md](references/04-templates.md) | 中 |
 | 原则框架 | 选题原则 | [02-principles.md](references/02-principles.md) | - |
@@ -248,7 +248,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 
 6. **运行 sync_materials_to_yaml**（同步 materials/ 论文到检索基线）
    ```bash
-   PYTHONPATH=.claude/skills uv run python -m paper-initializer.scripts.sync_materials_to_yaml \
+   PYTHONPATH=.claude/skills uv run python -m shared.scripts.sync_materials_to_yaml \
      --materials topics/<选题>/materials \
      --yaml topics/<选题>/planning/merged-papers.yaml
    ```
@@ -276,7 +276,7 @@ PYTHONPATH=.claude/skills uv run python -m shared.scripts.check_prior_freshness 
 
 ## 协作 Skills
 
-- **调用**: search-planner (阶段2)、reference-library (阶段3)
+- **调用**: search-planner (阶段2)、paper-pipeline (阶段3)
 - **引用**: [roundtable-mechanism.md](../shared/roundtable-mechanism.md)（阶段1+、4a和5+圆桌）、[research-quality-gates.md](../shared/research-quality-gates.md)（红线）
 - **输出**: topic-deepener → 选题深化 → research-designer
 

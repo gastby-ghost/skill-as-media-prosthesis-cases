@@ -1,0 +1,93 @@
+---
+name: paper-pipeline
+description: 论文处理与文献分析统一流水线。阶段A: PDF→结构化素材(content.md/summary.md/metadata.md)。阶段B: 素材→参考卡片(reference.md)+文献对话(文献矩阵/研究空白/对话定位/方法论全景/理论框架)。支持选题模式和独立模式。触发：整理论文 [yaml] [pdf]、@topics/{topic}/materials、@articles/xxx、@reference-library {topic_path}。依赖 shared/scripts/{process,reference_library,reintegrate_dialogue,sync_materials_to_yaml}。输出供 knowledge-river、materials-organizer、arguments-generator 使用。
+---
+
+# 论文处理与文献分析流水线
+
+## 两阶段概览
+
+| 阶段 | 入口 | 输入 → 输出 | 详情 |
+|------|------|-------------|------|
+| A: 论文处理 | `shared.scripts.process` | PDF → content.md, summary.md, metadata.md | [references/paper-processing.md](references/paper-processing.md) |
+| B: 文献分析 | `shared.scripts.reference_library` | content.md → reference.md, literature/* | [references/reference-library.md](references/reference-library.md) |
+
+## 阶段A: 论文处理
+
+### 独立模式（无需选题）
+```bash
+PYTHONPATH=".claude/skills" uv run python -m shared.scripts.process \
+  --pdf-folder ./articles/某文件夹/ --output ./articles/某文件夹/materials/
+```
+
+### 选题模式（自动推断 --output）
+```bash
+PYTHONPATH=".claude/skills" uv run python -m shared.scripts.process \
+  --pdf-folder "topics/{选题}/planning/articles/" \
+  --yaml "topics/{选题}/planning/merged-papers.yaml"
+# --output 自动推断为 topics/{选题}/materials/
+```
+
+### 补充生成摘要
+```bash
+PYTHONPATH=".claude/skills" uv run python -m shared.scripts.regenerate_summaries \
+  --materials "topics/{选题}/materials/" --dry-run  # 检查
+PYTHONPATH=".claude/skills" uv run python -m shared.scripts.regenerate_summaries \
+  --materials "topics/{选题}/materials/" --force     # 强制重新生成
+```
+
+## 阶段B: 文献分析
+
+### 素材卡片 + 文献对话（推荐）
+```bash
+PYTHONPATH=".claude/skills" uv run python -m shared.scripts.reference_library topics/{选题}
+# --cards-only     只生成素材卡片
+# --dialogue-only  只生成文献对话（前提：卡片已存在）
+# --full           强制全量重新生成
+```
+
+### 重新整合（复用已有窗口文件）
+```bash
+PYTHONPATH=".claude/skills" uv run python -m shared.scripts.reintegrate_dialogue topics/{选题}
+# --doc-type literature_matrix  只整合指定文档类型
+# --dry-run                     只检测窗口文件
+```
+
+## 辅助命令
+
+| 命令 | 用途 |
+|------|------|
+| `PYTHONPATH=".claude/skills" uv run python -m shared.scripts.sync_materials_to_yaml --materials X --yaml Y` | 同步 materials/ 回 merged-papers.yaml |
+
+## 输出结构
+
+```
+topics/{topic}/
+├── materials/{NNN}_Author_Year_Title/
+│   ├── content.md       # [A输出→B输入]
+│   ├── summary.md       # [A输出]
+│   ├── metadata.md      # [A输出]
+│   ├── reference.bib    # [A输出]
+│   └── reference.md     # [B输出: 素材卡片]
+├── literature/
+│   ├── windows/                  # 中间结果
+│   ├── literature-matrix.md      # [B输出: 文献矩阵]
+│   ├── research-gap.md           # [B输出: 研究空白]
+│   ├── conversation-position.md  # [B输出: 对话定位]
+│   ├── methodology-landscape.md  # [B输出: 方法论全景]
+│   ├── theoretical-framework.md  # [B输出: 理论框架]
+│   └── reading-guide.md          # [B输出: 阅读导航]
+```
+
+## 环境配置
+
+| 变量 | 用途 | 必填 |
+|------|------|------|
+| `DEEPSEEK_API_KEY` | DeepSeek API | 是 |
+| `DEEPSEEK_API_BASE` | API 地址 | 否 (默认 https://api.deepseek.com/v1) |
+| `DEEPSEEK_MODEL` | 模型名 | 否 (默认 deepseek-reasoner) |
+
+## 相关 Skills
+
+- **上游**: search-planner (提供 merged-papers.yaml)
+- **下游**: knowledge-river, materials-organizer, arguments-generator
