@@ -62,7 +62,13 @@ def normalize_papers(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
         url = get_field(entry, "url")
         year = get_field(entry, "year")
         abstract = get_field(entry, "abstract")
-        uid = paper_uid(title, url)
+        uid = entry.get("_uid") or paper_uid(title, url)
+
+        # 从 YAML 读取 lifecycle 状态
+        lifecycle = entry.get("lifecycle") or {}
+        initialized = bool(lifecycle.get("initialized", False))
+        materials_path = lifecycle.get("materials_path", "")
+
         papers.append(
             {
                 "index": index,
@@ -74,6 +80,8 @@ def normalize_papers(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "pdf_url": build_pdf_url(url),
                 "year": year,
                 "abstract": truncate(abstract, 220),
+                "initialized": initialized,
+                "materials_path": materials_path,
             }
         )
     return papers
@@ -120,6 +128,11 @@ def render_rows(papers: list[dict[str, Any]]) -> str:
         else:
             row.append('<span class="download-link disabled">无链接</span>')
 
+        # 已初始化标识（来自 YAML lifecycle）
+        if paper.get("initialized"):
+            mp = html.escape(paper.get("materials_path", ""), quote=True)
+            row.append(f'<span class="initialized-badge" title="{mp}">✅ 已入库</span>')
+
         row.extend(["</td>", "</tr>"])
         rows.append("\n".join(row))
 
@@ -128,6 +141,7 @@ def render_rows(papers: list[dict[str, Any]]) -> str:
 
 def build_html(input_path: Path, papers: list[dict[str, Any]]) -> str:
     total = len(papers)
+    initialized_count = sum(1 for p in papers if p.get("initialized"))
     json_payload = json.dumps(papers, ensure_ascii=False).replace("</", "<\\/")
     title = html.escape(input_path.stem)
     storage = storage_key(input_path)
@@ -190,6 +204,7 @@ def build_html(input_path: Path, papers: list[dict[str, Any]]) -> str:
         .download-link {{ display: inline-block; padding: 8px 16px; background: #667eea; color: white; text-decoration: none; border-radius: 6px; font-size: 14px; font-weight: 600; }}
         .download-link.downloaded {{ background: #51cf66; }}
         .download-link.disabled {{ background: #adb5bd; cursor: not-allowed; }}
+        .initialized-badge {{ display: inline-block; padding: 4px 10px; background: #339af0; color: white; border-radius: 12px; font-size: 11px; font-weight: 600; margin-left: 6px; white-space: nowrap; }}
         .title-cell {{ max-width: 480px; }}
         .title {{ font-weight: 600; color: #333; margin-bottom: 5px; display: block; }}
         .abstract {{ font-size: 12px; color: #666; line-height: 1.5; }}
@@ -216,6 +231,7 @@ def build_html(input_path: Path, papers: list[dict[str, Any]]) -> str:
         <div class=\"stats\">
             <div class=\"stat-box\"><span class=\"number\">{total}</span><span class=\"label\">总论文数</span></div>
             <div class=\"stat-box\"><span class=\"number\" id=\"downloaded-count\">0</span><span class=\"label\">已下载数</span></div>
+            <div class=\"stat-box\" style=\"background: linear-gradient(135deg, #4dabf7 0%, #339af0 100%)\"><span class=\"number\" id=\"initialized-count\">{initialized_count}</span><span class=\"label\">已入库数</span></div>
             <div class=\"stat-box\"><span class=\"number\" id=\"progress-percent\">0%</span><span class=\"label\">下载进度</span></div>
         </div>
 
@@ -286,14 +302,19 @@ def build_html(input_path: Path, papers: list[dict[str, Any]]) -> str:
                 const link = document.getElementById(`link-${{paper.uid}}`);
                 const row = document.getElementById(`row-${{paper.uid}}`);
                 if (!link || !row) return;
-                if (downloaded.includes(paper.uid)) {{
+                // 已初始化的论文显示蓝色背景
+                if (paper.initialized) {{
+                    row.style.backgroundColor = '#e7f5ff';
+                }} else if (downloaded.includes(paper.uid)) {{
                     link.classList.add('downloaded');
                     link.textContent = '✅ 已下载';
                     row.classList.add('downloaded');
+                    row.style.backgroundColor = '';
                 }} else {{
                     link.classList.remove('downloaded');
                     link.textContent = '📥 下载';
                     row.classList.remove('downloaded');
+                    row.style.backgroundColor = '';
                 }}
             }});
             filterByGrade();

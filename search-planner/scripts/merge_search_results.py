@@ -5,11 +5,14 @@ from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
 import json
 import re
 from collections import Counter
 from pathlib import Path
 from typing import Any
+
+from shared.lib.utils.yaml_utils import merge_lifecycle
 
 import yaml
 
@@ -89,6 +92,13 @@ def merge_missing(preferred: dict[str, Any], fallback: dict[str, Any]) -> dict[s
     for key, fallback_value in fallback.items():
         preferred_value = result.get(key)
 
+        # lifecycle 使用 "True wins" 合并策略
+        if key == "lifecycle" and isinstance(fallback_value, dict):
+            result["lifecycle"] = merge_lifecycle(
+                result.get("lifecycle") or {}, fallback_value
+            )
+            continue
+
         if isinstance(preferred_value, dict) and isinstance(fallback_value, dict):
             result[key] = merge_missing(preferred_value, fallback_value)
             continue
@@ -162,6 +172,13 @@ def annotate_paper(paper: dict[str, Any], yaml_file: Path, iteration: int | None
     annotated.setdefault("source_file", yaml_file.name)
     if iteration is not None and annotated.get("iteration") in (None, ""):
         annotated["iteration"] = iteration
+    # 注入 _uid 供 HTML 页面使用（与 paper_downloader.paper_uid 算法一致）
+    if not annotated.get("_uid"):
+        title = annotated.get("title", "")
+        url = annotated.get("url", "")
+        if title:
+            content = f"{title}|{url}"
+            annotated["_uid"] = hashlib.md5(content.encode("utf-8")).hexdigest()[:12]
     return annotated
 
 
@@ -199,6 +216,12 @@ def merge_results(planning_dir: Path, output_file: Path, include_existing: bool,
     if include_existing and output_file.exists():
         existing_papers = extract_papers(load_yaml(output_file))
         for paper in existing_papers:
+            # 补注 _uid（兼容改动前生成的 YAML）
+            if not paper.get("_uid"):
+                title = paper.get("title", "")
+                url = paper.get("url", "")
+                if title:
+                    paper["_uid"] = hashlib.md5(f"{title}|{url}".encode("utf-8")).hexdigest()[:12]
             key = paper_key(paper)
             if not key:
                 continue
