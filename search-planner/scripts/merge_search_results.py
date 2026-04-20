@@ -48,30 +48,16 @@ def dump_yaml(path: Path, data: Any) -> None:
         yaml.safe_dump(data, handle, allow_unicode=True, sort_keys=False, width=120)
 
 
-def normalize_title(title: str) -> str:
-    title = (title or "").strip().lower()
-    title = re.sub(r"[^\w\s]", "", title, flags=re.UNICODE)
-    return " ".join(title.split())
+# ---------------------------------------------------------------------------
+# Identity helpers — 委托给共享模块
+# ---------------------------------------------------------------------------
 
-
-def normalize_scalar(value: Any) -> str:
-    return str(value or "").strip().lower()
-
-
-def paper_key(paper: dict[str, Any]) -> str:
-    doi = normalize_scalar(paper.get("doi") or paper.get("detail", {}).get("doi"))
-    if doi:
-        return f"doi:{doi}"
-
-    arxiv_id = normalize_scalar(paper.get("arxiv_id") or paper.get("detail", {}).get("arxiv_id"))
-    if arxiv_id:
-        return f"arxiv:{arxiv_id}"
-
-    title_key = normalize_title(paper.get("title", ""))
-    if title_key:
-        return f"title:{title_key}"
-
-    return ""
+from shared.lib.utils.paper_identity import (
+    normalize_title,
+    normalize_scalar,
+    paper_key,
+    load_rejected_papers,
+)
 
 
 def grade_rank(paper: dict[str, Any]) -> int:
@@ -209,9 +195,13 @@ def merge_results(planning_dir: Path, output_file: Path, include_existing: bool,
     scanned_files = 0
     scanned_papers = 0
     materials_dedup = 0
+    rejected_skipped = 0
 
     # 加载 materials index 用于去重感知
     materials_keys = load_materials_index(planning_dir)
+
+    # 加载黑名单用于过滤已拒绝论文
+    rejected_keys = load_rejected_papers(planning_dir)
 
     if include_existing and output_file.exists():
         existing_papers = extract_papers(load_yaml(output_file))
@@ -224,6 +214,10 @@ def merge_results(planning_dir: Path, output_file: Path, include_existing: bool,
                     paper["_uid"] = hashlib.md5(f"{title}|{url}".encode("utf-8")).hexdigest()[:12]
             key = paper_key(paper)
             if not key:
+                continue
+            # 黑名单检查：跳过已被筛选流程移除的论文
+            if key in rejected_keys:
+                rejected_skipped += 1
                 continue
             if key not in index_map:
                 index_map[key] = len(merged)
@@ -241,6 +235,11 @@ def merge_results(planning_dir: Path, output_file: Path, include_existing: bool,
             paper = annotate_paper(paper, yaml_file, iteration)
             key = paper_key(paper)
             if not key:
+                continue
+
+            # 黑名单检查：跳过已被筛选流程移除的论文
+            if key in rejected_keys:
+                rejected_skipped += 1
                 continue
 
             # 检查是否与已有素材重复
@@ -272,6 +271,7 @@ def merge_results(planning_dir: Path, output_file: Path, include_existing: bool,
         "scanned_files": scanned_files,
         "scanned_papers": scanned_papers,
         "materials_dedup": materials_dedup,
+        "rejected_skipped": rejected_skipped,
         "grade_counts": grade_counts,
     }
 
@@ -309,6 +309,8 @@ def main() -> int:
     print(f"总论文数: {summary['total']}")
     if summary['materials_dedup']:
         print(f"与已有素材重复: {summary['materials_dedup']}")
+    if summary.get('rejected_skipped'):
+        print(f"跳过已拒绝论文: {summary['rejected_skipped']}")
     print("等级分布:")
     for grade in ["P0", "P1", "P2", "P3", "未评估"]:
         count = summary["grade_counts"].get(grade, 0)

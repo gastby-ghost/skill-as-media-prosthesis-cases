@@ -38,12 +38,22 @@ PYTHONPATH=".claude/skills" uv run python -m shared.scripts.regenerate_summaries
 
 ## 阶段B: 文献分析
 
-### 素材卡片 + 文献对话（推荐）
+### 素材卡片 + 筛选 + 文献对话（推荐）
 ```bash
 PYTHONPATH=".claude/skills" uv run python -m shared.scripts.reference_library topics/{选题}
-# --cards-only     只生成素材卡片
+# --cards-only     只生成素材卡片（跳过筛选和对话）
 # --dialogue-only  只生成文献对话（前提：卡片已存在）
 # --full           强制全量重新生成
+# --no-curate      跳过筛选清理步骤
+```
+
+### 独立筛选（重评估/恢复）
+```bash
+PYTHONPATH=".claude/skills" uv run python -m shared.scripts.curate_papers topics/{选题}
+# --dry-run         只输出评估报告，不实际清理
+# --force           重新评估所有论文（包括已评估的）
+# --restore <key>   从黑名单恢复指定论文
+# --list-rejected   显示当前黑名单
 ```
 
 ### 重新整合（复用已有窗口文件）
@@ -58,6 +68,8 @@ PYTHONPATH=".claude/skills" uv run python -m shared.scripts.reintegrate_dialogue
 | 命令 | 用途 |
 |------|------|
 | `PYTHONPATH=".claude/skills" uv run python -m shared.scripts.sync_materials_to_yaml --materials X --yaml Y` | 同步 materials/ 回 merged-papers.yaml |
+| `PYTHONPATH=".claude/skills" uv run python -m shared.scripts.curate_papers topics/{选题} --dry-run` | 预览筛选报告 |
+| `PYTHONPATH=".claude/skills" uv run python -m shared.scripts.curate_papers topics/{选题} --restore <key>` | 恢复被移除论文 |
 
 ## 输出结构
 
@@ -68,7 +80,9 @@ topics/{topic}/
 │   ├── summary.md       # [A输出]
 │   ├── metadata.md      # [A输出]
 │   ├── reference.bib    # [A输出]
-│   └── reference.md     # [B输出: 素材卡片]
+│   └── reference.md     # [B输出: 素材卡片（含研究价值判定）]
+├── planning/
+│   └── rejected-papers.yaml  # [B输出: 被移除论文黑名单]
 ├── literature/
 │   ├── windows/                  # 中间结果
 │   ├── literature-matrix.md      # [B输出: 文献矩阵]
