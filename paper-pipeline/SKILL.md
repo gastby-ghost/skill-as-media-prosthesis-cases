@@ -14,10 +14,16 @@ description: 论文处理与文献分析统一流水线。阶段A: PDF→结构�
 
 ## 阶段A: 论文处理
 
+**默认引擎**: `stream`（流水线模式，单篇完成后立即进入下游阶段）
+**回退引擎**: `--engine batch`（阶段式批处理，保留兼容）
+
 ### 独立模式（无需选题）
 ```bash
 PYTHONPATH=".claude/skills" uv run python -m shared.scripts.process \
   --pdf-folder ./articles/某文件夹/ --output ./articles/某文件夹/materials/
+# --engine batch   使用旧批处理引擎（如遇问题可回退）
+# --resume         从中断处恢复
+# --state-file     指定状态文件路径
 ```
 
 ### 选题模式（自动推断 --output）
@@ -117,3 +123,13 @@ topics/{topic}/
 
 - **上游**: search-planner (提供 merged-papers.yaml)
 - **下游**: knowledge-river, materials-organizer, arguments-generator
+
+## Troubleshooting
+
+| 问题 | 解决方案 |
+|------|----------|
+| stream 引擎报错 | 使用 `--engine batch` 回退到批处理模式 |
+| 中断后恢复 | 使用 `--resume` 参数，以文件产物为准修复状态 |
+| 状态文件损坏 | 删除 `{output}/logs/paper-pipeline-state.sqlite`，重新运行 |
+| 单篇论文失败 | 不影响其他论文，查看 `{output}/logs/` 下的日志 |
+| 想查看进度 | 查看状态文件：`sqlite3 {output}/logs/paper-pipeline-state.sqlite "SELECT paper_id, status FROM papers"` |
