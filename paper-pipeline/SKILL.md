@@ -34,6 +34,34 @@ PYTHONPATH=".claude/skills" uv run python -m shared.scripts.process \
 # --output 自动推断为 topics/{选题}/materials/
 ```
 
+### 中断后继续
+
+阶段A默认启用断点恢复。运行到一半被中断后，直接重新执行同一条命令即可；系统会读取 `{output}/logs/paper-pipeline-state.sqlite`，并按源 PDF 指纹和 artifact marker 修复状态：
+
+- 已有 `content.md` 且 `.content-source.json` 匹配源 PDF 的论文不会重新调用 MinerU。
+- 已有 `summary.md` 且 `.summary-source.json` 匹配源 PDF 的论文不会重新生成摘要。
+- 已写入 `.source-pdf.json` 的材料目录会被复用，避免再次复制 PDF 生成新编号目录。
+- 不要在恢复时加 `--force`，除非确实要重做所有阶段。
+- 如果需要从头跑，使用 `--no-resume` 或清理输出目录/状态文件后再运行。
+
+```bash
+PYTHONPATH=".claude/skills" uv run python -m shared.scripts.process \
+  --pdf-folder "topics/{选题}/planning/articles/" \
+  --yaml "topics/{选题}/planning/merged-papers.yaml"
+```
+
+### 审计和修复 materials
+
+旧版本中断后可能出现 PDF、`content.md`、`metadata.md` 不属于同一篇论文，或目录编号超过源 PDF 数量。先 dry-run 生成报告：
+
+```bash
+PYTHONPATH=".claude/skills" uv run python -m shared.scripts.process_repair \
+  --materials "topics/{选题}/materials" \
+  --pdf-folder "topics/{选题}/planning/articles"
+```
+
+确认报告后再按需加 `--apply`。只有同时加 `--drop-untrusted-artifacts` 或 `--quarantine-duplicates` 时，才会移动旧产物或重复目录。
+
 ### 补充生成摘要
 ```bash
 PYTHONPATH=".claude/skills" uv run python -m shared.scripts.regenerate_summaries \
@@ -129,7 +157,8 @@ topics/{topic}/
 | 问题 | 解决方案 |
 |------|----------|
 | stream 引擎报错 | 使用 `--engine batch` 回退到批处理模式 |
-| 中断后恢复 | 使用 `--resume` 参数，以文件产物为准修复状态 |
+| 中断后恢复 | 默认开启恢复；重新执行同一条命令即可。若要关闭，使用 `--no-resume` |
+| 编号超过 PDF 数量 / 目录疑似错配 | 先运行 `shared.scripts.process_repair` 生成审计报告，再决定是否 `--apply` |
 | 状态文件损坏 | 删除 `{output}/logs/paper-pipeline-state.sqlite`，重新运行 |
 | 单篇论文失败 | 不影响其他论文，查看 `{output}/logs/` 下的日志 |
-| 想查看进度 | 查看状态文件：`sqlite3 {output}/logs/paper-pipeline-state.sqlite "SELECT paper_id, status FROM papers"` |
+| 想查看进度 | 查看状态文件：`sqlite3 {output}/logs/paper-pipeline-state.sqlite "SELECT status, COUNT(*) FROM paper_state GROUP BY status"` |
