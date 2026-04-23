@@ -147,7 +147,7 @@ idea-log 采用**实时 append 模式**，而非对话结束后一次性写入�
 
 ## 输出
 
-- **文件**：`topics/{选题}/exploration/idea-log.md`
+- **文件**：`topics/{选题}/exploration/idea-log.md` + `topics/{选题}/exploration/concept-boundary-ledger.md`
 - **内容**：
   - 原始 idea 记录
   - 学科类型识别
@@ -175,6 +175,30 @@ idea-log 采用**实时 append 模式**，而非对话结束后一次性写入�
 **关键规则**：检测到研究对象变化时，必须主动提示用户并提供选项（保持/扩展/更换/比较研究/记录为未来方向）。
 
 **详细说明**：研究对象定义、漂移防护、多对象边界判断标准等，见 [00b-research-object-philosophy.md](00b-research-object-philosophy.md)
+
+---
+
+## 核心概念边界假设（早期必做）
+
+在确定研究对象之后，识别 2-4 个承重概念并建立 provisional 边界。
+
+**识别承重概念**：直接出现在 RQ/假设/核心论点中的概念。测试方法——"如果删掉这个概念，研究问题还成立吗？"不成立 = 承重概念。
+
+**四问操作**（阶段1只要求直觉性回答）：
+1. **是什么**: 工作定义（允许模糊，不要求本质主义）
+2. **不是什么**: 排除项（显性化"本研究不把什么算作它"）
+3. **近邻区分**: 与上位/近义/竞争概念如何区分
+4. **灰区**: 不确定的情况（允许挂起为"待文献校准"）
+
+**输出**：写入 `exploration/concept-boundary-ledger.md`，每个概念状态标记为 `provisional`。
+
+**约束**：
+- 不要求词典式定义
+- 允许"家族相似/原型式"定义
+- 不要求文献支撑
+- 允许灰区存在
+
+**详细说明**：见 [00c-concept-boundary-philosophy.md](00c-concept-boundary-philosophy.md)
 
 ---
 
@@ -225,6 +249,8 @@ Full Assessment 是阶段1的核心诊断工具，用于识别idea的潜力和�
 识别学科类型
   ↓
 Full Assessment 诊断（识别潜力和短板）
+  ↓
+识别承重概念 → 建立 provisional 边界 → 写入 ledger
   ↓
 协作探索多个方向
   ↓

@@ -11,6 +11,7 @@ depends_on:
   - "literature/literature-matrix.md"
   - "literature/research-gap.md"
   - "exploration/idea-log.md"
+  - "exploration/concept-boundary-ledger.md"
 changelog:
   - version: 1.0
     date: "TEMPLATE_TIME"
@@ -62,6 +63,25 @@ lineage:
 | RQ2 | [说明] |
 | H1 | [说明] |
 | 方法 | [说明方法如何适用于研究对象] |
+
+---
+
+## 核心概念边界
+
+> 承重概念的最终定义、排除项和适用条件。完整演化过程见 `exploration/concept-boundary-ledger.md`。
+
+### 概念1：[概念名称]
+
+- **adopted definition**: [最终定义，含文献出处]
+- **为何采用此定义**：[说明为何不采用竞争定义X、Y；若为迁移生成，说明审议过程]
+- **not-X**: [排除项清单]
+- **操作标记**: [若实证研究：如何测量/识别；若阐释研究：如何判定]
+- **适用条件**: [适用语境、对象、时间段]
+- **局限性**: [承认边界的不完全性]
+
+### 概念2：[概念名称]
+
+[同上结构]
 
 ---
 
@@ -142,10 +162,12 @@ lineage:
 ## 4. 文献综述
 
 ### 核心概念定义
+> 完整概念边界见「核心概念边界」节，此处只列出文献中的主要定义对比。
+
 **概念 1**：[术语]
 - 定义：[...]
 - 来源：[文献 X]
-- 操作化：[如何测量/如何识别]
+- 本研究采用：[引用核心概念边界节的 adopted definition]
 
 **概念 2**：[...]
 [...]

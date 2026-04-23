@@ -277,3 +277,31 @@ literature/conversation-position.md      → 理论对话位置
 > - 合成时间：{迁移时间}
 > - 说明：内容经过格式映射，核心信息保留。
 ```
+
+---
+
+## 6. 概念边界账本迁移（跨版本）
+
+> 当选题已有 `exploration/` 目录但缺少 `concept-boundary-ledger.md` 时触发。
+> 不区分新旧版本，不依赖 project.json。
+> 详细协议见 [08-concept-ledger-migration.md](08-concept-ledger-migration.md)。
+
+### 核心原则
+
+迁移 = 利用选题文件夹中的全部已有数据，重走概念边界清晰化的完整流程。已有文件全部降级为证据输入，不视为结论。
+
+### 与逐阶段迁移的关系
+
+概念边界账本迁移是**跨阶段横切关注点**，在逐阶段迁移中按需触发：
+
+- **阶段1迁移完成后**：如 ledger 仍缺失，触发 [08](08-concept-ledger-migration.md) 全量扫描→四问重答→写入 provisional
+- **阶段3迁移完成后**：如 ledger 仍缺失，触发 [08](08-concept-ledger-migration.md) 写入 provisional + search-informed
+- **阶段4-5迁移完成后**：如 ledger 仍缺失，触发 [08](08-concept-ledger-migration.md) 写入至 calibrated/finalized
+
+### 何时触发
+
+| 检测点 | 触发条件 |
+|--------|---------|
+| 逐阶段迁移入口 | 任何阶段迁移开始前检查 ledger 是否存在 |
+| 续接选题 | `继续选题` 命令触发状态检测时，如发现 ledger 缺失 |
+| 迁移选题 | `迁移选题` 命令执行时，自动包含账本迁移 |

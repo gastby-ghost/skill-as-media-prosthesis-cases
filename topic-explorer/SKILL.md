@@ -8,6 +8,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 ## 核心职责
 
 - **协作探索**如何让研究最有价值
+- **概念边界清晰化**——贯穿五阶段的语义工作线
 - **核心理念**：研究初始阶段依赖**好的直觉**，而非论文
 - **AI角色**：协作思考者，帮助用户发掘idea的最大价值
 - **最终输出**：`exploration/research-proposal.md`
@@ -32,16 +33,16 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 
 | 阶段 | 任务 | 输出 | 自由度 | 关键约束 |
 |------|------|------|--------|----------|
-| 1. Idea **协作探索** | 确定研究对象 + 深度讨论 | `exploration/idea-log.md` | **高** | **必须确定研究对象** |
-| 1+. **探索性圆桌** | 多视角冲击原始想法 | `exploration/roundtable-stage1.md` | 中 | 触发条件：`最终决定` = 继续探索；引用 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) |
+| 1. Idea **协作探索** | 确定研究对象 + 深度讨论 | `exploration/idea-log.md` + `exploration/concept-boundary-ledger.md` | **高** | **必须确定研究对象 + 建立承重概念边界假设(provisional)** |
+| 1+. **探索性圆桌** | 多视角冲击原始想法 | `exploration/roundtable-stage1.md` | 中 | 触发条件：`最终决定` = 继续探索；探测概念滑动风险；引用 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) |
 | 1++. **全局库投影** | 生成 fingerprint + library-prior | `planning/topic-fingerprint.yaml` + `planning/library-prior.yaml` | 低 | ⚠️ 脚本调用，见下方 |
-| 2. 检索方向 | → 调用 search-planner | `planning/search-strategy-v{N}.md` | 中 | - |
-| 3. 文献对话 | → 调用 paper-pipeline | `literature/` 6个文件 | 低 | - |
+| 2. 检索方向 | → 调用 search-planner | `planning/search-strategy-v{N}.md` | 中 | 消费 ledger 检索消歧信息 |
+| 3. 文献对话 | → 调用 paper-pipeline | `literature/` 6个文件 | 低 | 提炼竞争定义，更新 ledger 至 search-informed |
 | 4a. **验证性圆桌** | 文献综述驱动的专家压力测试 | `exploration/roundtable-stage4.md` | 中 | 两阶段：①压力概览（从 literature/ 6个文件提取攻击向量）②文献知情专家圆桌；触发条件：`literature/` 6文件存在 |
 | 4b. **攻核验证** | 单点深层爆破核心前提 | （结果写入 optimization-notes） | 低 | 4a 完成后自动链式触发，三种结果路由 |
-| 4c. 选题优化 | 协作式讨论 | `exploration/optimization-notes.md` | **高** | **检查研究对象一致性** |
-| 5. 方案形成 | 协作式讨论 | `exploration/research-proposal.md` | 中 | - |
-| 5+. **方案审查圆桌** | 方法论专家对着方案挑毛病 | `exploration/roundtable-stage5.md` | 中 | 触发条件：`research-proposal.md` 存在；压力概览从方案自身提取弱点；圆桌后更新 proposal；引用 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) |
+| 4c. 选题优化 | 协作式讨论 | `exploration/optimization-notes.md` | **高** | **检查研究对象一致性 + 概念边界校准(calibrated)** |
+| 5. 方案形成 | 协作式讨论 | `exploration/research-proposal.md` | 中 | 定稿概念边界(finalized)，写入方案 |
+| 5+. **方案审查圆桌** | 方法论专家对着方案挑毛病 | `exploration/roundtable-stage5.md` | 中 | 触发条件：`research-proposal.md` 存在；压力概览从方案自身提取弱点；第7维度"概念边界同构"；圆桌后更新 proposal；引用 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) |
 
 ## 旁注圆桌（任意阶段可用）
 
@@ -105,6 +106,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 状态 | 识别标志 | 处理策略 |
 |------|----------|----------|
 | **旧版选题** | project.json **无 `stages` 字段** | 触发迁移模式（见 [07-legacy-migration.md](references/07-legacy-migration.md)） |
+| **缺少概念账本** | 有 `exploration/` 但无 `concept-boundary-ledger.md` | 触发概念边界迁移（见 [08-concept-ledger-migration.md](references/08-concept-ledger-migration.md)） |
 | 新选题 | 无 `project.json` | 创建项目目录，初始化 |
 | 阶段1完成 | 有 `exploration/idea-log.md`，且 `最终决定` = 继续探索 | 触发探索性圆桌（见下方触发规则） |
 | 阶段1+完成 | 有 `exploration/roundtable-stage1.md` | 询问是否进入阶段2 |
@@ -172,6 +174,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 文件 | 阶段 | 职责 |
 |------|------|------|
 | `exploration/idea-log.md` | 1 | 记录初始想法、诊断、探索过程 |
+| `exploration/concept-boundary-ledger.md` | 1→5 | 核心概念边界账本（跨阶段追踪承重概念的边界演化） |
 | `exploration/roundtable-stage1.md` | 1+ | 探索性圆桌记录（多视角冲击） |
 | `planning/topic-fingerprint.yaml` | 1++ | 选题检索意图指纹（full 档） |
 | `planning/library-prior.yaml` | 1++ | 全局素材库投影（匹配+导入候选） |
@@ -194,6 +197,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 文件 | 为什么需要 |
 |------|-----------|
 | `idea-log.md` | 记录探索历程，方便回溯和续接；防止重复讨论 |
+| `concept-boundary-ledger.md` | 单一事实来源，跨阶段追踪概念边界演化；防止"对象稳定但概念未稳"的假稳定 |
 | `search-strategy.md` | 指导检索执行，避免盲目检索；支持迭代优化 |
 | `literature-matrix.md` | 系统整理文献，发现研究空白和对话位置 |
 | `research-gap.md` | 明确创新点，确保研究有价值 |
@@ -210,6 +214,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 阶段 | 任务 | 参考文档 | 自由度 |
 |------|------|----------|--------|
 | 设计理念 | 为什么这样做 | [00-design-philosophy.md](references/00-design-philosophy.md) ⭐ | - |
+| 概念边界 | 为什么+怎么做 | [00c-concept-boundary-philosophy.md](references/00c-concept-boundary-philosophy.md) | - |
 | **阶段1** | Idea 协作探索 | [01-phase1-collaborative-exploration.md](references/01-phase1-collaborative-exploration.md) | **高** |
 | 状态检测 | 项目状态检测 | [03-project-state-detection.md](references/03-project-state-detection.md) | 低 |
 | 阶段2 | 检索方向 | 调用 search-planner | 中 |
@@ -220,6 +225,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 交互模式 | A/B/C 选项 | [05-interaction-patterns.md](references/05-interaction-patterns.md) | - |
 | 完整示例 | 工作流程 | [06-examples.md](references/06-examples.md) | - |
 | 迁移模式 | 旧版选题升级 | [07-legacy-migration.md](references/07-legacy-migration.md) | 中 |
+| 概念边界迁移 | 全量数据→重走四问 | [08-concept-ledger-migration.md](references/08-concept-ledger-migration.md) | - |
 
 ## 全局素材库投影（阶段1++ / 阶段4可选）
 
@@ -292,6 +298,20 @@ PYTHONPATH=.claude/skills uv run python -m shared.scripts.check_prior_freshness 
 **红线**：攻核结果必须明确判定（扛住/变形/碎了），不允许含糊跳过。详见 [research-quality-gates.md](../shared/research-quality-gates.md)
 
 ## 关键设计原则
+
+### 概念边界清晰化原则
+
+选题 = 确定研究对象的价值 + 确定研究对象的概念边界。
+
+**承重概念**（load-bearing concept）= 直接出现在 RQ/假设/核心论点中的概念。只处理 2-4 个，不处理所有名词。
+
+**递进状态**：
+- `provisional`（阶段1）：直觉性工作假设，允许家族相似式定义，允许灰区
+- `search-informed`（阶段2）：检索消歧后的调整
+- `calibrated`（阶段3-4）：文献校准后的研究边界
+- `finalized`（阶段5）：定稿，写入研究方案
+
+**详细说明**：见 [00c-concept-boundary-philosophy.md](references/00c-concept-boundary-philosophy.md)
 
 ### ⚠️ Full Assessment 的正确使用
 

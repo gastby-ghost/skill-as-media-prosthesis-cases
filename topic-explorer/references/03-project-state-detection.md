@@ -24,6 +24,16 @@ project.json 的状态字段可能过期，但文件系统的文件是真实的�
 - 是 → 标记为旧版格式，进入迁移模式（见 [07-legacy-migration.md](07-legacy-migration.md)）
 - 否 → 继续正常状态检测
 
+#### 0.5. 概念边界账本迁移检测（跨版本）
+
+**检查条件**：`exploration/concept-boundary-ledger.md` 是否存在
+
+**处理**：
+- 存在 → 继续正常阶段检测
+- 不存在 → 标记为需要账本迁移
+
+**⚠️ 重要**：阶段文件存在 ≠ 概念边界已完成。例如 `research-proposal.md` 存在不等于概念已 finalized。账本迁移需按 [08-concept-ledger-migration.md](08-concept-ledger-migration.md) 全量扫描→重新审议，不可直接从已有文件推断完成状态。
+
 1. **检查 project.json**（如果存在）
    - 读取但不完全信任其状态字段
    - 用作参考，但不作为判断依据
