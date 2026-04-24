@@ -1,4 +1,7 @@
-# 概念边界账本迁移协议
+# 概念边界账本迁移协议（子模块）
+
+> 本文档是迁移流程的子模块，由 [07-legacy-migration.md](07-legacy-migration.md) 在验证式重走的适当时点调用。
+> 不作为独立入口使用。
 
 本文档定义如何为已有选题补全概念边界账本（`concept-boundary-ledger.md`）。
 

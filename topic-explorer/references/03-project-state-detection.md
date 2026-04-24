@@ -18,11 +18,13 @@ project.json 的状态字段可能过期，但文件系统的文件是真实的�
 
 #### 0. 迁移检测（优先于正常状态检测）
 
-**检查条件**：project.json 是否缺少 `phases` 字段
+**检查条件**：project.json 是否缺少 `stages` 字段
 
 **处理**：
 - 是 → 标记为旧版格式，进入迁移模式（见 [07-legacy-migration.md](07-legacy-migration.md)）
 - 否 → 继续正常状态检测
+
+> **迁移模式 vs 正常模式**：迁移模式使用相同的文件检测逻辑，但态度不同——正常模式信任已有产出（文件存在 = 阶段完成），迁移模式将已有产出降级为证据输入，逐阶段验证是否满足当前标准。详见 [07-legacy-migration.md](07-legacy-migration.md)。
 
 #### 0.5. 概念边界账本迁移检测（跨版本）
 
@@ -55,7 +57,8 @@ project.json 的状态字段可能过期，但文件系统的文件是真实的�
    - 检查：`literature/methodology-landscape.md`
    - 检查：`literature/research-gap.md`
    - 检查：`literature/theoretical-framework.md`
-   - **五个文件都存在** → 标记为阶段3完成
+   - 检查：`literature/reading-guide.md`
+   - **六个文件都存在** → 标记为阶段3完成
 
    **阶段4：选题优化**
    - 检查：`exploration/optimization-notes.md`
@@ -93,7 +96,7 @@ project.json 的状态字段可能过期，但文件系统的文件是真实的�
 | idea-capture | `exploration/idea-log.md`（`最终决定` = 继续探索） | 阶段1完成 | **阶段1+（探索性圆桌）** |
 | roundtable-stage1 | `exploration/roundtable-stage1.md` | 阶段1+完成 | 阶段1++（全局库投影）→ 阶段2或3 |
 | literature-search | `planning/search-strategy-v{N}.md` | 阶段2完成 | 阶段3 |
-| **literature-dialogue** | **`literature/` 五文件** | **阶段3完成** | **阶段4a（验证性圆桌）** |
+| **literature-dialogue** | **`literature/` 6个文件** | **阶段3完成** | **阶段4a（验证性圆桌）** |
 | roundtable-stage4 | `exploration/roundtable-stage4.md` | 阶段4a完成 | **阶段4b（攻核验证）** |
 | attack-verification | 攻核结果已写入 `optimization-notes.md` | 阶段4b完成 | 阶段4c（选题优化） |
 | optimization | `exploration/optimization-notes.md`（完整版） | 阶段4完成 | 阶段5 |
@@ -128,22 +131,22 @@ project.json 的状态字段可能过期，但文件系统的文件是真实的�
 **解决**：
 - ✅ **以文件系统为准**
 - ✅ 更新 project.json 状态
-- ✅ 同步 phases 字段
+- ✅ 同步 stages 字段
 
 ### Q2: 如何判断文献对话是否完成？
 
-**五文件检查**：
+**六文件检查**：
 ```bash
-# 方法1：检查五个文件是否存在
-ls topics/{选题}/literature/{conversation-position,literature-matrix,methodology-landscape,research-gap,theoretical-framework}.md
+# 方法1：检查六个文件是否存在
+ls topics/{选题}/literature/{conversation-position,literature-matrix,methodology-landscape,research-gap,theoretical-framework,reading-guide}.md
 
 # 方法2：统计文件数量
 ls topics/{选题}/literature/*.md | wc -l
-# 应该 ≥ 5（不含 windows/ 子目录）
+# 应该 ≥ 6（不含 windows/ 子目录）
 ```
 
 **判断逻辑**：
-- 如果五个文件都存在 → 文献对话完成
+- 如果六个文件都存在 → 文献对话完成
 - 如果只有部分文件 → 文献对话未完成或失败
 
 ### Q3: windows/ 目录是什么？
@@ -157,12 +160,12 @@ ls topics/{选题}/literature/*.md | wc -l
 - 只检查 literature/ 根目录的五个文件
 - 忽略 windows/ 子目录
 
-### Q4: 检测到旧版 project.json（无 `phases` 字段）怎么办？
+### Q4: 检测到旧版 project.json（无 `stages` 字段）怎么办？
 
-**问题**：project.json 有 `phase`（数字）、`fullAssessment`、`coreInsight` 等旧字段，但无 `phases` 对象
+**问题**：project.json 有 `phase`（数字）、`fullAssessment`、`coreInsight` 等旧字段，但无 `stages` 对象
 
 **说明**：
-- 旧版 topic-explorer 使用不同 schema，缺少 `phases`、`current_phase`、`completed_phases` 等字段
+- 旧版 topic-explorer 使用不同 schema，缺少 `stages`、`current_stage`、`completed_stages` 等字段
 - 这不是错误，而是版本差异
 
 **处理**：
@@ -267,8 +270,8 @@ ls topics/{选题}/literature/*.md | wc -l
 1. **读取现有** project.json
 2. **更新字段**：
    - `current_phase`：当前阶段
-   - `completed_phases`：已完成的阶段列表
-   - `phases`：各阶段完成状态（布尔值）
+   - `completed_stages`：已完成的阶段列表
+   - `stages`：各阶段完成状态（布尔值）
      - `idea_capture`
      - `literature_search`
      - `literature_dialogue`
@@ -319,7 +322,7 @@ ls topics/{选题}/literature/*.md | wc -l
 ```json
 {
   "current_phase": "idea-capture",
-  "phases": {
+  "stages": {
     "literature_dialogue": false
   }
 }

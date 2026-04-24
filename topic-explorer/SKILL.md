@@ -105,8 +105,8 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 
 | 状态 | 识别标志 | 处理策略 |
 |------|----------|----------|
-| **旧版选题** | project.json **无 `stages` 字段** | 触发迁移模式（见 [07-legacy-migration.md](references/07-legacy-migration.md)） |
-| **缺少概念账本** | 有 `exploration/` 但无 `concept-boundary-ledger.md` | 触发概念边界迁移（见 [08-concept-ledger-migration.md](references/08-concept-ledger-migration.md)） |
+| **旧版选题** | project.json **无 `stages` 字段** | 触发迁移模式（见 [07-legacy-migration.md](references/07-legacy-migration.md)）：验证式重走 + normalizer |
+| **缺少概念账本** | 有 `exploration/` 但无 `concept-boundary-ledger.md` | 触发概念边界迁移子协议（见 [08-concept-ledger-migration.md](references/08-concept-ledger-migration.md)） |
 | 新选题 | 无 `project.json` | 创建项目目录，初始化 |
 | 阶段1完成 | 有 `exploration/idea-log.md`，且 `最终决定` = 继续探索 | 触发探索性圆桌（见下方触发规则） |
 | 阶段1+完成 | 有 `exploration/roundtable-stage1.md` | 询问是否进入阶段2 |
@@ -224,8 +224,8 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 原则框架 | 选题原则 | [02-principles.md](references/02-principles.md) | - |
 | 交互模式 | A/B/C 选项 | [05-interaction-patterns.md](references/05-interaction-patterns.md) | - |
 | 完整示例 | 工作流程 | [06-examples.md](references/06-examples.md) | - |
-| 迁移模式 | 旧版选题升级 | [07-legacy-migration.md](references/07-legacy-migration.md) | 中 |
-| 概念边界迁移 | 全量数据→重走四问 | [08-concept-ledger-migration.md](references/08-concept-ledger-migration.md) | - |
+| 迁移模式 | 验证式重走 + normalizer | [07-legacy-migration.md](references/07-legacy-migration.md) | 中 |
+| 概念边界迁移 | 全量数据→重走四问（子模块） | [08-concept-ledger-migration.md](references/08-concept-ledger-migration.md) | - |
 
 ## 全局素材库投影（阶段1++ / 阶段4可选）
 
