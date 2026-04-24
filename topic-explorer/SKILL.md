@@ -72,12 +72,13 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 步骤 | 操作 |
 |------|------|
 | **压缩** | 从所有已有文件提取关键信息，合成为 `iteration-brief.md`（模板见 `templates/iteration-brief.md.template`） |
-| **归档** | 将 `exploration/`、`literature/`、`planning/` 移入 `archive/epoch-{N}/` |
+| **归档** | 将 `exploration/` 移入 `archive/epoch-{N}/` |
 | **重开** | 用压缩快照作为起点，从阶段1跑完整五阶段流程 |
 
 **关键设计**：
 - 文献洞见**内化**为知识融入起点，不搬运文献文件。下一轮检索基于新视角，可能发现不同的文献
 - 迭代与迁移统一：旧格式选题经 normalizer 格式修补后，进入同一迭代流程
+- `literature/`（文献对话）和 `planning/`（检索策略）不归档，保留原位供新轮次参考，但允许新轮次覆盖
 - `materials/`（素材库）和 `.growth/`（时间线）不归档
 
 **详细说明**：见 [09-iteration.md](references/09-iteration.md)
