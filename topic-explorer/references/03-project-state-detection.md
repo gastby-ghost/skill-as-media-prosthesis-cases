@@ -21,10 +21,8 @@ project.json 的状态字段可能过期，但文件系统的文件是真实的�
 **检查条件**：project.json 是否缺少 `stages` 字段
 
 **处理**：
-- 是 → 标记为旧版格式，进入迁移模式（见 [07-legacy-migration.md](07-legacy-migration.md)）
+- 是 → 标记为旧版格式，先执行 Normalizer 格式修补（见 [07-legacy-migration.md](07-legacy-migration.md)），再进入迭代流程（见 [09-iteration.md](09-iteration.md)）
 - 否 → 继续正常状态检测
-
-> **迁移模式 vs 正常模式**：迁移模式使用相同的文件检测逻辑，但态度不同——正常模式信任已有产出（文件存在 = 阶段完成），迁移模式将已有产出降级为证据输入，逐阶段验证是否满足当前标准。详见 [07-legacy-migration.md](07-legacy-migration.md)。
 
 #### 0.5. 概念边界账本迁移检测（跨版本）
 
@@ -169,10 +167,10 @@ ls topics/{选题}/literature/*.md | wc -l
 - 这不是错误，而是版本差异
 
 **处理**：
-- ✅ 触发迁移模式（见 [07-legacy-migration.md](07-legacy-migration.md)）
-- ✅ 展示迁移概览，用户确认后逐阶段迁移
+- ✅ 先执行 Normalizer 格式修补（见 [07-legacy-migration.md](07-legacy-migration.md)）
+- ✅ 格式修补完成后进入迭代流程（见 [09-iteration.md](09-iteration.md)）
 - ❌ 不要直接覆盖旧 project.json
-- ❌ 不要假设旧文件可以跳过——逐阶段检查
+- ❌ 不要假设旧文件可以跳过——迭代流程会从所有已有文件中压缩信息
 
 ---
 

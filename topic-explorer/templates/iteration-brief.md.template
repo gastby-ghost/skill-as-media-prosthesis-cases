@@ -1,0 +1,38 @@
+---
+epoch: {{EPOCH_NUMBER}}
+iterated_from: epoch-{{PREV_EPOCH}}
+iterated_at: "{{TIMESTAMP}}"
+trigger: "{{TRIGGER_EVENT}}"
+---
+
+# 迭代起点：{{TOPIC_TITLE}}
+
+## 研究对象
+
+{{RESEARCH_OBJECT}}
+
+## 已确立的承重概念
+
+{{LOAD_BEARING_CONCEPTS}}
+
+## 已知的关键洞见
+
+### 来自探索讨论
+
+{{INSIGHTS_FROM_EXPLORATION}}
+
+### 来自文献
+
+{{INSIGHTS_FROM_LITERATURE}}
+
+### 来自攻核验证
+
+{{INSIGHTS_FROM_ATTACK}}
+
+## 检索经验
+
+{{SEARCH_EXPERIENCE}}
+
+## 本轮迭代焦点
+
+{{ITERATION_FOCUS}}
