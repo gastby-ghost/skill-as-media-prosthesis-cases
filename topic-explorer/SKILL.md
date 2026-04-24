@@ -38,7 +38,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 1++. **全局库投影** | 生成 fingerprint + library-prior | `planning/topic-fingerprint.yaml` + `planning/library-prior.yaml` | 低 | ⚠️ 脚本调用，见下方 |
 | 2. 检索方向 | → 调用 search-planner | `planning/search-strategy-v{N}.md` | 中 | 消费 ledger 检索消歧信息 |
 | 3. 文献对话 | → 调用 paper-pipeline | `literature/` 6个文件 | 低 | 提炼竞争定义，更新 ledger 至 search-informed |
-| 4a. **验证性圆桌** | 文献综述驱动的专家压力测试 | `exploration/roundtable-stage4.md` | 中 | 两阶段：①压力概览（从 literature/ 6个文件提取攻击向量）②文献知情专家圆桌；触发条件：`literature/` 6文件存在 |
+| 4a. **验证性圆桌** | 文献综述驱动的专家压力测试 | `exploration/roundtable-stage4.md` | 中 | 两阶段：①压力概览（从 literature/ 6个文件提取攻击向量）②文献知情专家圆桌；触发条件：`literature/` 6文件存在；> **执行模式**: `collab:stage4a-roundtable` ↓ |
 | 4b. **攻核验证** | 单点深层爆破核心前提 | （结果写入 optimization-notes） | 低 | 4a 完成后自动链式触发，三种结果路由 |
 | 4c. 选题优化 | 协作式讨论 | `exploration/optimization-notes.md` | **高** | **检查研究对象一致性 + 概念边界校准(calibrated)** |
 | 5. 方案形成 | 协作式讨论 | `exploration/research-proposal.md` | 中 | 定稿概念边界(finalized)，写入方案 |
@@ -285,6 +285,48 @@ PYTHONPATH=.claude/skills uv run python -m shared.scripts.check_prior_freshness 
 - **调用**: search-planner (阶段2)、paper-pipeline (阶段3)
 - **引用**: [roundtable-mechanism.md](../shared/roundtable-mechanism.md)（阶段1+、4a和5+圆桌）、[research-quality-gates.md](../shared/research-quality-gates.md)（红线）
 - **输出**: topic-deepener → 选题深化 → research-designer
+
+## 多 LLM 协作模式（collab）
+
+圆桌讨论支持调用多个外部 LLM（GPT-4o/Gemini/DeepSeek 等）扮演不同专家角色，产生真正的视角多样性。
+
+### 执行流程
+
+1. **Claude Code 构造 prompt**：基于 roundtable-mechanism.md 的选人规则确定讨论问题
+2. **调用 executor**：Bash 执行 `collaboration_executor`，传入 workflow + topic + prompt
+3. **读取 JSON 结果**：解析各角色/模型的发言
+4. **Claude Code 编排**：综合发言、找裂缝、构造追问（如有需要再次调用 executor）
+5. **写文件**：将综合结果写入 `exploration/roundtable-stage4.md`
+
+### 调用方式
+
+```bash
+# 完整圆桌（所有角色并行）
+PYTHONPATH=.claude/skills uv run python -m shared.scripts.collaboration_executor \
+  --workflow .claude/skills/topic-explorer/workflows/stage4a-roundtable.yaml \
+  --topic topics/<选题> \
+  --prompt "基于文献综述的发现，你的研究方案最致命的弱点在哪里？"
+
+# 追问特定角色
+PYTHONPATH=.claude/skills uv run python -m shared.scripts.collaboration_executor \
+  --workflow .claude/skills/topic-explorer/workflows/stage4a-roundtable.yaml \
+  --topic topics/<选题> \
+  --role domain_critic --profile collab_gpt4o \
+  --prompt "你提到XXX是致命弱点，但YYY似乎可以回应这个攻击，你怎么看？"
+```
+
+### 职责边界
+
+| 职责 | 执行者 | 原因 |
+|------|--------|------|
+| 选专家、构造讨论问题 | Claude Code | 需理解讨论走向 |
+| 并行调用多模型 API | executor (Python) | LLMClient 并发控制 |
+| 综合发言、找裂缝、追问 | Claude Code | 需理解内容、动态决策 |
+| 写文件、更新状态 | Claude Code | 原生能力 |
+
+### 降级策略
+
+若 executor 调用失败（API 不可用、配置错误等），回退到 Claude Code 原生一人分饰多角模式，不阻塞流程。
 
 ## 攻核验证机制（阶段4b）
 

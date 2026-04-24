@@ -1,0 +1,34 @@
+# 阶段4a 验证性圆桌 — 多 LLM 协作工作流
+#
+# 用法:
+#   PYTHONPATH=.claude/skills uv run python -m shared.scripts.collaboration_executor \
+#     --workflow .claude/skills/topic-explorer/workflows/stage4a-roundtable.yaml \
+#     --topic topics/选题名称 \
+#     --prompt "基于文献综述的发现，你的研究方案最致命的弱点在哪里？"
+
+# === 角色定义（system_prompt 文件路径，相对于本文件） ===
+roles:
+  domain_critic: ../prompts/roles/domain-critic.md
+  methodology_auditor: ../prompts/roles/methodology-auditor.md
+  outsider: ../prompts/roles/outsider.md
+
+# === 角色 × 模型 分配 ===
+# profiles 引用 shared/lib/api_clients/llm/config.yaml 中定义的 profile
+assignments:
+  - role: domain_critic
+    profiles: [collab_gpt4o, collab_deepseek]
+  - role: methodology_auditor
+    profiles: [collab_deepseek]
+  - role: outsider
+    profiles: [collab_gemini]
+
+# === 上下文文件（相对于 topic_root） ===
+context:
+  - glob: "literature/*.md"
+  - files:
+      - exploration/idea-log.md
+      - exploration/concept-boundary-ledger.md
+
+# === 全局变量 ===
+vars:
+  core_question: "基于文献综述的发现，你的研究方案最致命的弱点在哪里？"
