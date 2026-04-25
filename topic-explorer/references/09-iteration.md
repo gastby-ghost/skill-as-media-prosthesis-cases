@@ -9,6 +9,7 @@
 | 原则 | 说明 |
 |------|------|
 | **已有信息是起点，不是结论** | 压缩后的信息作为阶段1的"用户已知"，重新审议而非照搬 |
+| **brief 是选题的知识锚点** | `iteration-brief.md` 始终在选题根目录，是选题的持久知识状态，每次迭代覆盖更新 |
 | **文献洞见内化** | 文献的核心发现融入起点知识，但不搬运文献文件。下一轮可带着新视角重新检索 |
 | **干净重开** | 归档旧文件，`exploration/` 清空。完整跑五阶段流程 |
 | **迁移即迭代** | 旧格式选题经 normalizer 格式修补后，进入同一迭代流程 |
@@ -30,7 +31,7 @@
 
 ### 第一步：压缩
 
-读取选题目录所有已有文件，提取关键信息，合成为一份迭代快照（模板见 `templates/iteration-brief.md.template`）。
+读取选题目录所有已有文件，提取关键信息，合成为一份迭代快照（模板见 `templates/iteration-brief.md.template`），写入选题根目录 `iteration-brief.md`（覆盖写）。
 
 **提取规则**：
 
@@ -89,16 +90,16 @@
 
 ### 第二步：归档
 
-将当前工作目录的 `exploration/` 移入 `archive/epoch-{N}/`，`iteration-brief.md` 放入 `archive/epoch-{N}/`：
+将当前工作目录的 `exploration/` 移入 `archive/epoch-{N}/`：
 
 ```
 topics/<选题>/
+├── iteration-brief.md              # 选题的知识快照（覆盖写，始终在根目录）
 ├── archive/
 │   ├── epoch-1/              # 第一轮
-│   │   ├── exploration/
-│   │   └── iteration-brief.md  # 该轮的状态明确化快照
+│   │   └── exploration/
 │   └── epoch-2/              # 第二轮
-│       └── ...
+│       └── exploration/
 ├── exploration/                   # 清空，新轮次从这里开始
 ├── literature/                   # 保留原位，新轮次可覆盖
 │   ├── literature-matrix.md
@@ -111,6 +112,7 @@ topics/<选题>/
 **epoch 编号**：扫描 `archive/` 目录中已有的 `epoch-*` 子目录，新 epoch = 最大编号 + 1。
 
 **保留的文件**（不归档）：
+- `iteration-brief.md` — 选题根目录的知识快照，每次迭代覆盖更新
 - `project.json` — 更新 epoch 字段
 - `literature/` — 文献对话产物保留，新轮次作为参考但允许覆盖
 - `planning/` — 检索策略保留，新轮次作为参考但允许覆盖
@@ -119,11 +121,11 @@ topics/<选题>/
 
 ### 第三步：重开
 
-从 `archive/epoch-{N}/iteration-brief.md` 读取已有知识，从阶段1开始跑完整的五阶段流程。
+从选题根目录的 `iteration-brief.md` 读取已有知识，从阶段1开始跑完整的五阶段流程。
 
 **阶段1的特殊处理**：
 
-- 用户的"想法"不是一句话，而是最新 epoch 的 `iteration-brief.md` 中明确化的全部信息
+- 用户的"想法"不是一句话，而是 `iteration-brief.md` 中明确化的全部信息
 - AI 读取快照，理解用户已经知道什么、已经想过什么、已经排除了什么
 - 然后正常进入阶段1的协作探索——但起点远高于第一次
 

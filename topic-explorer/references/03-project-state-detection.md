@@ -24,6 +24,16 @@ project.json 的状态字段可能过期，但文件系统的文件是真实的�
 - 是 → 标记为旧版格式，先执行 Normalizer 格式修补（见 [07-legacy-migration.md](07-legacy-migration.md)），再进入迭代流程（见 [09-iteration.md](09-iteration.md)）
 - 否 → 继续正常状态检测
 
+#### 0.1. 迭代知识锚点检测
+
+**检查条件**：选题根目录是否存在 `iteration-brief.md`
+
+**处理**：
+- 存在 → 选题已迭代过，`iteration-brief.md` 是已有的知识状态（等价于用户输入）
+  - 如果 `exploration/` 为空 → 可从阶段1重新迭代（brief 作为起点）
+  - 如果 `exploration/` 有当前工作 → 正常阶段检测，brief 作为已有知识参考
+- 不存在 → 首轮选题，继续正常阶段检测
+
 #### 0.5. 概念边界账本迁移检测（跨版本）
 
 **检查条件**：`exploration/concept-boundary-ledger.md` 是否存在

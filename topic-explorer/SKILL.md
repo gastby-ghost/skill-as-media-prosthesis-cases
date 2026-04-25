@@ -71,11 +71,12 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 
 | 步骤 | 操作 |
 |------|------|
-| **压缩** | 从所有已有文件提取关键信息，合成为 `iteration-brief.md`（模板见 `templates/iteration-brief.md.template`） |
-| **归档** | 将 `exploration/` 移入 `archive/epoch-{N}/`，`iteration-brief.md` 放入 `archive/epoch-{N}/` |
-| **重开** | 从 `archive/epoch-{N}/iteration-brief.md` 读取已有知识，从阶段1跑完整五阶段流程 |
+| **压缩** | 从所有已有文件提取关键信息，合成为 `iteration-brief.md`（模板见 `templates/iteration-brief.md.template`），写入选题根目录（覆盖写） |
+| **归档** | 将 `exploration/` 移入 `archive/epoch-{N}/` |
+| **重开** | 从选题根目录 `iteration-brief.md` 读取已有知识，从阶段1跑完整五阶段流程 |
 
 **关键设计**：
+- `iteration-brief.md` 始终在选题根目录，是选题的持久知识状态，每次迭代覆盖更新
 - 文献洞见**内化**为知识融入起点，不搬运文献文件。下一轮检索基于新视角，可能发现不同的文献
 - 迭代与迁移统一：旧格式选题经 normalizer 格式修补后，进入同一迭代流程
 - `literature/`（文献对话）和 `planning/`（检索策略）不归档，保留原位供新轮次参考，但允许新轮次覆盖
@@ -127,7 +128,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 |------|----------|----------|
 | **旧版选题** | project.json **无 `stages` 字段** | 先 normalizer 格式修补（见 [07-legacy-migration.md](references/07-legacy-migration.md)），再进入迭代流程（见 [09-iteration.md](references/09-iteration.md)） |
 | **迭代选题** | `迭代选题` 命令触发 | 压缩→归档→从阶段1重开（见 [09-iteration.md](references/09-iteration.md)） |
-| **有历史迭代** | 有 `archive/epoch-{N}/` 目录 | 选题已迭代过，当前轮产物在主目录，历史在 archive/ |
+| **有历史迭代** | 选题根目录有 `iteration-brief.md` | 选题已迭代过，brief 是知识快照，exploration 为空则可重新迭代 |
 | **缺少概念账本** | 有 `exploration/` 但无 `concept-boundary-ledger.md` | 触发概念边界迁移子协议（见 [08-concept-ledger-migration.md](references/08-concept-ledger-migration.md)） |
 | 新选题 | 无 `project.json` | 创建项目目录，初始化 |
 | 阶段1完成 | 有 `exploration/idea-log.md`，且 `最终决定` = 继续探索 | 触发探索性圆桌（见下方触发规则） |
@@ -159,6 +160,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 目录 | 加载策略 | 说明 |
 |------|----------|------|
 | `exploration/` | **全阶段全量** | 每次进入任何阶段（包括续接、迁移），必须读取所有已存在的 `.md` 文件。exploration 记录了选题的完整讨论历程，任何阶段都可能需要回溯 |
+| `iteration-brief.md` | **迭代时必读** | 存在时视为选题的已有知识状态（等价于用户输入），迭代重开时作为阶段1的起点 |
 | `literature/` | **按需** | 阶段4a（验证性圆桌）需要加载；其他阶段按需 |
 | `planning/` | **按需** | 阶段1++需要 fingerprint，阶段2需要 search-strategy，其他按需 |
 
