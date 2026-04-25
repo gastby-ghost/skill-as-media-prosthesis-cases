@@ -65,6 +65,3 @@ trigger: "{{TRIGGER_EVENT}}"
 
 {{SEARCH_EXPERIENCE}}
 
-## 本轮迭代焦点
-
-{{ITERATION_FOCUS}}
