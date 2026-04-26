@@ -34,11 +34,11 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 阶段 | 任务 | 输出 | 自由度 | 关键约束 |
 |------|------|------|--------|----------|
 | 1. Idea **协作探索** | 确定研究对象 + 深度讨论 | `exploration/idea-log.md` + `exploration/concept-boundary-ledger.md` | **高** | **必须确定研究对象 + 建立承重概念边界假设(provisional)** |
-| 1+. **探索性圆桌** | 多视角冲击原始想法 | `exploration/roundtable-stage1.md` | 中 | 触发条件：`最终决定` = 继续探索；探测概念滑动风险；引用 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) |
+| 1+. **探索性圆桌** | 多视角冲击原始想法 | `exploration/roundtable-stage1.md` + 写入 `concept-boundary-ledger.md`（暂定立场） | 中 | 触发条件：`最终决定` = 继续探索；圆桌收尾含归属决策（🟢立即拍板/🟡文献后回访/🔴待检索），暂定立场注入 ledger；引用 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) |
 | 1++. **全局库投影** | 生成 fingerprint + library-prior | `planning/topic-fingerprint.yaml` + `planning/library-prior.yaml` | 低 | ⚠️ 脚本调用，见下方 |
 | 2. 检索方向 | → 调用 search-planner | `planning/search-strategy-v{N}.md` | 中 | 消费 ledger 检索消歧信息 |
 | 3. 文献对话 | → 调用 paper-pipeline | `literature/` 6个文件 | 低 | 提炼竞争定义，更新 ledger 至 search-informed |
-| 4a. **验证性圆桌** | 文献综述驱动的专家压力测试 | `exploration/roundtable-stage4.md` | 中 | 三阶段：①压力概览（从 literature/ 6个文件提取攻击向量）②**议程驱动圆桌**（每个挑战至少1轮讨论）③覆盖检查；触发条件：`literature/` 6文件存在；> **执行模式**: `collab:stage4a-roundtable` ↓ |
+| 4a. **验证性圆桌** | 文献综述驱动的专家压力测试 | `exploration/roundtable-stage4.md` | 中 | 三阶段：①压力概览（从 literature/ 6个文件 + ledger 未校准 provisional 项提取攻击向量）②**议程驱动圆桌**（每个挑战至少1轮讨论）③覆盖检查；触发条件：provisional 立场回访完成；> **执行模式**: `collab:stage4a-roundtable` ↓ |
 | 4b. **攻核验证** | 单点深层爆破核心前提 | （结果写入 optimization-notes） | 低 | 4a 完成后自动链式触发，三种结果路由 |
 | 4c. 选题优化 | 协作式讨论 | `exploration/optimization-notes.md` | **高** | **检查研究对象一致性 + 概念边界校准(calibrated)** |
 | 5. 方案形成 | 协作式讨论 | `exploration/research-proposal.md` | 中 | 定稿概念边界(finalized)，写入方案 |
@@ -109,7 +109,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 阶段 | 目标（做什么） | 为什么要做 |
 |------|---------------|-----------|
 | **1. 协作探索** | 从模糊idea到有价值的研究问题 | 研究者的洞察力比文献更重要；过早检索会限制思维 |
-| **1+. 探索性圆桌** | 多视角冲击原始想法，暴露盲区 | 一对一讨论容易"Claude顺着用户想"，圆桌强制不同立场交锋 |
+| **1+. 探索性圆桌** | 多视角冲击原始想法，暴露盲区 | 一对一讨论容易"Claude顺着用户想"，圆桌强制不同立场交锋；收尾引入归属决策——每个开放问题必须产出暂定立场并明确回访阶段 |
 | **2. 检索方向** | 生成验证直觉的检索策略 | 只在有价值的方向上投入检索成本；圆桌暴露的盲区指导检索方向 |
 | **3. 文献对话** | 理解文献、发现空白、定位研究 | 找到创新点；确保研究与现有文献对话 |
 | **4a. 验证性圆桌** | 以压力概览为议程，逐一讨论每个文献挑战 | 确保文献问题不被跳过；用户在每个挑战上积极参与形成判断 |
@@ -134,7 +134,8 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 阶段1完成 | 有 `exploration/idea-log.md`，且 `最终决定` = 继续探索 | 触发探索性圆桌（见下方触发规则） |
 | 阶段1+完成 | 有 `exploration/roundtable-stage1.md` | 询问是否进入阶段2 |
 | 阶段2完成 | 有 `planning/search-strategy-v{N}.md` | 进入阶段3 |
-| **阶段3完成** | 有 `literature/` 6个输出文件 | 触发验证性圆桌+攻核（见下方触发规则） |
+| **阶段3完成** | 有 `literature/` 6个输出文件 | **先触发 provisional 立场回访**（见下方触发规则），完成后进入阶段4a |
+| **provisional 回访完成** | ledger 中所有 provisional 项已处理（校准或标记为4a议程） | 触发验证性圆桌（见下方触发规则） |
 | 阶段4完成 | 有 `exploration/roundtable-stage4.md` + `exploration/optimization-notes.md` | 进入阶段5 |
 | 阶段5完成 | 有 `exploration/research-proposal.md` | 触发方案审查圆桌（见下方触发规则） |
 | 阶段5+完成 | 有 `exploration/roundtable-stage5.md` | 选题完成 |
@@ -146,7 +147,8 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 圆桌 | 触发条件 | 确认方式 | 链式后续 |
 |------|----------|----------|----------|
 | 阶段1+ 探索性圆桌 | `idea-log.md` 存在且 `最终决定` = 继续探索 | 告知目的 → 用户确认 → 开始 | 完成后触发全局库投影（1++） |
-| 阶段4a 验证性圆桌 | `literature/` 6个文件都存在 | 告知目的 → 用户确认 → 开始 | 完成后自动触发攻核验证（4b） |
+| 阶段3→4 provisional 回访 | `literature/` 6个文件都存在，且 ledger 中有 `provisional` 项 | 告知目的 → 用户确认 → 逐条回访 | 完成后进入阶段4a |
+| 阶段4a 验证性圆桌 | provisional 立场回访完成 | 告知目的 → 用户确认 → 开始 | 完成后自动触发攻核验证（4b） |
 | 阶段5+ 方案审查圆桌 | `exploration/research-proposal.md` 存在 | 告知目的 → 用户确认 → 开始 | 完成后更新 `research-proposal.md`（changelog + 内容调整） |
 
 **为什么这样设计**：
@@ -154,6 +156,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 - "最终决定 = 继续探索"是 idea-log 中的结构化字段，读取即可判定
 - 阶段4a 的文件检测同样基于文件存在性，标准对称
 - 确认环节尊重用户节奏，但防止因遗忘而跳过关键环节
+- **provisional 回访**：阶段3完成后，文献可能已回答部分阶段1+的暂定立场——必须逐条回访后再进入4a圆桌，确保圆桌不讨论已被文献解决的问题
 
 ### 上下文加载
 

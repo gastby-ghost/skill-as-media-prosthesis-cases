@@ -84,7 +84,8 @@ project.json 的状态字段可能过期，但文件系统的文件是真实的�
    | 阶段1 | idea-capture 完成 | 阶段1+（探索性圆桌） |
    | 阶段1+ | roundtable-stage1 完成 | 阶段1++（全局库投影）→ 阶段2或3 |
    | 阶段2 | literature-search 完成 | 阶段3 |
-   | 阶段3 | literature-dialogue 完成 | **阶段4a（验证性圆桌）** |
+   | 阶段3 | literature-dialogue 完成 | **provisional 立场回访 → 阶段4a** |
+   | provisional 回访 | ledger provisional 项已处理 | 阶段4a（验证性圆桌） |
    | 阶段4a | roundtable-stage4 完成 | **阶段4b（攻核验证）** |
    | 阶段4b | 攻核结果已判定 | 阶段4c（选题优化） |
    | 阶段4c | optimization 完成 | 阶段5 |
@@ -104,7 +105,8 @@ project.json 的状态字段可能过期，但文件系统的文件是真实的�
 | idea-capture | `exploration/idea-log.md`（`最终决定` = 继续探索） | 阶段1完成 | **阶段1+（探索性圆桌）** |
 | roundtable-stage1 | `exploration/roundtable-stage1.md` | 阶段1+完成 | 阶段1++（全局库投影）→ 阶段2或3 |
 | literature-search | `planning/search-strategy-v{N}.md` | 阶段2完成 | 阶段3 |
-| **literature-dialogue** | **`literature/` 6个文件** | **阶段3完成** | **阶段4a（验证性圆桌）** |
+| **literature-dialogue** | **`literature/` 6个文件** | **阶段3完成** | **provisional 立场回访** |
+| provisional-review | ledger 中所有 provisional 项已处理 | 回访完成 | 阶段4a（验证性圆桌） |
 | roundtable-stage4 | `exploration/roundtable-stage4.md` | 阶段4a完成 | **阶段4b（攻核验证）** |
 | attack-verification | 攻核结果已写入 `optimization-notes.md` | 阶段4b完成 | 阶段4c（选题优化） |
 | optimization | `exploration/optimization-notes.md`（完整版） | 阶段4完成 | 阶段5 |
@@ -206,6 +208,10 @@ ls topics/{选题}/literature/*.md | wc -l
 ```
 阶段3完成（文献对话）
     ↓
+【provisional 立场回访】— 逐条检查 ledger 中 provisional 项
+  ├─ 文献已回答 → 更新状态为 calibrated
+  └─ 文献未回答 → 标记为阶段4a 议程输入
+    ↓
 4a. 验证性圆桌 — 文献作者压力测试研究问题
     输出：exploration/roundtable-stage4.md
     ↓
@@ -222,8 +228,16 @@ ls topics/{选题}/literature/*.md | wc -l
 **检测条件**：
 
 当检测到以下情况时：
-- ✅ 有文献对话输出（`literature/` 五个文件）
+- ✅ 有文献对话输出（`literature/` 六个文件）
 - ❌ 无选题优化文件（`exploration/optimization-notes.md`）
+
+**provisional 立场回访检查**：
+
+在进入阶段4a之前，额外检查 `concept-boundary-ledger.md` 中是否有状态为 `provisional` 的项：
+- 如果有 → **先触发 provisional 立场回访**：逐条检查文献是否提供了答案
+  - 文献已回答 → 更新状态为 `calibrated`
+  - 文献未回答 → 标记为阶段4a 议程输入项
+- 如果无 → 直接进入阶段4a
 
 **应提示用户**：
 
