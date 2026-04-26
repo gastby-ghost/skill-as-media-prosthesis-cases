@@ -38,7 +38,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 1++. **全局库投影** | 生成 fingerprint + library-prior | `planning/topic-fingerprint.yaml` + `planning/library-prior.yaml` | 低 | ⚠️ 脚本调用，见下方 |
 | 2. 检索方向 | → 调用 search-planner | `planning/search-strategy-v{N}.md` | 中 | 消费 ledger 检索消歧信息 |
 | 3. 文献对话 | → 调用 paper-pipeline | `literature/` 6个文件 | 低 | 提炼竞争定义，更新 ledger 至 search-informed |
-| 4a. **验证性圆桌** | 文献综述驱动的专家压力测试 | `exploration/roundtable-stage4.md` | 中 | 两阶段：①压力概览（从 literature/ 6个文件提取攻击向量）②文献知情专家圆桌；触发条件：`literature/` 6文件存在；> **执行模式**: `collab:stage4a-roundtable` ↓ |
+| 4a. **验证性圆桌** | 文献综述驱动的专家压力测试 | `exploration/roundtable-stage4.md` | 中 | 三阶段：①压力概览（从 literature/ 6个文件提取攻击向量）②**议程驱动圆桌**（每个挑战至少1轮讨论）③覆盖检查；触发条件：`literature/` 6文件存在；> **执行模式**: `collab:stage4a-roundtable` ↓ |
 | 4b. **攻核验证** | 单点深层爆破核心前提 | （结果写入 optimization-notes） | 低 | 4a 完成后自动链式触发，三种结果路由 |
 | 4c. 选题优化 | 协作式讨论 | `exploration/optimization-notes.md` | **高** | **检查研究对象一致性 + 概念边界校准(calibrated)** |
 | 5. 方案形成 | 协作式讨论 | `exploration/research-proposal.md` | 中 | 定稿概念边界(finalized)，写入方案 |
@@ -112,7 +112,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | **1+. 探索性圆桌** | 多视角冲击原始想法，暴露盲区 | 一对一讨论容易"Claude顺着用户想"，圆桌强制不同立场交锋 |
 | **2. 检索方向** | 生成验证直觉的检索策略 | 只在有价值的方向上投入检索成本；圆桌暴露的盲区指导检索方向 |
 | **3. 文献对话** | 理解文献、发现空白、定位研究 | 找到创新点；确保研究与现有文献对话 |
-| **4a. 验证性圆桌** | 从文献综述提取攻击向量，专家基于综述内容深化 | 先看综述发现了什么问题（概览），再让"读过综述"的领域专家展开攻击（圆桌） |
+| **4a. 验证性圆桌** | 以压力概览为议程，逐一讨论每个文献挑战 | 确保文献问题不被跳过；用户在每个挑战上积极参与形成判断 |
 | **4b. 攻核验证** | 单点深层爆破核心前提 | 圆桌暴露弱点在哪，攻核测试弱点是否致命 |
 | **4c. 选题优化** | 基于圆桌+攻核结果调整选题 | 确保选题经过了真实压力测试而非只是讨论 |
 | **5. 方案形成** | 整合成完整研究方案 | 形成可执行的计划；为 research-designer 提供输入 |

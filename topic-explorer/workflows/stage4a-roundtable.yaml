@@ -32,3 +32,8 @@ context:
 # === 全局变量 ===
 vars:
   core_question: "基于文献综述的发现，你的研究方案最致命的弱点在哪里？"
+
+# === 议程驱动配置 ===
+agenda_driven: true
+agenda_source: pressure       # 议程来自压力概览中的挑战列表
+agenda_min_rounds: 1          # 每个挑战至少1轮讨论
