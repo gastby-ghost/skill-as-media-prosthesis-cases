@@ -294,37 +294,34 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 ### 阶段1++：投影流程
 
 1. **Claude 生成 `topic-fingerprint.yaml`**（full 档）
-   - 填写: core_concepts, synonyms, research_object, method_tendency, exclusions
+   - 填写: core_concepts（含 `novelty: original|established`）, synonyms, research_object, method_tendency, exclusions
    - Schema: `shared/schemas/topic-fingerprint-schema.yaml`
    - ⚠️ 低自由度：严格按 schema 格式
+   - ⚠️ **novelty 区分**：`original` 为选题原创概念（预期无直接文献，gap=expected_gap），`established` 为已有学术概念（gap=actionable_gap）；兼容旧格式纯字符串（默认 established）
 
 2. **运行 build_library_prior**
    ```bash
    PYTHONPATH=.claude/skills uv run python -m shared.scripts.build_library_prior topics/<选题>
    ```
+   - 基于 fingerprint **内容 hash** 判断新鲜度（替代旧 tier 保护）
+   - 自动读取 `materials-index.json` 去重已导入论文
+   - Gap 分类：`expected_gap`（原创概念，正常）vs `actionable_gap`（需检索关注）
 
 3. **展示匹配结果** → 向用户展示 library-prior.yaml 的 matched_themes、import_candidates、coverage_assessment
 
 4. **用户确认导入清单** → 用户可删减 import_candidates
+   - 如 build_library_prior 跳过（hash 未变），此步骤可跳过
 
-5. **运行 import_from_organized**
+5. **运行 stage_one_plus_plus**（统一 import + sync + index）
    ```bash
-   PYTHONPATH=.claude/skills uv run python -m shared.scripts.import_from_organized topics/<选题>
+   PYTHONPATH=.claude/skills uv run python -m shared.scripts.stage_one_plus_plus topics/<选题>
+   ```
+   ```bash
+   # 迭代场景：无新论文时自动跳过
+   PYTHONPATH=.claude/skills uv run python -m shared.scripts.stage_one_plus_plus topics/<选题> --skip-if-no-new
    ```
 
-6. **运行 sync_materials_to_yaml**（同步 materials/ 论文到检索基线）
-   ```bash
-   PYTHONPATH=.claude/skills uv run python -m shared.scripts.sync_materials_to_yaml \
-     --materials topics/<选题>/materials \
-     --yaml topics/<选题>/planning/merged-papers.yaml
-   ```
-
-7. **运行 build_materials_index**（刷新素材索引）
-   ```bash
-   PYTHONPATH=.claude/skills uv run python -m shared.scripts.build_materials_index topics/<选题>
-   ```
-
-8. **写锚点文件** `exploration/.1pp-projected`：
+6. **写锚点文件** `exploration/.1pp-projected`：
    ```markdown
    # 阶段1++ 全局库投影完成
    - 完成时间：<ISO 8601>
@@ -338,7 +335,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 
 | 阶段 | 锚点文件 | 写入时机 | 内容 |
 |------|---------|---------|------|
-| 1++ | `exploration/.1pp-projected` | 全局库投影七步完成 | 完成时间、指纹文件路径、导入论文数 |
+| 1++ | `exploration/.1pp-projected` | 全局库投影六步完成 | 完成时间、指纹文件路径、导入论文数 |
 | 2 | `exploration/.2-search-planned` | search-planner 输出 search-strategy 后 | 完成时间、strategy 文件路径、检索方向摘要 |
 | 3 | `exploration/.3-dialogue-complete` | paper-pipeline 产出 literature/ 6文件后 | 完成时间、literature/ 文件清单、对话摘要 |
 
