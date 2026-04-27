@@ -124,6 +124,8 @@ topics/<选题>/
 
 > **注意**：`iteration-brief.md` 位于 `exploration/` 内，会随 `exploration/` 一起被归档。但归档前已完成压缩（第一步），新 brief 在归档后写入新的 `exploration/`，因此不存在信息丢失。
 
+**锚点文件自动清理**：粘性阶段（1++/2/3）的锚点文件（`.1pp-projected`、`.2-search-planned`、`.3-dialogue-complete`）在 `exploration/` 内。迭代归档时随 exploration/ 一起移入 `archive/epoch-{N}/`，新 iteration 的 exploration/ 中无旧锚点，阶段检测不会出现跨轮次假阳性。
+
 ### 第三步：重开
 
 从 `exploration/iteration-brief.md` 读取已有知识，从阶段1开始跑完整的五阶段流程。

@@ -35,9 +35,9 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 |------|------|------|--------|----------|
 | 1. Idea **协作探索** | 确定研究对象 + 深度讨论 | `exploration/idea-log.md` + `exploration/concept-boundary-ledger.md` | **高** | **必须确定研究对象 + 建立承重概念边界假设(provisional)** |
 | 1+. **探索性圆桌** | 多视角冲击原始想法 | `exploration/roundtable-stage1.md` + 写入 `concept-boundary-ledger.md`（暂定立场） | 中 | 触发条件：`最终决定` = 继续探索；圆桌收尾含归属决策（🟢立即拍板/🟡文献后回访/🔴待检索），暂定立场注入 ledger；引用 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) |
-| 1++. **全局库投影** | 生成 fingerprint + library-prior | `planning/topic-fingerprint.yaml` + `planning/library-prior.yaml` | 低 | ⚠️ 脚本调用，见下方 |
-| 2. 检索方向 | → 调用 search-planner | `planning/search-strategy-v{N}.md` | 中 | 消费 ledger 检索消歧信息 |
-| 3. 文献对话 | → 调用 paper-pipeline | `literature/` 6个文件 | 低 | 提炼竞争定义，更新 ledger 至 search-informed |
+| 1++. **全局库投影** | 生成 fingerprint + library-prior | `planning/topic-fingerprint.yaml` + `planning/library-prior.yaml` + `exploration/.1pp-projected` | 低 | ⚠️ 脚本调用，完成写锚点 |
+| 2. 检索方向 | → 调用 search-planner | `planning/search-strategy-v{N}.md` + `exploration/.2-search-planned` | 中 | 消费 ledger 检索消歧信息；完成写锚点 |
+| 3. 文献对话 | → 调用 paper-pipeline | `literature/` 6个文件 + `exploration/.3-dialogue-complete` | 低 | 提炼竞争定义，更新 ledger 至 search-informed；完成写锚点 |
 | 4a. **验证性圆桌** | 文献综述驱动的专家压力测试 | `exploration/roundtable-stage4.md` | 中 | 三阶段：①压力概览（从 literature/ 6个文件 + ledger 未校准 provisional 项提取攻击向量）②**议程驱动圆桌**（每个挑战至少1轮讨论）③覆盖检查；触发条件：provisional 立场回访完成；> **执行模式**: `collab:stage4a-roundtable` ↓ |
 | 4b. **攻核验证** | 单点深层爆破核心前提 | （结果写入 optimization-notes） | 低 | 4a 完成后自动链式触发，三种结果路由 |
 | 4c. 选题优化 | 协作式讨论 | `exploration/optimization-notes.md` | **高** | **检查研究对象一致性 + 概念边界校准(calibrated)** |
@@ -122,41 +122,83 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 
 ## 项目状态检测
 
-每次调用首先检测项目状态，**以文件系统实际存在为准**（包括 project.json 的 schema 版本）：
+每次调用首先检测项目状态，**以文件系统实际存在为准**。
 
-| 状态 | 识别标志 | 处理策略 |
-|------|----------|----------|
-| **旧版选题** | project.json **无 `stages` 字段** | 先 normalizer 格式修补（见 [07-legacy-migration.md](references/07-legacy-migration.md)），再进入迭代流程（见 [09-iteration.md](references/09-iteration.md)） |
-| **迭代选题** | `迭代选题` 命令触发 | 压缩→归档→从阶段1重开（见 [09-iteration.md](references/09-iteration.md)） |
-| **有历史迭代** | 选题根目录有 `archive/epoch-*` | 选题已迭代过，brief 在 `exploration/` 内，随全量加载自动拾取 |
-| **缺少概念账本** | 有 `exploration/` 但无 `concept-boundary-ledger.md` | 触发概念边界迁移子协议（见 [08-concept-ledger-migration.md](references/08-concept-ledger-migration.md)） |
-| 新选题 | 无 `project.json` | 创建项目目录，初始化 |
-| 阶段1完成 | 有 `exploration/idea-log.md`，且 `最终决定` = 继续探索 | 触发探索性圆桌（见下方触发规则） |
-| 阶段1+完成 | 有 `exploration/roundtable-stage1.md` | 询问是否进入阶段2 |
-| 阶段2完成 | 有 `planning/search-strategy-v{N}.md` | 进入阶段3 |
-| **阶段3完成** | 有 `literature/` 6个输出文件 | **先触发 provisional 立场回访**（见下方触发规则），完成后进入阶段4a |
-| **provisional 回访完成** | ledger 中所有 provisional 项已处理（校准或标记为4a议程） | 触发验证性圆桌（见下方触发规则） |
-| 阶段4完成 | 有 `exploration/roundtable-stage4.md` + `exploration/optimization-notes.md` | 进入阶段5 |
-| 阶段5完成 | 有 `exploration/research-proposal.md` | 触发方案审查圆桌（见下方触发规则） |
-| 阶段5+完成 | 有 `exploration/roundtable-stage5.md` | 选题完成 |
+### 检测模型：三层结构
+
+```
+┌─ 第零层：阻断型前置检查 ─────────────────────────────┐
+│ 硬条件，不满足则不能继续。处理完必须重跑第一层判定。     │
+│                                                      │
+│  □ project.json 存在但无 stages 字段？                 │
+│    → normalizer 格式修补 → 迭代流程                    │
+│    → 见 07-legacy-migration.md + 09-iteration.md      │
+│                                                      │
+│  □ 有 exploration/ 但无 concept-boundary-ledger.md？   │
+│    → 概念边界迁移子协议                                │
+│    → 见 08-concept-ledger-migration.md                │
+│                                                      │
+│  □ 无 project.json？                                  │
+│    → 创建项目目录，初始化                               │
+└──────────────────────────────────────────────────────┘
+                         ↓
+┌─ 第一层：阶段判定（exploration/ 文件证据，从高到低） ─────┐
+│                                                      │
+│  全部证据在 exploration/ 下，迭代时随目录归档，天然干净。  │
+│  粘性阶段（1++,2,3）留锚点文件：完成时写，迭代时清。       │
+│                                                      │
+│  命中  roundtable-stage5.md？ → 选题完成               │
+│  命中  research-proposal.md？ → 阶段5 完成              │
+│                               → 触发 5+ 方案审查圆桌    │
+│  命中  optimization-notes.md？ → 阶段4 完成             │
+│                               → 进入阶段5              │
+│  命中  roundtable-stage4.md？ → 阶段4a 完成             │
+│                               → 链式触发 4b 攻核验证    │
+│  命中  .3-dialogue-complete？ → 阶段3 完成              │
+│                               → provisional 立场回访   │
+│  命中  .2-search-planned？    → 阶段2 完成              │
+│                               → 进入阶段3              │
+│  命中  .1pp-projected？       → 阶段1++ 完成             │
+│                               → 进入阶段2              │
+│  命中  roundtable-stage1.md？ → 阶段1+ 完成             │
+│                               → 触发 1++ 全局库投影    │
+│  命中  idea-log.md 且「最终决定」= 继续探索？            │
+│                               → 阶段1 完成             │
+│                               → 触发 1+ 探索性圆桌      │
+│  以上均不满足 → 新选题，开始阶段1                        │
+└──────────────────────────────────────────────────────┘
+                         ↓
+┌─ 第二层：上下文修饰（不影响阶段判定） ──────────────────┐
+│ 仅添加注意事项，不改变阶段结论。                         │
+│ 新增任何标记只能放这一层。                               │
+│                                                      │
+│  archive/epoch-* 存在？                                │
+│    → 选题已迭代过                                      │
+│    → exploration/ 全量加载时自然包含 iteration-brief    │
+│                                                      │
+│  ledger 有 provisional 项 + 阶段3完成？                  │
+│    → 需立场回访（阶段3→4的子步骤）                       │
+└──────────────────────────────────────────────────────┘
+```
+
+**从高到低**：最高阶段文件存在 → 该阶段完成 → 用下一阶段文件的缺失来确认"这是当前进度"。不会像从低到高那样被中间无关标记截胡。
+
+**分层**：第一层纯文件证据决定阶段。第二层的修饰标记无论怎么加、加多少，都不会破坏阶段判定。
+
+**锚点文件**：阶段1++、2、3 的产物在 planning/ 和 literature/，跨迭代保留（粘性）。因此在 exploration/ 中写轻量锚点文件（`.1pp-projected`、`.2-search-planned`、`.3-dialogue-complete`）作为"本轮已完成"的证据令牌。迭代时锚点随 exploration/ 归档，天然干净。
+
+**旁注文件排除**：`side-note-*.md` 不参与阶段判定。旁注圆桌是主流程的旁路分支。
 
 ### 圆桌触发规则
 
-**"自动触发"= 系统检测到条件满足后主动提议，告知用户目的并获得确认后开始。** 不需要用户主动请求，但不会跳过告知和确认。
+**"自动触发"= 系统检测到条件满足后主动提议，告知用户目的并获得确认后开始。**
 
 | 圆桌 | 触发条件 | 确认方式 | 链式后续 |
 |------|----------|----------|----------|
 | 阶段1+ 探索性圆桌 | `idea-log.md` 存在且 `最终决定` = 继续探索 | 告知目的 → 用户确认 → 开始 | 完成后触发全局库投影（1++） |
-| 阶段3→4 provisional 回访 | `literature/` 6个文件都存在，且 ledger 中有 `provisional` 项 | 告知目的 → 用户确认 → 逐条回访 | 完成后进入阶段4a |
+| 阶段3→4 provisional 回访 | `.3-dialogue-complete` 存在，且 ledger 中有 `provisional` 项 | 告知目的 → 用户确认 → 逐条回访 | 完成后进入阶段4a |
 | 阶段4a 验证性圆桌 | provisional 立场回访完成 | 告知目的 → 用户确认 → 开始 | 完成后自动触发攻核验证（4b） |
 | 阶段5+ 方案审查圆桌 | `exploration/research-proposal.md` 存在 | 告知目的 → 用户确认 → 开始 | 完成后更新 `research-proposal.md`（changelog + 内容调整） |
-
-**为什么这样设计**：
-- 触发条件基于文件系统（客观证据），不依赖主观判断
-- "最终决定 = 继续探索"是 idea-log 中的结构化字段，读取即可判定
-- 阶段4a 的文件检测同样基于文件存在性，标准对称
-- 确认环节尊重用户节奏，但防止因遗忘而跳过关键环节
-- **provisional 回访**：阶段3完成后，文献可能已回答部分阶段1+的暂定立场——必须逐条回访后再进入4a圆桌，确保圆桌不讨论已被文献解决的问题
 
 ### 上下文加载
 
@@ -165,19 +207,6 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | `exploration/` | **全阶段全量** | 每次进入任何阶段（包括续接、迁移），必须读取所有已存在的 `.md` 文件（含 `iteration-brief.md`）。exploration 记录了选题的完整讨论历程，任何阶段都可能需要回溯 |
 | `literature/` | **按需** | 阶段4a（验证性圆桌）需要加载；其他阶段按需 |
 | `planning/` | **按需** | 阶段1++需要 fingerprint，阶段2需要 search-strategy，其他按需 |
-
-**为什么 exploration 全量加载**：
-- 后续新增任何过程文档（如补充圆桌记录、新的中间分析）都无需修改加载规则
-- 所有历史讨论信息对后续阶段的判断都有潜在价值，避免重复攻击已处理的问题或遗漏关键上下文
-- 加载 ≠ 全部塞入上下文窗口，而是先扫描概要，按需深入读取
-
-### 为什么要检测状态？
-
-| 原因 | 说明 |
-|------|------|
-| **续接工作** | 用户可能中途离开，需要自动恢复到正确阶段 |
-| **防止跳过** | 确保不会跳过关键阶段（如阶段4） |
-| **文件为准** | project.json 可能过期，文件系统是真实证据 |
 
 **详细检测逻辑**：见 [references/03-project-state-detection.md](references/03-project-state-detection.md)
 
@@ -202,16 +231,19 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | `exploration/idea-log.md` | 1 | 记录初始想法、诊断、探索过程 |
 | `exploration/concept-boundary-ledger.md` | 1→5 | 核心概念边界账本（跨阶段追踪承重概念的边界演化） |
 | `exploration/roundtable-stage1.md` | 1+ | 探索性圆桌记录（多视角冲击） |
+| `exploration/.1pp-projected` | 1++ | 锚点：全局库投影完成（指向 fingerprint + 导入摘要） |
 | `planning/topic-fingerprint.yaml` | 1++ | 选题检索意图指纹（full 档） |
 | `planning/library-prior.yaml` | 1++ | 全局素材库投影（匹配+导入候选） |
 | `planning/import-log.jsonl` | 1++ | 从 organized 导入论文的记录 |
 | `planning/merged-papers.yaml` | 1++ | 检索基线（materials 论文同步 + 检索合并） |
 | `planning/materials-index.json` | 1++ | 素材索引（供 search-planner 去重感知） |
 | `planning/search-strategy-v{N}.md` | 2 | 检索策略（search-planner输出） |
+| `exploration/.2-search-planned` | 2 | 锚点：检索方向完成（指向 search-strategy + 检索摘要） |
 | `literature/literature-matrix.md` | 3 | 文献矩阵（paper-pipeline输出） |
 | `literature/research-gap.md` | 3 | 研究空白（paper-pipeline输出） |
 | `literature/conversation-position.md` | 3 | 对话定位（paper-pipeline输出） |
 | `literature/reading-guide.md` | 3 | 阅读导航（paper-pipeline输出） |
+| `exploration/.3-dialogue-complete` | 3 | 锚点：文献对话完成（指向 literature/ + 对话摘要） |
 | `exploration/roundtable-stage4.md` | 4a | 验证性圆桌记录（含压力概览 + 专家圆桌记录） |
 | `exploration/optimization-notes.md` | 4c | 选题优化讨论记录（含攻核结果） |
 | `exploration/research-proposal.md` | 5 | 最终研究方案 |
@@ -234,6 +266,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | `roundtable-stage4.md` | 验证性圆桌洞见供 search-planner 和 paper-pipeline 消费 |
 | `reading-guide.md` | 帮助用户确定阅读优先级，验证 AI 分析 |
 | `roundtable-stage5.md` | 方案审查圆桌记录，供 research-designer 消费；记录了方案的结构弱点和修复决策 |
+| `.1pp-projected` / `.2-search-planned` / `.3-dialogue-complete` | 锚点文件：粘性阶段完成证据。迭代时随 exploration/ 归档，保证检测不使用跨轮次陈旧证据 |
 
 ## 阶段详细文档（表格导航）⭐
 
@@ -291,11 +324,36 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
    PYTHONPATH=.claude/skills uv run python -m shared.scripts.build_materials_index topics/<选题>
    ```
 
-### 阶段1++ 出口条件
+8. **写锚点文件** `exploration/.1pp-projected`：
+   ```markdown
+   # 阶段1++ 全局库投影完成
+   - 完成时间：<ISO 8601>
+   - 指纹文件：planning/topic-fingerprint.yaml
+   - 导入论文数：N 篇
+   ```
+
+### 锚点文件写入规范（阶段1++/2/3 强制）
+
+粘性阶段（产物在 planning/ 和 literature/，跨迭代保留）完成后，必须在 exploration/ 写入轻量锚点文件作为"本轮已完成"的证据令牌。迭代时锚点随 exploration/ 归档，天然干净。
+
+| 阶段 | 锚点文件 | 写入时机 | 内容 |
+|------|---------|---------|------|
+| 1++ | `exploration/.1pp-projected` | 全局库投影七步完成 | 完成时间、指纹文件路径、导入论文数 |
+| 2 | `exploration/.2-search-planned` | search-planner 输出 search-strategy 后 | 完成时间、strategy 文件路径、检索方向摘要 |
+| 3 | `exploration/.3-dialogue-complete` | paper-pipeline 产出 literature/ 6文件后 | 完成时间、literature/ 文件清单、对话摘要 |
+
+锚点文件最小示例：
+```markdown
+# 阶段X [名称] 完成
+- 完成时间：2026-04-27T10:30:00
+- 产物：[指向 planning/ 或 literature/ 中文件的路径]
+- 摘要：[一句话说明结果]
+```
 
 - 论文已导入 `materials/`
 - `merged-papers.yaml` 已同步（含 bibkey、authors、year、journal、bibtex）
 - `materials-index.json` 已刷新
+- `exploration/.1pp-projected` 已写入
 
 ### 阶段4可选：重写 fingerprint
 
