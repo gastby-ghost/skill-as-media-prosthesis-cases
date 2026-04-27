@@ -14,6 +14,7 @@
 
 按需补充读取（如存在）：
 
+- `exploration/concept-boundary-ledger.md`（如果选题已迭代，ledger 中的承重概念边界帮助判断哪些资源是真正的奠基性资源）
 - `exploration/research-proposal.md`
 - `exploration/literature-matrix.md`
 - `exploration/research-gap.md`

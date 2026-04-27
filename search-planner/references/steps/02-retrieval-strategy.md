@@ -14,12 +14,32 @@
 
 **必读输入**：
 - `exploration/idea-log.md`
+- `exploration/concept-boundary-ledger.md` ⚠️ **强制**：检索策略生成前必须消费
 - `planning/foundational-resources.md`
 
 **建议读取**（如存在）：
 - `exploration/research-proposal.md`
 - 最新一轮 `planning/search-summary-v*.md`（如果是迭代轮）
 - `exploration/deepening-proposal-v{N}.md`（如果用户在做深化检索）
+- `exploration/iteration-brief.md`（如果选题已迭代）
+
+**写策略前必做：从 concept-boundary-ledger 提取检索指令**
+
+⚠️ 在检索可行性分析之前，必须先消费 ledger。
+
+对于 ledger 中的每个承重概念，提取：
+
+| ledger 字段 | 提取操作 |
+|-------------|----------|
+| `synonyms` | 为每个 synonym 生成一组 CNKI/OpenAlex 检索式 |
+| `nearby_concepts` | 列入策略文件的"排除项"，防止检索被近邻概念污染 |
+| `exclusion_zone` | 直接写入策略文件的"排除主题" |
+| `cross_discipline_mapping` | 为每个跨学科映射生成跨库检索任务 |
+| `status` | `provisional` → 多术语广撒网；`calibrated` → 精确检索；`finalized` → 按定稿定义检索 |
+| `grey_zone` | 标记为需要试探多个术语组合的模糊区 |
+| `search_notes` | 复用已验证的有效术语，标记已验证的无效术语避免重复 |
+
+如果 ledger 中的某概念在 `search_notes` 中已有记录（来自上一轮迭代），这些记录是**高价值信息**——直接复用而非从零推导。
 
 **写策略前必做：检索可行性分析**
 
@@ -84,6 +104,9 @@
 ### 定向检索策略（简化格式）
 
 用于定向检索，聚焦用户指定的方向/维度/方法，不需要完整 TOMT 分析。
+
+**必须读取**：
+- `exploration/concept-boundary-ledger.md`（提取与检索方向相关的承重概念）
 
 **按需读取**：
 - `exploration/research-proposal.md`（理解核心问题）

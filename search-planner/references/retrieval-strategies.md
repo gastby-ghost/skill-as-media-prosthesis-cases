@@ -2,6 +2,8 @@
 
 检索式模板，覆盖 TOMT 维度和常见非 TOMT 检索场景。
 
+⚠️ **模板为补充，优先从 ledger 推导**：生成检索式时，优先从 `concept-boundary-ledger.md` 中各承重概念的 `synonyms`、`cross_discipline_mapping`、`nearby_concepts` 字段推导。本文件的模板用于补充 ledger 未覆盖的方向，或在 ledger 缺失时作为 fallback。不要跳过 ledger 直接套模板——这会丢失选题特定的术语映射和搜索经验。
+
 ## TOMT 维度检索式
 
 ### 理论维度 (Theory)

@@ -60,8 +60,28 @@ trigger: "{{TRIGGER_EVENT}}"
 
 ## 检索经验
 
-<!-- 带解释的要点格式：有效的检索词、无效的排除词、同义词陷阱 -->
-<!-- 示例：- "co-evolution"（带连字符）在中文数据库中召回率显著高于"coevolution"。来源：search-strategy-v1.md。 -->
+<!-- 以下信息从 concept-boundary-ledger 的 search-informed 条目和 search_notes 中提取。 -->
+<!-- 聚焦于概念级的检索知识，不搬运 bibkeys 或具体论文。 -->
+<!-- 这些信息将在 Stage 1 写新 ledger 时被强制注入 provisional 条目的 synonyms 和 search_notes 字段。 -->
 
-{{SEARCH_EXPERIENCE}}
+### 有效术语映射
+
+<!-- 每个承重概念的检索有效术语。格式：概念X的检索有效术语：CNKI中 "A" 比 "B" 更常用（3:1 论文比）；OpenAlex 中 "C" 是标准术语。 -->
+<!-- 来源：ledger 中 search-informed/calibrated 概念的 synonyms 字段。 -->
+
+{{EFFECTIVE_TERM_MAPPINGS}}
+
+### 覆盖状态
+
+<!-- 上一轮的 TOMT 覆盖评估。格式：Theory 维度：充分（已有30+篇核心理论论文）；Object 维度：不足（只有5篇直接讨论该对象）。 -->
+<!-- 来源：最新 search-summary 的 TOMT 维度分析。 -->
+
+{{COVERAGE_STATUS}}
+
+### 无效方向
+
+<!-- 已验证无效的检索式。格式："G AND H" 在 OpenAlex 中返回0篇P0（概念组合不存在于文献中）。 -->
+<!-- 来源：ledger 中 search_notes 字段标记的无效术语组合。 -->
+
+{{INVALID_DIRECTIONS}}
 

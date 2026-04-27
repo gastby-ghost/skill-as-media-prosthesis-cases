@@ -192,14 +192,15 @@ uv run python -m shared.scripts.search_pipeline \
 
 #### Step 2: 读取选题上下文
 
-根据可用性读取（不需要全部存在）：
+根据可用性读取（必须读取项标注 ⚠️）：
 
 | 文件 | 用途 | 必要性 |
 |------|------|--------|
+| `exploration/concept-boundary-ledger.md` | 提取与检索方向相关的承重概念（synonyms/nearby_concepts/exclusion_zone/search_notes） | ⚠️ **必须** |
 | `exploration/research-proposal.md` | 理解研究问题和核心概念 | 推荐 |
 | `planning/search-summary-v*.md`（最新一轮） | 了解已有覆盖和缺口 | 推荐 |
 | `planning/foundational-resources.md` | 避免重复奠基性资源 | 可选 |
-| `exploration/deepening-proposal-v*.md` | 深化检索的额外方向 | 可选 |
+| `exploration/iteration-brief.md` | 选题已迭代时，获取上一轮搜索经验 | 推荐（如存在） |
 
 #### Step 3: 写检索策略
 
@@ -261,6 +262,17 @@ uv run python -m shared.scripts.search_pipeline \
 - 找到的论文数量和质量（P0/P1 分布）
 - 是否有效补充了指定方向
 - 是否需要继续深化
+
+#### Step 6: 回写 concept-boundary-ledger
+
+检索完成后，**必须**将检索发现回写到 ledger 中相关承重概念的条目：
+
+- 补充检索中发现的术语形式到 `synonyms`
+- 标注有效/无效术语组合到 `search_notes`
+- 如发现频繁出现的近邻概念，补充到 `nearby_concepts`
+- 如有概念状态需要推进（provisional → search-informed），更新 `status`
+
+回写内容聚焦于**检索术语层面**的发现，不越界到文献内容分析（那是 paper-pipeline 的职责）。
 
 ### 常见定向检索方向
 

@@ -134,6 +134,19 @@ topics/<选题>/
 - AI 读取快照，理解用户已经知道什么、已经想过什么、已经排除了什么
 - 然后正常进入阶段1的协作探索——但起点远高于第一次
 
+**⚠️ 强制：将搜索经验注入新 concept-boundary-ledger 的 provisional 条目**
+
+如果 `iteration-brief.md` 包含"检索经验"部分（来自上一轮的 ledger 回写），在阶段1写新 ledger 时必须：
+
+对于每个承重概念，在写入 `concept-boundary-ledger.md` 的 provisional 条目时：
+- 将 brief 中记录的**有效术语映射**注入 `synonyms` 字段（即使概念状态为 provisional，检索术语已就位）
+- 将 brief 中记录的**无效方向**注入 `search_notes` 字段（标注为"上一轮已验证无效"）
+- 将 brief 中记录的**覆盖状态**注入 `search_notes` 字段（标注哪些 TOMT 维度已充分覆盖、哪些不足）
+
+概念状态仍为 `provisional`（因为新迭代可能重新定义概念），但术语映射和搜索经验已同步到账本。这样 Stage 2 的 search-planner 读取 ledger 时，即使概念是 provisional，也有可用的检索术语，不需要从零推导。
+
+**为什么这一步是强制的**：如果不做这个注入，新 ledger 的 provisional 概念只有直觉性定义，丢失了上一轮辛苦积累的检索术语映射。后续 search-planner 即使消费了 ledger，因为 ledger 是贫瘠的——消费了也白消费。
+
 **文献阶段的重对话**：
 
 - 迭代后的检索基于新的选题视角（可能研究问题已调整）

@@ -49,9 +49,10 @@ uv run python -m shared.scripts.search_pipeline \
 
 在选题框架下，针对用户指定的方向/维度/方法检索。
 
-1. 读取选题上下文（research-proposal、已有检索总结）
-2. 写针对性检索策略 `planning/search-strategy-v{N}.md`（迭代编号建议 10-49）
-3. 执行完整 pipeline（含 AI 分析和总结）：
+1. 读取选题上下文（**concept-boundary-ledger**、research-proposal、已有检索总结）
+2. 从 ledger 提取与检索方向相关的承重概念，获取 synonyms/nearby_concepts/exclusion_zone/search_notes
+3. 写针对性检索策略 `planning/search-strategy-v{N}.md`（迭代编号建议 10-49）
+4. 执行完整 pipeline（含 AI 分析和总结）：
 
 ```bash
 PYTHONPATH=.claude/skills \
@@ -61,18 +62,46 @@ uv run python -m shared.scripts.search_pipeline \
 
 策略文件只需**检索目标**和**检索任务**，不需要完整 TOMT 分析。详见 [灵活检索指南](references/flexible-search.md)。
 
+5. 检索完成后，**必须回写 ledger**（同上方的"回写 concept-boundary-ledger"规则）。
+
 ## 系统检索
 
 完整的 6 阶段迭代检索，追求 TOMT 全维度覆盖。
 
 ```
 阶段0: foundational-resources.md
+  → 阶段0.5: 消费 concept-boundary-ledger（提取检索指令注入策略）
   → 阶段1: 奠基性检索（foundational_search_pipeline）
-  → 阶段2: search-strategy-v{N}.md
+  → 阶段2: search-strategy-v{N}.md（检索指令来自 ledger）
   → 阶段3: 检索 + 分析（search_pipeline）
+  → 阶段3.5: 回写 concept-boundary-ledger（检索发现同步到账本）
   → 阶段4: 覆盖度评估 → 继续或停止
   → 阶段5: merged-papers.yaml + 下载页面
 ```
+
+### 消费 concept-boundary-ledger（阶段0.5 + 阶段2）
+
+在写检索策略前，**必须**读取 `concept-boundary-ledger.md`，对每个承重概念提取：
+
+1. **检索式变体**：从 `synonyms` 和 `nearby_concepts` 生成 CNKI/OpenAlex 的多组检索式
+2. **排除项**：从 `exclusion_zone` 直接写入策略文件的"排除主题"
+3. **跨学科方向**：从 `cross_discipline_mapping` 生成跨库检索任务
+4. **检索精度**：`provisional` 概念 → 多术语广撒网；`calibrated` 概念 → 精确检索
+5. **已积累的搜索经验**：从 `search_notes` 复用已验证的有效术语，避开已验证的无效术语
+
+### 回写 concept-boundary-ledger（阶段3.5）
+
+每轮检索完成后，**必须**将检索发现回写到 ledger 中对应承重概念的条目：
+
+| 回写内容 | ledger 字段 | 说明 |
+|----------|------------|------|
+| 学术数据库中实际出现的术语 | `synonyms` | 补充检索中发现的、账本中未记录的术语形式 |
+| 有效术语组合 | `search_notes` | 标注哪些术语组合在哪个数据库中 yield 好 |
+| 确认的无效方向 | `search_notes` | 标注已尝试但无产出的术语组合，避免后续重复 |
+| 频繁出现的近邻概念 | `nearby_concepts` | 确认或调整已有近邻概念 |
+| 概念状态推进 | `status` | `provisional` → `search-informed`（检索消歧完成） |
+
+回写是 search-planner 完成检索后的**必须步骤**（快速检索除外），不是可选操作。
 
 ```bash
 # 奠基性检索
@@ -96,10 +125,25 @@ uv run python .claude/skills/search-planner/scripts/merge_search_results.py \
 | 文件 | 快速 | 定向 | 系统 |
 |------|------|------|------|
 | `exploration/idea-log.md` | - | 推荐 | 必须 |
+| `exploration/concept-boundary-ledger.md` | - | **必须** | **必须** |
 | `exploration/research-proposal.md` | - | 推荐 | 推荐 |
 | `planning/foundational-resources.md` | - | - | 必须 |
 | `planning/search-summary-v*.md` | - | 推荐 | 必须 |
 | 用户指定的检索需求 | 必须 | 必须 | - |
+
+### 为什么检索必须消费 concept-boundary-ledger
+
+concept-boundary-ledger 是 topic-explorer 和 search-planner 之间的**双向接口**：
+
+| 账本字段 | 检索用途 |
+|----------|----------|
+| `synonyms`（每个承重概念） | 生成 CNKI/OpenAlex 检索式变体 |
+| `nearby_concepts` | 构造排除项，防止检索结果被近邻概念污染 |
+| `exclusion_zone` | 直接写入策略文件的"排除主题" |
+| `cross_discipline_mapping` | 生成跨学科检索方向 |
+| `status`（provisional/calibrated/finalized） | provisional → 广撒网多术语试探；calibrated → 精确检索 |
+| `grey_zone` | 标记检索时需要试探不同术语组合的区域 |
+| `search_notes` | 上一轮积累的有效/无效术语映射（如果选题已迭代） |
 
 ## 参考文档
 
@@ -185,6 +229,45 @@ PYTHONPATH=.claude/skills uv run python -m shared.scripts.build_materials_index 
 
 - `materials-index.json` 不存在时，tasks_generator 跳过素材注入，merge_search_results 跳过去重
 - `materials/` 目录不存在时，`build_materials_index` 输出空索引
+
+## 降级策略
+
+### concept-boundary-ledger 不存在时
+
+如果选题的 `exploration/concept-boundary-ledger.md` 不存在（旧版选题或未完成阶段1）：
+
+| 模式 | 处理 |
+|------|------|
+| 快速检索 | 不受影响（快速检索不依赖 ledger） |
+| 定向检索 | 发出明确告知："该选题缺少 concept-boundary-ledger.md，检索将无法消费概念边界信息。建议先通过 topic-explorer 的阶段1补充账本。" → 用户确认后继续（按旧行为运行，从 research-proposal/idea-log 推导检索式） |
+| 系统检索 | 同定向检索的告知逻辑。但在首轮（epoch-1）运行时，阶段1的探索刚完成、账本未建立是合理的 → 检测到 `archive/epoch-*` 存在而账本缺失时，警告级别提高："选题已迭代但缺少概念边界账本，检索策略将缺少搜索经验继承。" |
+
+### ledger 存在但 search_notes 为空
+
+这是正常情况——说明该选题尚未经历过检索（首轮阶段2），或之前的检索未回写。按首轮检索行为执行，不警告。
+
+## 已有项目迁移
+
+本次优化不改变任何文件格式或目录结构。已有项目的迁移是**行为层面的自动过渡**：
+
+### 场景 A：对已有项目做新检索（定向或系统）
+
+下次 search-planner 被调用时，自动按新规则执行——读 ledger、回写 ledger。如果 ledger 的概念条目缺少 search_notes（因为此前未回写过），按首轮检索处理——从概念定义推导检索式，检索完成后正常回写。**用户无需做任何事。**
+
+### 场景 B：对已有项目做迭代选题（topic-explorer 触发）
+
+`迭代选题` 压缩阶段会从旧的 `planning/` 中提取搜索经验 → 写入 `iteration-brief.md` 的"检索经验"部分 → 阶段1 写新 ledger 时强制注入（按 09-iteration.md 的 ⚠️ 指令）。**搜索经验不会丢失，且在新一轮中自动继承。** 详见 topic-explorer 的 `references/09-iteration.md`。
+
+### 场景 C：旧项目缺少 concept-boundary-ledger
+
+按上方"降级策略"处理。用户可选择先补充账本（通过 topic-explorer 的阶段1），或跳过警告继续检索。
+
+### 不需要的操作
+
+- ❌ 不需要重建 `merged-papers.yaml`
+- ❌ 不需要手动迁移 `planning/` 中的旧文件
+- ❌ 不需要运行任何迁移脚本
+- ✅ 唯一可能需要的：如果选题缺少 `concept-boundary-ledger.md`，建议先运行 topic-explorer 的阶段1补充
 
 ## 运行规则
 
