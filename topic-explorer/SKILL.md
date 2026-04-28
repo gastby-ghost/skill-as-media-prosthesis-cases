@@ -37,7 +37,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 1+. **探索性圆桌** | 多视角冲击原始想法 | `exploration/roundtable-stage1.md` + 写入 `concept-boundary-ledger.md`（暂定立场） | 中 | 触发条件：`最终决定` = 继续探索；圆桌收尾含归属决策（🟢立即拍板/🟡文献后回访/🔴待检索），暂定立场注入 ledger；引用 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) |
 | 1++. **全局库投影** | 生成 fingerprint + library-prior | `planning/topic-fingerprint.yaml` + `planning/library-prior.yaml` + `exploration/.1pp-projected` | 低 | ⚠️ 脚本调用，完成写锚点 |
 | 2. 检索方向 | → 调用 search-planner | `planning/search-strategy-v{N}.md` + `exploration/.2-search-planned` | 中 | 消费 ledger 检索消歧信息；完成写锚点 |
-| 3. 文献对话 | → 调用 paper-pipeline | `literature/` 6个文件 + `exploration/.3-dialogue-complete` | 低 | 提炼竞争定义，更新 ledger 至 search-informed；完成写锚点 |
+| 3. 文献对话 | → 调用 paper-pipeline | `literature/` 6个文件 + `exploration/.3-dialogue-complete` | 低 | 提炼竞争定义，更新 ledger 至 search-informed；完成写锚点；⚠️ 进入阶段3时比较 ledger 与 literature/.state.json 的 ledger_hash——若不一致则概念已更新，提示用户重跑 stage-b-only |
 | 4a. **验证性圆桌** | 文献综述驱动的专家压力测试 | `exploration/roundtable-stage4.md` | 中 | 三阶段：①压力概览（从 literature/ 6个文件 + ledger 未校准 provisional 项提取攻击向量）②**议程驱动圆桌**（每个挑战至少1轮讨论）③覆盖检查；触发条件：provisional 立场回访完成；> **执行模式**: `collab:stage4a-roundtable` ↓ |
 | 4b. **攻核验证** | 单点深层爆破核心前提 | （结果写入 optimization-notes） | 低 | 4a 完成后自动链式触发，三种结果路由 |
 | 4c. 选题优化 | 协作式讨论 | `exploration/optimization-notes.md` | **高** | **检查研究对象一致性 + 概念边界校准(calibrated)** |
@@ -178,6 +178,11 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 │                                                      │
 │  ledger 有 provisional 项 + 阶段3完成？                  │
 │    → 需立场回访（阶段3→4的子步骤）                       │
+│                                                      │
+│  concept-boundary-ledger.md 更新时间 > literature/ 时间？ │
+│    → 概念框架已更新但文献对话可能过时                      │
+│    → 提示用户重新运行 stage-b-only                       │
+│    → 检测方法：ledger hash ≠ .state.json 中的 ledger_hash │
 └──────────────────────────────────────────────────────┘
 ```
 
