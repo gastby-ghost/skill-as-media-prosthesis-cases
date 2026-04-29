@@ -177,10 +177,14 @@ def normalize_papers(
     return papers
 
 
-def storage_key(input_path: Path) -> str:
+def storage_key(input_path: Path, papers: list[dict[str, Any]]) -> str:
     digest = hashlib.md5(str(input_path.resolve()).encode("utf-8")).hexdigest()[:8]
     stem = input_path.stem.replace("-", "_")
-    return f"downloaded_papers_{digest}_{stem}"
+    # 加入论文集的指纹，确保每次内容变更后 localStorage 不残留旧状态
+    content_hash = hashlib.md5(
+        "|".join(p["uid"] for p in papers[:100]).encode("utf-8")
+    ).hexdigest()[:6]
+    return f"pp_{digest}_{content_hash}"
 
 
 def render_rows(papers: list[dict[str, Any]]) -> str:
@@ -194,9 +198,10 @@ def render_rows(papers: list[dict[str, Any]]) -> str:
         uid = paper["uid"]
 
         # materials 处理状态
+        mat_code = ""
         mat_status_html = ""
         if paper.get("mat_has_content"):
-            # 已整理：有 content.md，链接到它
+            mat_code = "processed"
             relpath = html.escape(paper.get("mat_relpath", ""))
             bibkey = html.escape(paper.get("mat_bibkey", ""))
             mat_status_html = (
@@ -204,20 +209,21 @@ def render_rows(papers: list[dict[str, Any]]) -> str:
                 f'title="{relpath}">已整理</a>'
             )
         elif paper.get("mat_has_pdf"):
-            # 仅 PDF
+            mat_code = "pdf-only"
             bibkey = html.escape(paper.get("mat_bibkey", ""))
             mat_status_html = (
                 f'<a href="../materials/{bibkey}/" class="mat-badge mat-pdf-only" '
                 f'title="仅有 PDF">仅PDF</a>'
             )
         elif paper.get("initialized"):
-            # YAML lifecycle 标记已初始化但无 content，说明 metadata 有但 content 无
+            mat_code = "initialized"
             mat_status_html = '<span class="mat-badge mat-initialized">已入库</span>'
         else:
+            mat_code = "missing"
             mat_status_html = '<span class="mat-badge mat-missing">未入库</span>'
 
         row = [
-            f'<tr data-grade="{grade}" data-uid="{uid}" id="row-{uid}">',
+            f'<tr data-grade="{grade}" data-mat="{mat_code}" data-uid="{uid}" id="row-{uid}" class="row-mat-{mat_code}">',
             f"<td>{paper['index']}</td>",
             '<td class="title-cell">',
             f'<span class="title">{title}</span>',
@@ -252,10 +258,12 @@ def render_rows(papers: list[dict[str, Any]]) -> str:
 def build_html(input_path: Path, papers: list[dict[str, Any]]) -> str:
     total = len(papers)
     initialized_count = sum(1 for p in papers if p.get("initialized"))
+    # 用唯一 bibkey 计数（而非 YAML 条目），避免同一论文多条记录重复计数
+    unique_processed = len(set(p.get("mat_bibkey") for p in papers if p.get("mat_has_content") and p.get("mat_bibkey")))
     pct = round(initialized_count / total * 100) if total > 0 else 0
     json_payload = json.dumps(papers, ensure_ascii=False).replace("</", "<\\/")
     title = html.escape(input_path.stem)
-    storage = storage_key(input_path)
+    storage = storage_key(input_path, papers)
     rows = render_rows(papers)
 
     return f"""<!DOCTYPE html>
@@ -303,9 +311,12 @@ def build_html(input_path: Path, papers: list[dict[str, Any]]) -> str:
         thead {{ background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }}
         th {{ padding: 15px; text-align: left; font-weight: 600; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px; }}
         td {{ padding: 15px; border-bottom: 1px solid #eee; vertical-align: top; }}
-        tbody tr:hover {{ background-color: #f8f9fa; }}
-        tbody tr.downloaded {{ background-color: #d4edda; }}
+        tbody tr:hover {{ filter: brightness(0.96); }}
         tbody tr.hidden {{ display: none; }}
+        .row-mat-processed {{ background-color: #f0fff4; }}
+        .row-mat-pdf-only {{ background-color: #fff8f0; }}
+        .row-mat-initialized {{ background-color: #f0f4ff; }}
+        .row-mat-missing {{ background-color: #fff0f0; }}
         .grade-badge {{ display: inline-block; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; text-transform: uppercase; }}
         .grade-P0 {{ background: #ff6b6b; color: white; }}
         .grade-P1 {{ background: #ffa94d; color: white; }}
@@ -350,14 +361,15 @@ def build_html(input_path: Path, papers: list[dict[str, Any]]) -> str:
 
         <div class=\"stats\">
             <div class=\"stat-box\"><span class=\"number\">{total}</span><span class=\"label\">总论文数</span></div>
-            <div class=\"stat-box\" style=\"background: linear-gradient(135deg, #339af0 0%, #1c7ed6 100%)\"><span class=\"number\" id=\"initialized-count\">{initialized_count}</span><span class=\"label\">已入库</span></div>
-            <div class=\"stat-box\"><span class=\"number\" id=\"progress-percent\">{pct}%</span><span class=\"label\">入库进度</span></div>
+            <div class=\"stat-box\" style=\"background: linear-gradient(135deg, #339af0 0%, #1c7ed6 100%)\"><span class=\"number\">{initialized_count}</span><span class=\"label\">已入库</span></div>
+            <div class=\"stat-box\" style=\"background: linear-gradient(135deg, #ff6b6b 0%, #e03131 100%)\"><span class=\"number\">{total - initialized_count}</span><span class=\"label\">待入库</span></div>
+            <div class=\"stat-box\" style=\"background: linear-gradient(135deg, #51cf66 0%, #2b8a3e 100%)\"><span class=\"number\">{unique_processed}</span><span class=\"label\">已整理</span></div>
         </div>
 
         <div class=\"controls\">
             <div class=\"filter-group\">
-                <label for=\"grade-filter\">筛选等级:</label>
-                <select id=\"grade-filter\" onchange=\"filterByGrade()\">
+                <label for=\"grade-filter\">等级:</label>
+                <select id=\"grade-filter\" onchange=\"filterTable()\">
                     <option value=\"全部\">全部</option>
                     <option value=\"P0\">P0</option>
                     <option value=\"P1\">P1</option>
@@ -366,9 +378,27 @@ def build_html(input_path: Path, papers: list[dict[str, Any]]) -> str:
                     <option value=\"未评估\">未评估</option>
                 </select>
             </div>
-            <button class=\"btn-reset\" onclick=\"resetAll()\">🔄 重置点击记录</button>
-            <button class=\"btn-mark-all\" onclick=\"markAllAsClicked()\">✅ 标记全部已点击</button>
-            <button class=\"btn-export\" onclick=\"exportClickedList()\">📥 导出已点击列表</button>
+            <div class=\"filter-group\">
+                <label for=\"mat-filter\">入库状态:</label>
+                <select id=\"mat-filter\" onchange=\"filterTable()\">
+                    <option value=\"全部\">全部</option>
+                    <option value=\"processed\">已整理</option>
+                    <option value=\"pdf-only\">仅PDF</option>
+                    <option value=\"initialized\">已入库</option>
+                    <option value=\"missing\">未入库</option>
+                </select>
+            </div>
+            <div class=\"filter-group\">
+                <label for=\"click-filter\">点击:</label>
+                <select id=\"click-filter\" onchange=\"filterTable()\">
+                    <option value=\"全部\">全部</option>
+                    <option value=\"clicked\">已点击</option>
+                    <option value=\"unclicked\">未点击</option>
+                </select>
+            </div>
+            <button class=\"btn-reset\" onclick=\"resetAll()\">🔄 重置点击</button>
+            <button class=\"btn-mark-all\" onclick=\"markAllAsClicked()\">✅ 全部已点击</button>
+            <button class=\"btn-export\" onclick=\"exportClickedList()\">📥 导出已点击</button>
         </div>
 
         <table id=\"papers-table\">
@@ -420,20 +450,64 @@ def build_html(input_path: Path, papers: list[dict[str, Any]]) -> str:
                 if (clicked.includes(paper.uid)) {{
                     link.classList.add('downloaded');
                     link.textContent = '✅ 已点击';
-                    row.classList.add('downloaded');
                 }} else {{
                     link.classList.remove('downloaded');
                     link.textContent = '📥 下载';
-                    row.classList.remove('downloaded');
                 }}
             }});
-            filterByGrade();
+            updateFilterCounts();
+            filterTable();
         }}
 
-        function filterByGrade() {{
-            const selected = document.getElementById('grade-filter').value;
+        function updateFilterCounts() {{
+            const clicked = getClickedPapers();
+            // 计算各维度的计数
+            const gradeCounts = {{}};
+            const matCounts = {{}};
+            let clickedCount = 0;
+            papers.forEach((p) => {{
+                gradeCounts[p.grade] = (gradeCounts[p.grade] || 0) + 1;
+                const row = document.getElementById(`row-${{p.uid}}`);
+                const mat = row ? row.dataset.mat : 'missing';
+                matCounts[mat] = (matCounts[mat] || 0) + 1;
+                if (clicked.includes(p.uid)) clickedCount++;
+            }});
+
+            // 更新等级筛选选项数量
+            ['P0', 'P1', 'P2', 'P3'].forEach((g) => {{
+                const opt = document.querySelector(`#grade-filter option[value="${{g}}"]`);
+                if (opt) opt.textContent = `${{g}} (${{gradeCounts[g] || 0}})`;
+            }});
+            const ungradedOpt = document.querySelector('#grade-filter option[value="未评估"]');
+            if (ungradedOpt) ungradedOpt.textContent = `未评估 (${{gradeCounts['未评估'] || 0}})`;
+
+            // 更新入库状态筛选选项数量
+            const matLabels = {{processed:'已整理','pdf-only':'仅PDF',initialized:'已入库',missing:'未入库'}};
+            ['processed', 'pdf-only', 'initialized', 'missing'].forEach((m) => {{
+                const opt = document.querySelector(`#mat-filter option[value="${{m}}"]`);
+                if (opt) opt.textContent = `${{matLabels[m]}} (${{matCounts[m] || 0}})`;
+            }});
+
+            // 更新点击筛选选项数量
+            const clickOpt1 = document.querySelector('#click-filter option[value="clicked"]');
+            const clickOpt2 = document.querySelector('#click-filter option[value="unclicked"]');
+            if (clickOpt1) clickOpt1.textContent = `已点击 (${{clickedCount}})`;
+            if (clickOpt2) clickOpt2.textContent = `未点击 (${{papers.length - clickedCount}})`;
+        }}
+
+        function filterTable() {{
+            const gradeVal = document.getElementById('grade-filter').value;
+            const matVal = document.getElementById('mat-filter').value;
+            const clickVal = document.getElementById('click-filter').value;
+            const clicked = getClickedPapers();
+
             document.querySelectorAll('#papers-body tr').forEach((row) => {{
-                if (selected === '全部' || row.dataset.grade === selected) {{
+                const gradeOk = gradeVal === '全部' || row.dataset.grade === gradeVal;
+                const matOk = matVal === '全部' || row.dataset.mat === matVal;
+                const isClicked = clicked.includes(row.dataset.uid);
+                const clickOk = clickVal === '全部' || (clickVal === 'clicked' && isClicked) || (clickVal === 'unclicked' && !isClicked);
+
+                if (gradeOk && matOk && clickOk) {{
                     row.classList.remove('hidden');
                 }} else {{
                     row.classList.add('hidden');
@@ -475,7 +549,8 @@ def build_html(input_path: Path, papers: list[dict[str, Any]]) -> str:
             URL.revokeObjectURL(blobUrl);
         }}
 
-        // 直接调用而非依赖 DOMContentLoaded（脚本在 body 末尾时 DOM 已就绪）
+        // 默认聚焦未入库论文（最需要处理的），可通过筛选器切换
+        document.getElementById('mat-filter').value = 'missing';
         updateUI();
     </script>
 </body>
@@ -509,12 +584,11 @@ def main() -> int:
     html_content = build_html(input_path, papers)
     output_path.write_text(html_content, encoding="utf-8")
 
-    mat_processed = sum(1 for p in papers if p.get("mat_has_content"))
+    unique_processed = len(set(p.get("mat_bibkey") for p in papers if p.get("mat_has_content") and p.get("mat_bibkey")))
     print(f"输入文件: {input_path}")
     print(f"输出文件: {output_path}")
     print(f"总论文数: {len(papers)}")
-    if mat_processed:
-        print(f"已整理: {mat_processed}")
+    print(f"已整理(唯一): {unique_processed}")
     return 0
 
 
