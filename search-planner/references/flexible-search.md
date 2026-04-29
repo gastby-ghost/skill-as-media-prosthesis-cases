@@ -41,11 +41,25 @@
 
 这只是建议，实际可以灵活分配。
 
-#### Step 3: 生成 search_tasks.json
+#### Step 3: 调用 AI 生成 search_tasks.json
 
-Claude 直接编写 JSON，不走策略文件和 AI 任务生成。
+Claude 描述检索方向后，调用 `tasks_generator` 的 quick 模式生成结构化检索任务。
 
-**核心原则**：
+**代码调用**（Claude 需执行）：
+
+```python
+from shared.services.search.tasks_generator import generate_quick_search_tasks
+import asyncio
+
+config = asyncio.run(generate_quick_search_tasks(
+    topic_dir=Path("topics/<选题>"),
+    direction="用户描述的检索方向（如：算法推荐与信息茧房，中英文各半，5-10篇）",
+    iteration=<N>,  # 建议 50+
+    num_tasks=6,
+))
+```
+
+**生成原则**（传递给 AI）：
 
 1. **二元限定**：每个检索式 ≤ 2 个核心概念
    - ✅ `"算法推荐 用户行为"` — 2个概念
@@ -53,53 +67,15 @@ Claude 直接编写 JSON，不走策略文件和 AI 任务生成。
 2. **中英各半**：每个检索方向同时覆盖 CNKI 和 OpenAlex
 3. **任务数 2-6**：快速检索不需要太多任务
 4. **学术术语**：使用领域通用表达（如 `information diffusion` 而非 `information spread`）
+5. **术语映射**：AI 会将用户术语映射为学术论文中实际使用的术语
 
-**完整格式**：
-
-```json
-{
-  "topic": "选题名称",
-  "mode": "quick",
-  "iteration": 50,
-  "search_purpose": "用户指定的检索目的",
-  "tasks": [
-    {
-      "id": 1,
-      "priority": "P0",
-      "source": "cnki",
-      "query": "概念1 概念2",
-      "description": "检索说明",
-      "max_results": 20,
-      "delay": 2
-    },
-    {
-      "id": 2,
-      "priority": "P0",
-      "source": "openalex",
-      "query": "\"concept1\" AND \"concept2\"",
-      "description": "英文对应检索",
-      "max_results": 20,
-      "delay": 2
-    }
-  ]
-}
-```
-
-#### Step 4: 保存并执行
+#### Step 4: 执行
 
 ```bash
-# 1. 创建目录
-mkdir -p topics/<选题>/planning/temp/iter-<N>
-
-# 2. 将 search_tasks.json 保存到
-# topics/<选题>/planning/temp/iter-<N>/search_tasks.json
-
-# 3. 执行
 PYTHONPATH=.claude/skills \
 uv run python -m shared.scripts.search_pipeline \
   --topic-dir topics/<选题> \
-  --iteration <N> \
-  --skip-tasks-generation --skip-summary
+  --iteration <N>
 ```
 
 **为什么跳过总结**：快速检索不需要 TOMT 覆盖度分析，总结生成依赖策略文件，快速检索没有策略文件。

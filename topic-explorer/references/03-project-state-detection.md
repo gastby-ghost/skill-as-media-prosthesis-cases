@@ -52,7 +52,7 @@
 | 3 | `exploration/optimization-notes.md` | 阶段4 完成 | 进入阶段5 |
 | 4 | `exploration/roundtable-stage4.md` | 阶段4a 完成 | 链式触发 4b 攻核验证 |
 | 5 | `exploration/.3-dialogue-complete` | 阶段3 完成 | provisional 立场回访 → 4a |
-| 6 | `exploration/.2-search-planned` | 阶段2 完成 | 进入阶段3 |
+| 6 | `exploration/.2-search-planned` | 阶段2 完成 | 触发阶段3入口检查 |
 | 7 | `exploration/.1pp-projected` | 阶段1++ 完成 | 进入阶段2 |
 | 8 | `exploration/roundtable-stage1.md` | 阶段1+ 完成 | 触发 1++ 全局库投影 → 阶段2 |
 | 9 | `exploration/idea-log.md` 且 `最终决定` = 继续探索 | 阶段1 完成 | 触发 1+ 探索性圆桌 |
@@ -85,8 +85,43 @@
 | 锚点文件 | 写入时机 | 最小内容 |
 |---------|---------|---------|
 | `.1pp-projected` | 1++ 七步完成后 | 完成时间、fingerprint 路径、导入论文数 |
-| `.2-search-planned` | search-planner 输出 search-strategy 后 | 完成时间、strategy 路径、检索方向摘要 |
+| `.2-search-planned` | search-planner 输出 search-strategy 后 | 完成时间、strategy 路径、检索方向摘要、**PDF 下载状态（已下载数 / 检索保留数）** |
 | `.3-dialogue-complete` | paper-pipeline 产出 literature/ 6文件后 | 完成时间、literature/ 文件清单、对话摘要 |
+
+---
+
+## 阶段3入口检查（阶段2→3 转换时强制）
+
+阶段2完成进入阶段3前，**必须**检查是否有新论文需要处理。检索找到论文 ≠ PDF 已下载，盲目调用 paper-pipeline 只会重生成已有文献对话。
+
+### 检查步骤
+
+1. 读取 `literature/.state.json` 获取 `total_materials_count`（上次 pipeline 处理数）
+2. 统计 `materials/` 中实际论文目录数（排除 `deprecated`、`failed`、`logs`、`index.md` 等非论文目录）
+3. 检查 `planning/articles/` 是否有 PDF 文件
+4. 读取 `.2-search-planned` 中的 PDF 下载状态字段
+
+### 判定逻辑
+
+```
+materials 论文数 > .state.json 已处理数？
+  ├─ 是 → 有新论文待处理。告知用户增量（新增 N 篇），进入阶段3
+  └─ 否 → planning/articles/ 有新 PDF？
+            ├─ 是 → 有新 PDF。告知用户，进入阶段3（需先跑 stage A）
+            └─ 否 → 无新内容可处理。展示以下选项让用户选择：
+                      A. 下载检索到的论文 PDF（如检索找到但未下载）
+                      B. 跳过阶段3，使用现有文献文件直接进入阶段4
+                      C. 强制重跑 stage-b-only（如概念框架已更新但论文未变）
+                      D. 其他（用户自定义）
+```
+
+### 设计理由
+
+search-planner 检索到的论文可能只写入了 `merged-papers.yaml` 而未下载 PDF。阶段3入口检查确保 paper-pipeline 每次运行都有实质增量，避免浪费计算资源和用户时间。
+
+### 与迭代的关系
+
+迭代后 literature/ 保留但 `.3-dialogue-complete` 已归档。此时 `.state.json` 可能记录了旧迭代的处理数，检查以 materials/ 实际论文数为准。
 
 ---
 

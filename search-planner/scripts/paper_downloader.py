@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import html
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -53,7 +54,77 @@ def paper_uid(title: str, url: str) -> str:
     return hashlib.md5(content.encode("utf-8")).hexdigest()[:12]
 
 
-def normalize_papers(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _normalize_title_for_match(title: str) -> str:
+    """规范化标题用于匹配（与 merge_search_results 保持一致）"""
+    title = (title or "").strip().lower()
+    title = re.sub(r"[^\w\s]", "", title, flags=re.UNICODE)
+    return " ".join(title.split())
+
+
+def _extract_doi_from_md(content: str) -> str | None:
+    """从 metadata.md 内容中提取 DOI"""
+    m = re.search(r"\*\*DOI\*\*:\s*(.+)$", content, re.MULTILINE)
+    if m:
+        doi = m.group(1).strip()
+        if doi and doi.lower() not in ("", "无", "none", "n/a"):
+            return doi.lower()
+    return None
+
+
+def build_materials_status(materials_dir: Path) -> dict[str, dict[str, Any]]:
+    """扫描 materials/ 目录，构建 标题+DOI → 状态映射。
+
+    Returns:
+        {normalized_title: {bibkey, materials_path, has_content, has_pdf, has_metadata}}
+        同时包含 {doi:xxx} 键用于 DOI 回退匹配。
+    """
+    status_map: dict[str, dict[str, Any]] = {}
+    if not materials_dir.exists():
+        return status_map
+
+    for md_path in sorted(materials_dir.glob("*/metadata.md")):
+        bibkey = md_path.parent.name
+        paper_dir = md_path.parent
+
+        try:
+            content = md_path.read_text(encoding="utf-8")
+        except Exception:
+            continue
+
+        m = re.search(r"^#\s+(.+)$", content, re.MULTILINE)
+        if not m:
+            continue
+        title = m.group(1).strip()
+        normalized = _normalize_title_for_match(title)
+        if not normalized:
+            continue
+
+        status_entry = {
+            "bibkey": bibkey,
+            "materials_path": str(paper_dir.relative_to(materials_dir.parent)),
+            "has_content": (paper_dir / "content.md").exists(),
+            "has_pdf": any(paper_dir.glob("*.pdf")),
+            "has_metadata": True,
+        }
+
+        # 标题索引
+        if normalized not in status_map:
+            status_map[normalized] = status_entry
+
+        # DOI 索引（用于回退匹配）
+        doi = _extract_doi_from_md(content)
+        if doi:
+            doi_key = f"doi:{doi}"
+            if doi_key not in status_map:
+                status_map[doi_key] = status_entry
+
+    return status_map
+
+
+def normalize_papers(
+    entries: list[dict[str, Any]],
+    materials_status: dict[str, dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
     papers: list[dict[str, Any]] = []
     for index, entry in enumerate(entries, start=1):
         title = get_field(entry, "title", "未命名论文")
@@ -69,6 +140,21 @@ def normalize_papers(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
         initialized = bool(lifecycle.get("initialized", False))
         materials_path = lifecycle.get("materials_path", "")
 
+        # 检测 materials 处理状态（标题优先，DOI 回退）
+        mat_status = None
+        if materials_status:
+            normalized = _normalize_title_for_match(title)
+            mat_status = materials_status.get(normalized)
+            # DOI 回退匹配：标题未命中时用 DOI
+            if mat_status is None:
+                doi = (entry.get("doi") or "").strip().lower()
+                if not doi:
+                    # 从 detail 获取 DOI
+                    detail = entry.get("detail", {}) if isinstance(entry.get("detail"), dict) else {}
+                    doi = (detail.get("doi") or "").strip().lower()
+                if doi:
+                    mat_status = materials_status.get(f"doi:{doi}")
+
         papers.append(
             {
                 "index": index,
@@ -82,6 +168,10 @@ def normalize_papers(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "abstract": truncate(abstract, 220),
                 "initialized": initialized,
                 "materials_path": materials_path,
+                "mat_has_content": mat_status.get("has_content", False) if mat_status else False,
+                "mat_has_pdf": mat_status.get("has_pdf", False) if mat_status else False,
+                "mat_bibkey": mat_status.get("bibkey", "") if mat_status else "",
+                "mat_relpath": mat_status.get("materials_path", "") if mat_status else "",
             }
         )
     return papers
@@ -102,6 +192,30 @@ def render_rows(papers: list[dict[str, Any]]) -> str:
         year = html.escape(paper["year"] or "")
         grade = html.escape(paper["grade"])
         uid = paper["uid"]
+
+        # materials 处理状态
+        mat_status_html = ""
+        if paper.get("mat_has_content"):
+            # 已整理：有 content.md，链接到它
+            relpath = html.escape(paper.get("mat_relpath", ""))
+            bibkey = html.escape(paper.get("mat_bibkey", ""))
+            mat_status_html = (
+                f'<a href="../materials/{bibkey}/content.md" class="mat-badge mat-processed" '
+                f'title="{relpath}">已整理</a>'
+            )
+        elif paper.get("mat_has_pdf"):
+            # 仅 PDF
+            bibkey = html.escape(paper.get("mat_bibkey", ""))
+            mat_status_html = (
+                f'<a href="../materials/{bibkey}/" class="mat-badge mat-pdf-only" '
+                f'title="仅有 PDF">仅PDF</a>'
+            )
+        elif paper.get("initialized"):
+            # YAML lifecycle 标记已初始化但无 content，说明 metadata 有但 content 无
+            mat_status_html = '<span class="mat-badge mat-initialized">已入库</span>'
+        else:
+            mat_status_html = '<span class="mat-badge mat-missing">未入库</span>'
+
         row = [
             f'<tr data-grade="{grade}" data-uid="{uid}" id="row-{uid}">',
             f"<td>{paper['index']}</td>",
@@ -115,6 +229,7 @@ def render_rows(papers: list[dict[str, Any]]) -> str:
             f'<td class="journal-cell">{journal}</td>',
             f"<td>{year}</td>",
             f'<td><span class="grade-badge grade-{grade}">{grade}</span></td>',
+            f'<td class="mat-status-cell">{mat_status_html}</td>',
             '<td class="status-cell">',
         ])
 
@@ -123,15 +238,10 @@ def render_rows(papers: list[dict[str, Any]]) -> str:
             row.append(
                 f'<a href="{href}" target="_blank" rel="noopener noreferrer" '
                 f'class="download-link" id="link-{uid}" '
-                f'onclick="markAsDownloaded(\'{uid}\')">📥 下载</a>'
+                f'onclick="markAsClicked(\'{uid}\')">📥 下载</a>'
             )
         else:
             row.append('<span class="download-link disabled">无链接</span>')
-
-        # 已初始化标识（来自 YAML lifecycle）
-        if paper.get("initialized"):
-            mp = html.escape(paper.get("materials_path", ""), quote=True)
-            row.append(f'<span class="initialized-badge" title="{mp}">✅ 已入库</span>')
 
         row.extend(["</td>", "</tr>"])
         rows.append("\n".join(row))
@@ -142,6 +252,7 @@ def render_rows(papers: list[dict[str, Any]]) -> str:
 def build_html(input_path: Path, papers: list[dict[str, Any]]) -> str:
     total = len(papers)
     initialized_count = sum(1 for p in papers if p.get("initialized"))
+    pct = round(initialized_count / total * 100) if total > 0 else 0
     json_payload = json.dumps(papers, ensure_ascii=False).replace("</", "<\\/")
     title = html.escape(input_path.stem)
     storage = storage_key(input_path)
@@ -210,6 +321,15 @@ def build_html(input_path: Path, papers: list[dict[str, Any]]) -> str:
         .abstract {{ font-size: 12px; color: #666; line-height: 1.5; }}
         .journal-cell {{ max-width: 220px; font-size: 14px; color: #555; }}
         .status-cell {{ text-align: center; }}
+        .mat-status-cell {{ text-align: center; }}
+        .mat-badge {{ display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; white-space: nowrap; text-decoration: none; }}
+        .mat-processed {{ background: #51cf66; color: white; }}
+        .mat-pdf-only {{ background: #ffa94d; color: white; }}
+        .mat-initialized {{ background: #339af0; color: white; }}
+        .mat-missing {{ background: #ff6b6b; color: white; }}
+        .mat-badge.mat-processed:hover {{ filter: brightness(0.9); }}
+        .mat-badge.mat-pdf-only:hover {{ filter: brightness(0.9); }}
+        .mat-badge.mat-missing:hover {{ filter: brightness(0.9); }}
         @media (max-width: 900px) {{
             body {{ padding: 10px; }}
             .container {{ padding: 16px; }}
@@ -230,9 +350,8 @@ def build_html(input_path: Path, papers: list[dict[str, Any]]) -> str:
 
         <div class=\"stats\">
             <div class=\"stat-box\"><span class=\"number\">{total}</span><span class=\"label\">总论文数</span></div>
-            <div class=\"stat-box\"><span class=\"number\" id=\"downloaded-count\">0</span><span class=\"label\">已下载数</span></div>
-            <div class=\"stat-box\" style=\"background: linear-gradient(135deg, #4dabf7 0%, #339af0 100%)\"><span class=\"number\" id=\"initialized-count\">{initialized_count}</span><span class=\"label\">已入库数</span></div>
-            <div class=\"stat-box\"><span class=\"number\" id=\"progress-percent\">0%</span><span class=\"label\">下载进度</span></div>
+            <div class=\"stat-box\" style=\"background: linear-gradient(135deg, #339af0 0%, #1c7ed6 100%)\"><span class=\"number\" id=\"initialized-count\">{initialized_count}</span><span class=\"label\">已入库</span></div>
+            <div class=\"stat-box\"><span class=\"number\" id=\"progress-percent\">{pct}%</span><span class=\"label\">入库进度</span></div>
         </div>
 
         <div class=\"controls\">
@@ -247,20 +366,21 @@ def build_html(input_path: Path, papers: list[dict[str, Any]]) -> str:
                     <option value=\"未评估\">未评估</option>
                 </select>
             </div>
-            <button class=\"btn-reset\" onclick=\"resetAll()\">🔄 重置所有状态</button>
-            <button class=\"btn-mark-all\" onclick=\"markAllAsDownloaded()\">✅ 标记全部已下载</button>
-            <button class=\"btn-export\" onclick=\"exportDownloadedList()\">📥 导出已下载列表</button>
+            <button class=\"btn-reset\" onclick=\"resetAll()\">🔄 重置点击记录</button>
+            <button class=\"btn-mark-all\" onclick=\"markAllAsClicked()\">✅ 标记全部已点击</button>
+            <button class=\"btn-export\" onclick=\"exportClickedList()\">📥 导出已点击列表</button>
         </div>
 
         <table id=\"papers-table\">
             <thead>
                 <tr>
-                    <th width=\"5%\">序号</th>
-                    <th width=\"45%\">标题</th>
-                    <th width=\"15%\">期刊</th>
-                    <th width=\"10%\">年份</th>
-                    <th width=\"10%\">等级</th>
-                    <th width=\"15%\">操作</th>
+                    <th width=\"4%\">序号</th>
+                    <th width=\"38%\">标题</th>
+                    <th width=\"13%\">期刊</th>
+                    <th width=\"8%\">年份</th>
+                    <th width=\"8%\">等级</th>
+                    <th width=\"10%\">Materials</th>
+                    <th width=\"19%\">操作</th>
                 </tr>
             </thead>
             <tbody id=\"papers-body\">
@@ -273,48 +393,38 @@ def build_html(input_path: Path, papers: list[dict[str, Any]]) -> str:
         const STORAGE_KEY = {json.dumps(storage, ensure_ascii=False)};
         const papers = {json_payload};
 
-        function getDownloadedPapers() {{
-            const downloaded = localStorage.getItem(STORAGE_KEY);
-            return downloaded ? JSON.parse(downloaded) : [];
+        function getClickedPapers() {{
+            const clicked = localStorage.getItem(STORAGE_KEY);
+            return clicked ? JSON.parse(clicked) : [];
         }}
 
-        function saveDownloadedPapers(papersList) {{
+        function saveClickedPapers(papersList) {{
             localStorage.setItem(STORAGE_KEY, JSON.stringify(papersList));
         }}
 
-        function markAsDownloaded(uid) {{
-            const downloaded = getDownloadedPapers();
-            if (!downloaded.includes(uid)) {{
-                downloaded.push(uid);
-                saveDownloadedPapers(downloaded);
+        function markAsClicked(uid) {{
+            const clicked = getClickedPapers();
+            if (!clicked.includes(uid)) {{
+                clicked.push(uid);
+                saveClickedPapers(clicked);
                 updateUI();
             }}
         }}
 
         function updateUI() {{
-            const downloaded = getDownloadedPapers();
-            const downloadedCount = downloaded.length;
-            const progress = {total} > 0 ? Math.round((downloadedCount / {total}) * 100) : 0;
-            document.getElementById('downloaded-count').textContent = downloadedCount;
-            document.getElementById('progress-percent').textContent = progress + '%';
-
+            const clicked = getClickedPapers();
             papers.forEach((paper) => {{
                 const link = document.getElementById(`link-${{paper.uid}}`);
                 const row = document.getElementById(`row-${{paper.uid}}`);
                 if (!link || !row) return;
-                // 已初始化的论文显示蓝色背景
-                if (paper.initialized) {{
-                    row.style.backgroundColor = '#e7f5ff';
-                }} else if (downloaded.includes(paper.uid)) {{
+                if (clicked.includes(paper.uid)) {{
                     link.classList.add('downloaded');
-                    link.textContent = '✅ 已下载';
+                    link.textContent = '✅ 已点击';
                     row.classList.add('downloaded');
-                    row.style.backgroundColor = '';
                 }} else {{
                     link.classList.remove('downloaded');
                     link.textContent = '📥 下载';
                     row.classList.remove('downloaded');
-                    row.style.backgroundColor = '';
                 }}
             }});
             filterByGrade();
@@ -336,18 +446,18 @@ def build_html(input_path: Path, papers: list[dict[str, Any]]) -> str:
             updateUI();
         }}
 
-        function markAllAsDownloaded() {{
-            saveDownloadedPapers(papers.map((paper) => paper.uid));
+        function markAllAsClicked() {{
+            saveClickedPapers(papers.map((paper) => paper.uid));
             updateUI();
         }}
 
-        function exportDownloadedList() {{
-            const downloaded = getDownloadedPapers();
-            const downloadedPapers = papers.filter((paper) => downloaded.includes(paper.uid));
-            let content = '已下载论文列表\\n';
+        function exportClickedList() {{
+            const clicked = getClickedPapers();
+            const clickedPapers = papers.filter((paper) => clicked.includes(paper.uid));
+            let content = '已点击论文列表\\n';
             content += '='.repeat(81) + '\\n\\n';
-            content += `总计: ${{downloadedPapers.length}} 篇论文\\n\\n`;
-            downloadedPapers.forEach((paper) => {{
+            content += `总计: ${{clickedPapers.length}} 篇论文\\n\\n`;
+            clickedPapers.forEach((paper) => {{
                 content += `${{paper.index}}. ${{paper.title}}\\n`;
                 content += `   期刊: ${{paper.journal}}\\n`;
                 content += `   年份: ${{paper.year}}\\n`;
@@ -358,14 +468,15 @@ def build_html(input_path: Path, papers: list[dict[str, Any]]) -> str:
             const blobUrl = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = blobUrl;
-            a.download = 'downloaded_papers.txt';
+            a.download = 'clicked_papers.txt';
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(blobUrl);
         }}
 
-        document.addEventListener('DOMContentLoaded', updateUI);
+        // 直接调用而非依赖 DOMContentLoaded（脚本在 body 末尾时 DOM 已就绪）
+        updateUI();
     </script>
 </body>
 </html>
@@ -388,13 +499,22 @@ def main() -> int:
         print(f"错误: 输入文件不存在: {input_path}")
         return 1
 
-    papers = normalize_papers(load_papers(input_path))
+    # 尝试定位 materials/ 目录（input 在 planning/merged-papers.yaml 时）
+    materials_dir = input_path.parent.parent / "materials"
+
+    papers = normalize_papers(
+        load_papers(input_path),
+        materials_status=build_materials_status(materials_dir),
+    )
     html_content = build_html(input_path, papers)
     output_path.write_text(html_content, encoding="utf-8")
 
+    mat_processed = sum(1 for p in papers if p.get("mat_has_content"))
     print(f"输入文件: {input_path}")
     print(f"输出文件: {output_path}")
     print(f"总论文数: {len(papers)}")
+    if mat_processed:
+        print(f"已整理: {mat_processed}")
     return 0
 
 

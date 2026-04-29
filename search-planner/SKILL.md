@@ -19,29 +19,19 @@ description: 学术文献检索工具，支持三种模式：快速检索（"检
 
 ## 快速检索
 
-无需策略文档，Claude 直接生成检索任务并执行。
+无需策略文档，Claude 描述检索方向后由 `tasks_generator` 统一经 AI 生成结构化任务。
 
-1. Claude 生成 `search_tasks.json`（直接写 JSON，不走策略文件和 AI 任务生成）
-2. 保存到 `planning/temp/iter-{N}/search_tasks.json`（选未用编号，建议 50+）
-3. 执行（跳过策略生成和总结）：
+1. Claude 描述检索方向（如"找几篇关于算法推荐与信息茧房的论文，中英文各半"）
+2. 调用 `tasks_generator.quick` 模式生成 `search_tasks.json`（保存在 `planning/temp/iter-{N}/`，建议编号 50+）
+3. 执行完整检索 pipeline（含 AI 分级分析）：
 
 ```bash
 PYTHONPATH=.claude/skills \
 uv run python -m shared.scripts.search_pipeline \
-  --topic-dir topics/<选题> --iteration <N> \
-  --skip-tasks-generation --skip-summary
+  --topic-dir topics/<选题> --iteration <N>
 ```
 
-**search_tasks.json 最小格式**：
-```json
-{
-  "topic": "选题名", "mode": "quick", "iteration": 50,
-  "tasks": [
-    {"id": 1, "priority": "P0", "source": "cnki", "query": "概念1 概念2", "description": "...", "max_results": 20, "delay": 2},
-    {"id": 2, "priority": "P0", "source": "openalex", "query": "\"concept1\" AND \"concept2\"", "description": "...", "max_results": 20, "delay": 2}
-  ]
-}
-```
+> ⚠️ 快速检索不再走手动 JSON 路径和 `--skip-tasks-generation`。所有检索模式统一经 `tasks_generator` 生成结构化任务，`--skip-tasks-generation` 仅保留用于重跑已有迭代。
 
 生成原则：二元限定（≤2概念组合），中英各半，任务数 2-6。详见 [灵活检索指南](references/flexible-search.md)。
 

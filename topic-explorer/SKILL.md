@@ -37,7 +37,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 1+. **探索性圆桌** | 多视角冲击原始想法 | `exploration/roundtable-stage1.md` + 写入 `concept-boundary-ledger.md`（暂定立场） | 中 | 触发条件：`最终决定` = 继续探索；圆桌收尾含归属决策（🟢立即拍板/🟡文献后回访/🔴待检索），暂定立场注入 ledger；引用 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) |
 | 1++. **全局库投影** | 生成 fingerprint + library-prior | `planning/topic-fingerprint.yaml` + `planning/library-prior.yaml` + `exploration/.1pp-projected` | 低 | ⚠️ 脚本调用，完成写锚点 |
 | 2. 检索方向 | → 调用 search-planner | `planning/search-strategy-v{N}.md` + `exploration/.2-search-planned` | 中 | 消费 ledger 检索消歧信息；完成写锚点 |
-| 3. 文献对话 | → 调用 paper-pipeline | `literature/` 6个文件 + `exploration/.3-dialogue-complete` | 低 | 提炼竞争定义，更新 ledger 至 search-informed；完成写锚点；⚠️ 进入阶段3时比较 ledger 与 literature/.state.json 的 ledger_hash——若不一致则概念已更新，提示用户重跑 stage-b-only |
+| 3. 文献对话 | → 调用 paper-pipeline | `literature/` 6个文件 + `exploration/.3-dialogue-complete` | 低 | 提炼竞争定义，更新 ledger 至 search-informed；完成写锚点；⚠️ 进入阶段3前强制检查是否有新论文待处理（见阶段3入口检查）；⚠️ 进入阶段3时比较 ledger 与 literature/.state.json 的 ledger_hash——若不一致则概念已更新，提示用户重跑 stage-b-only |
 | 4a. **验证性圆桌** | 文献综述驱动的专家压力测试 | `exploration/roundtable-stage4.md` | 中 | 三阶段：①压力概览（从 literature/ 6个文件 + ledger 未校准 provisional 项提取攻击向量）②**议程驱动圆桌**（每个挑战至少1轮讨论）③覆盖检查；触发条件：provisional 立场回访完成；> **执行模式**: `collab:stage4a-roundtable` ↓ |
 | 4b. **攻核验证** | 单点深层爆破核心前提 | （结果写入 optimization-notes） | 低 | 4a 完成后自动链式触发，三种结果路由 |
 | 4c. 选题优化 | 协作式讨论 | `exploration/optimization-notes.md` | **高** | **检查研究对象一致性 + 概念边界校准(calibrated)** |
@@ -157,7 +157,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 │  命中  .3-dialogue-complete？ → 阶段3 完成              │
 │                               → provisional 立场回访   │
 │  命中  .2-search-planned？    → 阶段2 完成              │
-│                               → 进入阶段3              │
+│                               → 触发阶段3入口检查       │
 │  命中  .1pp-projected？       → 阶段1++ 完成             │
 │                               → 进入阶段2              │
 │  命中  roundtable-stage1.md？ → 阶段1+ 完成             │
@@ -214,6 +214,35 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | `planning/` | **按需** | 阶段1++需要 fingerprint，阶段2需要 search-strategy，其他按需 |
 
 **详细检测逻辑**：见 [references/03-project-state-detection.md](references/03-project-state-detection.md)
+
+### 阶段3入口检查（阶段2→3 转换时强制）
+
+阶段2完成进入阶段3前，**必须**检查是否有新论文需要处理。检索找到论文 ≠ PDF 已下载，盲目调用 paper-pipeline 只会重生成已有文献对话。
+
+**检查步骤**：
+
+1. 读取 `literature/.state.json` 获取 `total_materials_count`（上次处理数）
+2. 统计 `materials/` 中实际论文目录数（排除 `deprecated`、`failed`、`logs`、`index.md` 等非论文目录）
+3. 检查 `planning/articles/` 是否有 PDF 文件
+4. 读取 `.2-search-planned` 中的 PDF 下载状态
+
+**判定**：
+
+```
+materials 论文数 > .state.json 已处理数？
+  ├─ 是 → 有新论文待处理。告知用户增量（新增 N 篇），进入阶段3
+  └─ 否 → planning/articles/ 有新 PDF？
+            ├─ 是 → 有新 PDF。告知用户，进入阶段3（需先跑 stage A）
+            └─ 否 → 无新内容可处理。展示以下选项让用户选择：
+                      A. 下载检索到的论文 PDF（如 v10 检索找到但未下载）
+                      B. 跳过阶段3，使用现有文献文件直接进入阶段4
+                      C. 强制重跑 stage-b-only（如概念框架已更新但论文未变）
+                      D. 其他（用户自定义）
+```
+
+**设计理由**：search-planner 检索到的论文可能只写入了 `merged-papers.yaml` 而未下载 PDF。阶段3入口检查确保 paper-pipeline 每次运行都有实质增量，避免浪费计算资源和用户时间。
+
+**与迭代的关系**：迭代后 literature/ 保留但 `.3-dialogue-complete` 已归档。此时 `.state.json` 可能已过期（记录的是旧迭代的处理数），检查以 materials/ 实际论文数为准。
 
 ## 学科范围与评估标准
 
@@ -341,7 +370,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 阶段 | 锚点文件 | 写入时机 | 内容 |
 |------|---------|---------|------|
 | 1++ | `exploration/.1pp-projected` | 全局库投影六步完成 | 完成时间、指纹文件路径、导入论文数 |
-| 2 | `exploration/.2-search-planned` | search-planner 输出 search-strategy 后 | 完成时间、strategy 文件路径、检索方向摘要 |
+| 2 | `exploration/.2-search-planned` | search-planner 输出 search-strategy 后 | 完成时间、strategy 文件路径、检索方向摘要、**PDF 下载状态（已下载数 / 检索保留数）** |
 | 3 | `exploration/.3-dialogue-complete` | paper-pipeline 产出 literature/ 6文件后 | 完成时间、literature/ 文件清单、对话摘要 |
 
 锚点文件最小示例：

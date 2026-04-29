@@ -282,6 +282,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--output", help="输出文件路径，默认 <planning-dir>/merged-papers.yaml")
     parser.add_argument("--no-existing", action="store_true", help="忽略已有 merged-papers.yaml，从 temp 目录重建")
     parser.add_argument("--include-low-grade", action="store_true", help="同时保留 P2/P3 论文")
+    parser.add_argument("--skip-html", action="store_true", help="跳过合并后自动重建 HTML 下载页")
     return parser.parse_args()
 
 
@@ -316,6 +317,19 @@ def main() -> int:
         count = summary["grade_counts"].get(grade, 0)
         if count:
             print(f"  {grade}: {count}")
+
+    # 合并完成后自动重建 HTML 和 materials/index.md
+    if not args.skip_html:
+        try:
+            from shared.scripts.build_materials_index import finalize_planning
+            result = finalize_planning(planning_dir)
+            if result["html"]:
+                print(f"  HTML 下载页已更新")
+            if result["index_md"]:
+                print(f"  materials/index.md 已更新")
+        except Exception as e:
+            print(f"  收尾步骤失败（不影响合并结果）: {e}")
+
     return 0
 
 
