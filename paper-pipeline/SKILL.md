@@ -1,6 +1,6 @@
 ---
 name: paper-pipeline
-description: 论文处理与文献分析统一流水线。统一入口 shared.scripts.paper_pipeline 一站式运行 A+B：PDF→结构化素材(content.md/summary.md/metadata.md)→参考卡片(reference.md)+文献对话(6种文档)。支持选题模式和独立模式，A 完成后自动进入 B。旧入口 process/reference_library 仍可用于单独调试。触发：整理论文 [yaml] [pdf]、@topics/{topic}/materials、@articles/xxx、@reference-library {topic_path}。依赖 shared/scripts/paper_pipeline。输出供 knowledge-river、materials-organizer、arguments-generator 使用。
+description: 论文处理与文献分析统一流水线。统一入口 shared.scripts.paper_pipeline 一站式运行 4 Phase：PDF→结构化素材(content.md/metadata.md)→参考卡片(reference.md)→自动筛选→摘要(summary.md)+翻译(content_zh.md)→文献对话(6种文档)。支持选题模式和独立模式，自动检测增量。旧入口 process/reference_library 仍可用于单独调试。触发：整理论文 [yaml] [pdf]、@topics/{topic}/materials、@articles/xxx、@reference-library {topic_path}。依赖 shared/scripts/paper_pipeline。输出供 knowledge-river、materials-organizer、arguments-generator 使用。
 ---
 
 # 论文处理与文献分析流水线
@@ -8,132 +8,128 @@ description: 论文处理与文献分析统一流水线。统一入口 shared.sc
 ## 统一入口（推荐）
 
 ```bash
-# 选题模式：自动推断路径，A+B 一站式
+# 选题模式：自动检测增量，全自动执行
 PYTHONPATH=".claude/skills" uv run python -m shared.scripts.paper_pipeline \
-  --pdf-folder "topics/{选题}/planning/articles/" \
-  --yaml "topics/{选题}/planning/merged-papers.yaml"
+  --topic-path topics/{选题}
 
-# 仅阶段 A（论文处理）
+# 独立模式（无选题上下文，Phase 1 + Phase 3）
 PYTHONPATH=".claude/skills" uv run python -m shared.scripts.paper_pipeline \
-  --pdf-folder "topics/{选题}/planning/articles/" \
-  --yaml "topics/{选题}/planning/merged-papers.yaml" --stage-a-only
+  --pdf-folder ./articles/ --output ./materials/
 
-# 仅阶段 B（文献分析）
+# 提前终止
 PYTHONPATH=".claude/skills" uv run python -m shared.scripts.paper_pipeline \
-  --topic-path topics/{选题} --stage-b-only
-
-# 独立模式（无需选题）
-PYTHONPATH=".claude/skills" uv run python -m shared.scripts.paper_pipeline \
-  --pdf-folder ./articles/ --output ./materials/ --stage-a-only
+  --topic-path topics/{选题} --stop-at phase2
 ```
 
-## 流水线概览
+## 4 Phase 流水线
 
 ```
-阶段 A: PDF → 结构化素材（stream 引擎，单篇推进）
-  Stage 0:   扫描 PDF → materials/{NNN}/
-  Stage 0.5: arXiv 去重
-  Stage 1:   PDF → content.md（MinerU）
-  Stage 2:   元数据提取（YAML + Markdown）
-  Stage 3:   匹配 + 统一重命名
-  Stage 4:   结构验证
-  Stage 5:   DeepSeek 生成 summary.md
-      │
-      ▼ （A 完成后自动进入 B）
-      │
-阶段 B: 素材 → 参考卡片 + 文献对话
-  步骤 1:   content.md → reference.md（素材卡片）
-  步骤 2:   筛选清理（curation=remove → 删除 + 黑名单）
-  步骤 2.5: 翻译非中文论文（→ content_zh.md）
-  步骤 3:   reference.md × N → 窗口并行 → 6种文献对话文档
-```
+Phase 1: 论文摄入（无 LLM，单篇推进）
+  PDF → content.md → metadata → match/rename → validate
+  增量: 文件存在性（content.md + metadata.md + reference.bib）
 
-**注意**：A 的 `stream` 是阶段 A 内部单篇推进，A 和 B 之间仍是串行（A 完整结束后 B 开始）。
+Phase 2: 价值判定 + 素材拆解（per-paper LLM，单次调用）
+  content.md + 选题上下文 → reference.md
+  提示词: 先判定 curation=keep/remove，remove 立即终止
+  增量: content.md hash + context hash
+
+Phase 2.5: 自动筛选
+  curation=remove → rejected-papers.yaml + 删除目录 + curation-log.yaml
+  --no-curate 可跳过
+
+Phase 3: 人类可读产物（per-paper LLM，parallel）
+  3a: content.md → summary.md
+  3b: 非中文 content.md → content_zh.md
+  仅处理 curation=keep 论文
+
+Phase 4: 跨论文整合（cross-paper LLM，最后执行）
+  保留论文 reference.md × N → 窗口 → 6 种文献对话文档
+```
 
 ## CLI 参数速查
 
-| 参数 | 归属 | 说明 |
-|------|------|------|
-| `--pdf-folder` | A | PDF 文件夹路径 |
-| `--yaml` | A | merged-papers.yaml 路径（自动推断 --output 和 --topic-path） |
-| `--output` | A | 输出 materials/ 目录（可从 --yaml 自动推断） |
-| `--force` | A | 强制重新处理 |
-| `--keep-low-grade` | A | 保留低评级论文（P2/P3） |
-| `--research-context` | A | 研究背景描述 |
-| `--skip-unmatched` | A | 跳过未匹配论文 |
-| `--engine stream\|batch` | A | 执行引擎（默认 stream） |
-| `--stage-a-only` | 通用 | 仅运行阶段 A |
-| `--stage-b-only` | 通用 | 仅运行阶段 B |
-| `--topic-path` | B | 选题目录路径（可从 --yaml/--output 推断） |
-| `--cards-only` | B | 仅生成素材卡片 |
-| `--dialogue-only` | B | 仅生成文献对话（需已有卡片） |
-| `--full` | B | 强制全量生成 |
-| `--no-curate` | B | 跳过筛选清理（翻译仍正常执行） |
+| 参数 | Phase | 说明 |
+|------|-------|------|
+| `--topic-path` | 通用 | 选题目录路径（选题模式入口） |
+| `--pdf-folder` | 1 | PDF 文件夹路径（独立模式入口） |
+| `--yaml` | 1 | merged-papers.yaml 路径（可从 topic-path 推断） |
+| `--output` | 1 | 输出 materials/ 目录（可从 topic-path 推断） |
+| `--force` | 通用 | 忽略 hash/文件存在，全量重跑 |
+| `--no-curate` | 2.5 | 跳过自动筛选 |
+| `--skip-translation` | 3 | 跳过翻译 |
+| `--stop-at phase1\|phase2\|phase3` | 通用 | 提前终止（默认 phase4） |
+| `--max-concurrent` | 1 | MinerU 并发数 |
+| `--summary-model` | 3 | 摘要模型（默认 reasoner） |
+| `--summary-concurrent` | 3 | 摘要并发数 |
+| `--translation-model` | 3 | 翻译模型（默认 fast） |
+| `--translation-concurrency` | 3 | 翻译并发数 |
+| `--log-level` | 通用 | 日志级别 |
+
+| `--stop-at` | 执行 | 等价旧参数 |
+|------------|------|-----------|
+| phase1 | 1 | `--stage-a-only`（无 summary） |
+| phase2 | 1, 2, 2.5 | `--cards-only` |
+| phase3 | 1, 2, 2.5, 3 | 新能力 |
+| phase4（默认）| 1, 2, 2.5, 3, 4 | 旧默认行为 |
+
+## 语境自动读取
+
+fallback 链: `research-proposal.md` → `concept-boundary-ledger.md` → `idea-log.md`
+上下文 hash: 所有存在文件拼接 SHA256（任一增删改触发相关 Phase 重跑）
 
 ## 中断恢复
 
-默认启用断点恢复。运行到一半被中断后，重新执行同一条命令即可：
+默认启用断点恢复（内建增量检测）：
 
-- 已有 `content.md` 且 marker 匹配 → 跳过 MinerU
-- 已有 `summary.md` 且 marker 匹配 → 跳过摘要生成
-- 已有 `.source-pdf.json` → 复用材料目录
-
-```bash
-# ⚠️ 不要加 --force（会重做所有阶段）
-PYTHONPATH=".claude/skills" uv run python -m shared.scripts.paper_pipeline \
-  --pdf-folder "topics/{选题}/planning/articles/" \
-  --yaml "topics/{选题}/planning/merged-papers.yaml"
-```
+- Phase 1: 已有 content.md + marker 匹配 → 跳过 MinerU
+- Phase 2: 已有 reference.md + context hash 匹配 → 跳过卡片生成
+- Phase 3: 已有 summary.md + source marker 匹配 → 跳过摘要生成
+- Phase 4: literature/.state.json 版本 3，context_hash + materials_hash 匹配 → 跳过对话
 
 ## 辅助命令
 
 | 命令 | 用途 |
 |------|------|
-| `uv run python -m shared.scripts.process_repair --materials X --pdf-folder Y` | 审计/修复 materials 目录 |
-| `uv run python -m shared.scripts.regenerate_summaries --materials X` | 补充生成摘要 |
-| `uv run python -m shared.scripts.curate_papers topics/X --dry-run` | 预览筛选报告 |
+| `uv run python -m shared.scripts.process_repair --materials X --pdf-folder Y` | 审计/修复 materials |
 | `uv run python -m shared.scripts.curate_papers topics/X --restore <key>` | 恢复被移除论文 |
-| `uv run python -m shared.scripts.translate_content topics/X --dry-run` | 预览翻译报告 |
+| `uv run python -m shared.scripts.curate_papers topics/X --dry-run` | 预览筛选报告 |
 | `uv run python -m shared.scripts.reintegrate_dialogue topics/X --dry-run` | 检测窗口文件 |
-| `uv run python -m shared.scripts.sync_materials_to_yaml --materials X --yaml Y` | 同步 materials 到 YAML |
 
 ## 兼容/调试入口（旧）
 
-旧入口仍可用于单独调试阶段 A 或 B：
+旧入口仍可用于单独调试：
 
 ```bash
-# 单独阶段 A
-PYTHONPATH=".claude/skills" uv run python -m shared.scripts.process \
-  --pdf-folder "topics/{选题}/planning/articles/" \
-  --yaml "topics/{选题}/planning/merged-papers.yaml"
+# 单独 Phase 1（含旧版 summary）
+uv run python -m shared.scripts.process --pdf-folder ... --yaml ...
 
-# 单独阶段 B
-PYTHONPATH=".claude/skills" uv run python -m shared.scripts.reference_library topics/{选题}
+# 单独 Phase 2+4
+uv run python -m shared.scripts.reference_library topics/{选题}
 ```
-
-阶段 A/B 内部机制详见 [references/paper-processing.md](references/paper-processing.md) 和 [references/reference-library.md](references/reference-library.md)。
 
 ## 输出结构
 
 ```
 topics/{topic}/
 ├── materials/{NNN}_Author_Year_Title/
-│   ├── content.md       # [A→B]
-│   ├── content_zh.md    # [B: 非中文论文翻译]
-│   ├── summary.md       # [A]
-│   ├── metadata.md      # [A]
-│   ├── reference.bib    # [A]
-│   └── reference.md     # [B: 素材卡片]
+│   ├── content.md       # [Phase 1]
+│   ├── content_zh.md    # [Phase 3b: 非中文论文翻译]
+│   ├── summary.md       # [Phase 3a]
+│   ├── metadata.md      # [Phase 1]
+│   ├── reference.bib    # [Phase 1]
+│   └── reference.md     # [Phase 2: 素材卡片 + curation 判定]
 ├── planning/
-│   └── rejected-papers.yaml  # [B: 黑名单]
+│   ├── rejected-papers.yaml    # [Phase 2.5: 黑名单]
+│   └── curation-log.yaml       # [Phase 2.5: 审计日志]
 ├── literature/
 │   ├── windows/                  # 中间结果
-│   ├── literature-matrix.md      # [B: 文献矩阵]
-│   ├── research-gap.md           # [B: 研究空白]
-│   ├── conversation-position.md  # [B: 对话定位]
-│   ├── methodology-landscape.md  # [B: 方法论全景]
-│   ├── theoretical-framework.md  # [B: 理论框架]
-│   └── reading-guide.md          # [B: 阅读导航]
+│   ├── .state.json               # Phase 4 状态
+│   ├── literature-matrix.md      # [Phase 4]
+│   ├── research-gap.md           # [Phase 4]
+│   ├── conversation-position.md  # [Phase 4]
+│   ├── methodology-landscape.md  # [Phase 4]
+│   ├── theoretical-framework.md  # [Phase 4]
+│   └── reading-guide.md          # [Phase 4]
 ```
 
 ## 环境配置
@@ -141,20 +137,10 @@ topics/{topic}/
 | 变量 | 用途 | 必填 |
 |------|------|------|
 | `DEEPSEEK_API_KEY` | DeepSeek API | 是 |
-| `DEEPSEEK_API_BASE` | API 地址 | 否 (默认 https://api.deepseek.com/v1) |
-| `DEEPSEEK_MODEL` | 模型名 | 否 (默认 deepseek-reasoner) |
+| `DEEPSEEK_API_BASE` | API 地址 | 否 |
+| `DEEPSEEK_MODEL` | 模型名 | 否 |
 
 ## 相关 Skills
 
 - **上游**: search-planner (提供 merged-papers.yaml)
 - **下游**: knowledge-river, materials-organizer, arguments-generator
-
-## Troubleshooting
-
-| 问题 | 解决方案 |
-|------|----------|
-| stream 引擎报错 | 使用 `--engine batch` 回退 |
-| 中断后恢复 | 重新执行同一条命令（默认开启恢复） |
-| 编号错配/目录异常 | 运行 `process_repair` 审计，再 `--apply` |
-| 状态文件损坏 | 删除 `{output}/logs/paper-pipeline-state.sqlite` |
-| 单篇论文失败 | 不影响其他论文，查看 `{output}/logs/` |
