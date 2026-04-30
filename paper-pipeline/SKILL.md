@@ -43,7 +43,8 @@ Phase 3: 人类可读产物（per-paper LLM，parallel）
   仅处理 curation=keep 论文
 
 Phase 4: 跨论文整合（cross-paper LLM，最后执行）
-  保留论文 reference.md × N → 窗口 → 6 种文献对话文档
+  仅 relevance=high 论文进入深度对话（medium/low 仅列入文献概览）
+  high 论文 reference.md × N → 窗口 → 6 种文献对话文档
 ```
 
 ## CLI 参数速查
@@ -74,8 +75,8 @@ Phase 4: 跨论文整合（cross-paper LLM，最后执行）
 
 ## 语境自动读取
 
-fallback 链: `research-proposal.md` → `concept-boundary-ledger.md` → `idea-log.md`
-上下文 hash: 所有存在文件拼接 SHA256（任一增删改触发相关 Phase 重跑）
+自动加载 `exploration/` 下所有可见 `.md` 文件作为上下文（按文件名排序，排除隐藏文件）。
+任一文件增删改都会导致 context hash 变化，触发 Phase 2+4 重生成。
 
 ## 中断恢复
 
