@@ -265,3 +265,19 @@ PYTHONPATH=.claude/skills uv run python -m shared.scripts.build_materials_index 
 - 一般检索自动过滤 P2/P3，仅保留 P0/P1
 - 合并阶段增量更新 `merged-papers.yaml`，按 DOI/arXiv/标题去重
 - 环境变量：`.env` 中需配置 `DEEPSEEK_API_KEY`
+
+## 评级输出格式
+
+每篇论文经 AI 评级后输出以下字段（存储在 YAML 中）：
+
+| 字段 | 必填 | 说明 |
+|------|------|------|
+| `grade` | 全部 | P0(核心)/P1(重要)/P2(边缘-过滤)/P3(无贡献-过滤) |
+| `relevance` | 全部 | high/medium/low/none |
+| `contribution_type` | 全部 | theory/method/empirical/review/other |
+| `core_insight` | 全部 | 一句话核心洞见（具体概念/机制/方法/发现） |
+| `connection_point` | P0/P1 | 连接类型+具体描述："[理论支撑/方法借鉴/实证对照/批判对象/类比桥接] 论文的[洞见]→框架的[部分]" |
+| `challenge` | P0/P1 | 论文对项目假设的潜在挑战或反驳方向（无可为空） |
+| `reason` | 全部 | 评估理由（80-150字） |
+
+P0/P1 论文保留全部字段；P2/P3 论文被过滤删除，不进入 merged-papers.yaml。
