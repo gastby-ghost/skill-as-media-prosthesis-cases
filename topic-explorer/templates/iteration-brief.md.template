@@ -5,83 +5,142 @@ iterated_at: "{{TIMESTAMP}}"
 trigger: "{{TRIGGER_EVENT}}"
 ---
 
-# 状态明确化：{{TOPIC_TITLE}}
+# 迭代起点：{{TOPIC_TITLE}}
 
-## 研究对象
-
-<!-- 详细解释格式：当前定义 + 具体含义（用自然语言展开说明这个研究对象指什么）+ 不覆盖什么 + 限定条件 -->
-<!-- 不记录演变历史（"最初理解为X，后来调整为Y"），只呈现最终状态 -->
-<!-- 示例：
-本研究关注的是[Z]语境下的[X]现象，具体指[Y]。
-含义：[用自然语言详细解释这个研究对象包含什么、不包含什么、关注的核心维度是什么]。
-不覆盖：[明确排除的边界案例]。
-限定条件：[此研究对象适用的前提和语境]。
+<!--
+  ⚠️ 本文件是下一轮迭代阶段1的"用户已知"。生成时必须逐节填充。
+  REQUIRED 节：不可跳过。若无对应来源（如未产出 research-proposal.md），写"本轮未产出 [文件名]，[简短说明原因]"。
+  OPTIONAL 节：无来源则标注"本轮无此产出"。
+  原则：聚焦"当前是什么"而非"怎么变成这样"（仅 3.2 关键决策例外）。
+  ⛔ 反空规则：任何节下面只有标题没有正文内容 = 生成失败。必须回到源文件补充。
 -->
 
-{{RESEARCH_OBJECT}}
+---
 
-## 已确立的承重概念
+## 第一层：选题核心
 
-<!-- 详细解释格式：每个概念包含当前定义 + 具体含义 + 与近邻概念的区别 + 不覆盖什么 + 限定条件 -->
-<!-- 不记录边界演化过程（provisional→calibrated的推理链），只呈现最终校准后的状态 -->
-<!-- 示例：
-概念X：[当前定义]。
-含义：[详细解释这个定义具体指什么，用自然语言展开]。
-不覆盖：[明确排除的边界案例]。
-与[Y]的区别：[近邻概念区分，为什么本研究不用Y而用X]。
-限定条件：[此定义适用的语境和前提]。
+### 1.1 研究对象
+
+<!-- REQUIRED. 来源：research-proposal.md「研究对象」节 + optimization-notes.md「研究对象一致性评估」。
+     格式：当前定义 + 含义（自然语言展开）+ 包含什么 + 不覆盖什么 + 限定条件。不记录演变历史。
+     ⛔ 本节不可留空。若无 research-proposal.md，从 idea-log.md + optimization-notes.md 提取最终状态。 -->
+
+### 1.2 研究问题
+
+<!-- REQUIRED. 来源：research-proposal.md「研究问题」节。
+     格式：列出全部 RQ，每条标注 [主轴/辅轴] [类型：描述性/解释性/规范性/建构性]。
+     RQ 间关系说明：哪个是核心贡献，哪些是辅助支撑。
+     ⛔ 本节不可留空。若无方案文件，从 optimization-notes.md「新研究问题」提取。 -->
+
+### 1.3 承重概念
+
+<!-- REQUIRED. 来源：concept-boundary-ledger.md 中 calibrated/finalized 条目 + research-proposal.md 概念定义。
+     每个概念格式：当前定义 + 含义 + 不覆盖什么 + 与近邻概念的区别 + 限定条件 + 来源（original/established）。
+     不记录边界演化过程（provisional→calibrated），只呈现最终校准状态。
+     ⛔ 本节不可留空。若无 ledger，从 research-proposal.md + optimization-notes.md 提取概念定义。 -->
+
+---
+
+## 第二层：研究框架
+
+### 2.1 理论框架
+
+<!-- REQUIRED 若 research-proposal.md 存在。来源：research-proposal.md「理论框架」节 + optimization-notes.md 理论决策。
+     格式：理论层次结构（每层包含哪些理论资源）+ 各资源的角色（价值基础/分析工具/对话对象）+ 资源间关系（互补/张力/层级）。
+     ⛔ 若无方案文件，标注"本轮未产出 research-proposal.md，理论框架未定型"并简述已知理论资源。 -->
+
+### 2.2 方法论与研究设计
+
+<!-- REQUIRED 若 research-proposal.md 存在。来源：research-proposal.md「研究方法」节 + optimization-notes.md 方法论决策。
+     格式：研究类型 + 推理模式 + 案例选择（数量/标准/角色）+ 证据来源 + 分析策略 + 方法论边界（不声称什么）。
+     ⛔ 若无方案文件，标注"本轮未产出 research-proposal.md，方法论未定型"。 -->
+
+### 2.3 核心论断与论证结构
+
+<!-- REQUIRED 若 research-proposal.md 存在。来源：research-proposal.md 核心论点 + optimization-notes.md 论断校准。
+     格式：1-3 个核心论点 + 论证主线（前提→推理→结论）+ 限定条件。标注论证状态（已被攻核支撑/待验证）。
+     ⛔ 若无方案文件，标注"本轮未产出 research-proposal.md，核心论断未定型"。 -->
+
+### 2.4 章节结构
+
+<!-- REQUIRED 若 research-proposal.md 存在。来源：research-proposal.md「章节结构」或「论文大纲」节。
+     格式：一级章节标题 + 一句话核心任务。
+     ⛔ 若无方案文件，标注"本轮未产出 research-proposal.md"。 -->
+
+---
+
+## 第三层：经验与教训
+
+### 3.1 关键洞见
+
+#### 来自探索讨论
+
+<!-- 来源：roundtable-stage1.md 核心结论 + roundtable-stage5.md 方案审查发现。
+     带解释的要点格式：洞见 + 含义（为什么重要）+ 来源文件名。
+     ⛔ 无圆桌记录则标注"本轮无圆桌产出"（但 roundtable-stage1.md 几乎是必经的——请确认是否遗漏）。 -->
+
+#### 来自文献
+
+<!-- 来源：literature/ 下全部文件（不搬运论文列表或 bibkey，只提取核心洞见：关键发现、概念争议、研究空白、方法论启示）。
+     格式：洞见 + 含义 + 来源文件名。
+     ⛔ 无文献对话产出则标注"本轮未完成文献对话"。 -->
+
+#### 来自攻核验证
+
+<!-- 来源：optimization-notes.md 攻核验证部分。
+     格式：攻核问题 + 判定（扛住/变形/碎了）+ 核心结论及含义。
+     ⛔ 无攻核则标注"本轮未执行攻核验证"。 -->
+
+### 3.2 关键决策与放弃方向
+
+<!-- REQUIRED. 来源：optimization-notes.md「问题诊断」+「核心调整」节。
+     格式：每个决策包含 决策内容 + 理由 + 放弃/替代了什么。
+     这是唯一记录"演变过程"的节——放弃理由对判断"是否值得重新尝试"至关重要。
+     ⛔ 本节不可留空。若无 optimization-notes.md，从 roundtable 记录中提取任何"我们决定放弃/调整X"的内容。 -->
+
+### 3.3 检索经验
+
+<!-- ⚠️ Stage 1 写新 ledger 时，以下信息强制注入 provisional 条目的 synonyms 和 search_notes。 -->
+
+#### 有效术语映射
+
+<!-- 来源：concept-boundary-ledger.md 中 search-informed/calibrated 条目的 synonyms 字段。
+     格式：概念X：CNKI 中 "A" 比 "B" 更常用（3:1）；OpenAlex 中 "C" 是标准术语。
+     ⛔ 无 ledger 则标注"本轮无概念账本，检索术语未记录"。 -->
+
+#### 覆盖状态
+
+<!-- 来源：planning/search-strategy-v{N}.md 的 TOMT 覆盖评估。
+     格式：Theory 维度：充分/不足；Object 维度：充分/不足；Method 维度：充分/不足；Time 维度：充分/不足。
+     ⛔ 无检索策略则标注"本轮未执行系统检索"。 -->
+
+#### 无效方向
+
+<!-- 来源：ledger 中 search_notes 标记为"无效"或"0结果"的术语组合。
+     格式："G AND H" 在 OpenAlex 中返回 0 篇 P0。
+     ⛔ 无无效方向则标注"本轮未记录无效检索式"。 -->
+
+### 3.4 未解决的问题与生产性张力
+
+<!-- REQUIRED. 来源：optimization-notes.md + roundtable 记录的未解决问题。
+     格式：
+       - 开放问题：[问题]。影响：[什么决策]。回访条件：[何时重讨论]。
+       - 生产性张力：[张力]。含义：[不是待解决矛盾，是框架运转条件]。
+     ⛔ 本节不可留空。无未解决问题则标注"本轮所有识别的问题均已关闭"。 -->
+
+### 3.5 迭代生长指引
+
+<!-- REQUIRED. 来源：执行迭代的 AI 综合判断。
+     格式：
+       - 共享理论前提：本轮引入的不可协商前提（如上游理论结论），没有则标注"无额外共享前提"
+       - 需要重新生长的：[概念/洞察 + 为什么需要重新生长]
+       - 宏观进程总结：一句话概括上一轮的进展程度和主要产出
+     ⛔ 本节不可留空。至少写出宏观进程总结。 -->
+
+---
+
+<!--
+  ⛔ 生成完成后的最后检查（逐节回看）：
+  任何节只有标题没有正文 = 失败。回到源文件补充后重新生成该节。
+  重点检查这 5 项最容易遗漏的：1.2 研究问题、2.2 方法论、2.3 核心论断、3.2 关键决策、3.5 迭代生长指引。
 -->
-
-{{LOAD_BEARING_CONCEPTS}}
-
-## 已知的关键洞见
-
-### 来自探索讨论
-
-<!-- 带解释的要点格式：每个洞见附带含义说明（这个发现具体意味着什么、对选题有什么影响），标注来源文件名 -->
-<!-- 不记录得出过程，只呈现结论及其含义 -->
-<!-- 示例：- X是Y的关键驱动因素，这意味着研究中必须将X作为核心变量纳入分析框架。来源：roundtable-stage1.md。 -->
-
-{{INSIGHTS_FROM_EXPLORATION}}
-
-### 来自文献
-
-<!-- 带解释的要点格式：提取核心洞见（关键发现、概念争议、研究空白、方法论启示），不搬运文献列表或 bibkey -->
-<!-- 示例：- 文献中X与Y的测量存在根本分歧（自评量表 vs 行为指标），这意味着本研究的操作化选择将直接影响结论的可比性。来源：methodology-landscape.md。 -->
-
-{{INSIGHTS_FROM_LITERATURE}}
-
-### 来自攻核验证
-
-<!-- 带解释的要点格式：攻核结论及其含义 -->
-<!-- 示例：- 核心假设"X导致Y"成立但仅限于高参与度用户，这意味着研究的外推范围需要明确限定。来源：optimization-notes.md。 -->
-
-{{INSIGHTS_FROM_ATTACK}}
-
-## 检索经验
-
-<!-- 以下信息从 concept-boundary-ledger 的 search-informed 条目和 search_notes 中提取。 -->
-<!-- 聚焦于概念级的检索知识，不搬运 bibkeys 或具体论文。 -->
-<!-- 这些信息将在 Stage 1 写新 ledger 时被强制注入 provisional 条目的 synonyms 和 search_notes 字段。 -->
-
-### 有效术语映射
-
-<!-- 每个承重概念的检索有效术语。格式：概念X的检索有效术语：CNKI中 "A" 比 "B" 更常用（3:1 论文比）；OpenAlex 中 "C" 是标准术语。 -->
-<!-- 来源：ledger 中 search-informed/calibrated 概念的 synonyms 字段。 -->
-
-{{EFFECTIVE_TERM_MAPPINGS}}
-
-### 覆盖状态
-
-<!-- 上一轮的 TOMT 覆盖评估。格式：Theory 维度：充分（已有30+篇核心理论论文）；Object 维度：不足（只有5篇直接讨论该对象）。 -->
-<!-- 来源：最新 search-summary 的 TOMT 维度分析。 -->
-
-{{COVERAGE_STATUS}}
-
-### 无效方向
-
-<!-- 已验证无效的检索式。格式："G AND H" 在 OpenAlex 中返回0篇P0（概念组合不存在于文献中）。 -->
-<!-- 来源：ledger 中 search_notes 字段标记的无效术语组合。 -->
-
-{{INVALID_DIRECTIONS}}
-
