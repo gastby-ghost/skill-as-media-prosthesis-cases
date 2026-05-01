@@ -38,11 +38,11 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 1++. **全局库投影** | 生成 fingerprint + library-prior | `planning/topic-fingerprint.yaml` + `planning/library-prior.yaml` + `exploration/.1pp-projected` | 低 | ⚠️ 脚本调用，完成写锚点 |
 | 2. 检索方向 | → 调用 search-planner | `planning/search-strategy-v{N}.md` + `exploration/.2-search-planned` | 中 | 消费 ledger 检索消歧信息；完成写锚点 |
 | 3. 文献对话 | → 调用 paper-pipeline | `literature/` 6个文件 + `exploration/.3-dialogue-complete` | 低 | 提炼竞争定义，更新 ledger 至 search-informed；完成写锚点；⚠️ 进入阶段3前强制检查是否有新论文待处理（见阶段3入口检查）；⚠️ 进入阶段3时比较 ledger 与 literature/.state.json 的 ledger_hash——若不一致则概念已更新，提示用户重跑 stage-b-only |
-| 4a. **验证性圆桌** | 文献综述驱动的专家压力测试 | `exploration/roundtable-stage4.md` | 中 | 三阶段：①压力概览（从 literature/ 6个文件 + ledger 未校准 provisional 项提取攻击向量）②**议程驱动圆桌**（每个挑战至少1轮讨论）③覆盖检查；触发条件：provisional 立场回访完成；> **执行模式**: `collab:stage4a-roundtable` ↓ |
+| 4a. **验证性圆桌** | 多议题自由式：每个攻击向量 = 一轮自由式圆桌，所有学者参与交锋 | `exploration/roundtable-stage4.md` | 中 | 三阶段：①压力概览 ②逐向量自由式圆桌讨论 ③覆盖检查；详见 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) 多议题圆桌 |
 | 4b. **攻核验证** | 单点深层爆破核心前提 | （结果写入 optimization-notes） | 低 | 4a 完成后自动链式触发，三种结果路由 |
 | 4c. 选题优化 | 协作式讨论 | `exploration/optimization-notes.md` | **高** | **检查研究对象一致性 + 概念边界校准(calibrated)** |
 | 5. 方案形成 | 协作式讨论 | `exploration/research-proposal.md` | 中 | 定稿概念边界(finalized)，写入方案 |
-| 5+. **方案审查圆桌** | 方法论专家对着方案挑毛病 | `exploration/roundtable-stage5.md` | 中 | 触发条件：`research-proposal.md` 存在；压力概览从方案自身提取弱点；第7维度"概念边界同构"；圆桌后更新 proposal；引用 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) |
+| 5+. **方案审查圆桌** | 多议题自由式：每个方案弱点 = 一轮自由式圆桌 | `exploration/roundtable-stage5.md` | 中 | 触发条件：`research-proposal.md` 存在；压力概览从方案自身提取弱点；详见 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) 多议题圆桌 |
 
 ## 旁注圆桌（任意阶段可用）
 
@@ -55,7 +55,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | 压力概览 | 有 | 无 |
 | 文献知情 | 按阶段 | 自适应（阶段3+且相关时） |
 
-**流程**：定位意图 → 旁注圆桌（复用 [roundtable-mechanism.md](../shared/roundtable-mechanism.md)）→ 归属决策
+**流程**：定位意图 → 旁注圆桌（自由式，复用 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) 每轮流程）→ 归属决策
 
 **归属选项**：A. 融入选题（AI 建议目标文件，用户确认） / B. 记为旁注 / C. 另立选题 / D. 归档
 
@@ -112,11 +112,11 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 | **1+. 探索性圆桌** | 多视角冲击原始想法，暴露盲区 | 一对一讨论容易"Claude顺着用户想"，圆桌强制不同立场交锋；收尾引入归属决策——每个开放问题必须产出暂定立场并明确回访阶段 |
 | **2. 检索方向** | 生成验证直觉的检索策略 | 只在有价值的方向上投入检索成本；圆桌暴露的盲区指导检索方向 |
 | **3. 文献对话** | 理解文献、发现空白、定位研究 | 找到创新点；确保研究与现有文献对话 |
-| **4a. 验证性圆桌** | 以压力概览为议程，逐一讨论每个文献挑战 | 确保文献问题不被跳过；用户在每个挑战上积极参与形成判断 |
+| **4a. 验证性圆桌** | 多议题自由式：每个攻击向量 = 一轮自由式圆桌，所有学者参与交锋 | 确保文献问题不被跳过；每轮自然收敛后进入下一向量；详见 roundtable-mechanism.md 多议题圆桌 |
 | **4b. 攻核验证** | 单点深层爆破核心前提 | 圆桌暴露弱点在哪，攻核测试弱点是否致命 |
 | **4c. 选题优化** | 基于圆桌+攻核结果调整选题 | 确保选题经过了真实压力测试而非只是讨论 |
 | **5. 方案形成** | 整合成完整研究方案 | 形成可执行的计划；为 research-designer 提供输入 |
-| **5+. 方案审查圆桌** | 方法论专家对着方案挑毛病，优化方案结构质量 | 方案写完不等于方案可用；需要外部视角检验主轴聚焦、论断校准、反目的论、比较对齐、理论节制、标题收敛 |
+| **5+. 方案审查圆桌** | 多议题自由式：每个方案弱点 = 一轮自由式圆桌，同4a模式 | 方案写完不等于方案可用；需要外部视角检验主轴聚焦等7个维度；详见 roundtable-mechanism.md 多议题圆桌 |
 
 **⚠️ 核心原则**：阶段1（协作探索）**不依赖论文检索**，AI是协作思考者而非评判者。
 
@@ -198,12 +198,12 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 
 **"自动触发"= 系统检测到条件满足后主动提议，告知用户目的并获得确认后开始。**
 
-| 圆桌 | 触发条件 | 确认方式 | 链式后续 |
-|------|----------|----------|----------|
-| 阶段1+ 探索性圆桌 | `idea-log.md` 存在且 `最终决定` = 继续探索 | 告知目的 → 用户确认 → 开始 | 完成后触发全局库投影（1++） |
-| 阶段3→4 provisional 回访 | `.3-dialogue-complete` 存在，且 ledger 中有 `provisional` 项 | 告知目的 → 用户确认 → 逐条回访 | 完成后进入阶段4a |
-| 阶段4a 验证性圆桌 | provisional 立场回访完成 | 告知目的 → 用户确认 → 开始 | 完成后自动触发攻核验证（4b） |
-| 阶段5+ 方案审查圆桌 | `exploration/research-proposal.md` 存在 | 告知目的 → 用户确认 → 开始 | 完成后更新 `research-proposal.md`（changelog + 内容调整） |
+| 圆桌 | 执行方式 | 触发条件 | 确认方式 | 链式后续 |
+|------|---------|----------|----------|----------|
+| 阶段1+ 探索性圆桌 | **单议题自由式** | `idea-log.md` 存在且 `最终决定` = 继续探索 | 告知目的 → 用户确认 → 开始 | 完成后触发全局库投影（1++） |
+| 阶段3→4 provisional 回访 | — | `.3-dialogue-complete` 存在，且 ledger 中有 `provisional` 项 | 告知目的 → 用户确认 → 逐条回访 | 完成后进入阶段4a |
+| 阶段4a 验证性圆桌 | **多议题自由式** | provisional 立场回访完成 | 告知目的 → 用户确认 → 开始 | 完成后自动触发攻核验证（4b） |
+| 阶段5+ 方案审查圆桌 | **多议题自由式** | `exploration/research-proposal.md` 存在 | 告知目的 → 用户确认 → 开始 | 完成后更新 `research-proposal.md`（changelog + 内容调整） |
 
 ### 上下文加载
 
@@ -402,19 +402,40 @@ PYTHONPATH=.claude/skills uv run python -m shared.scripts.check_prior_freshness 
 - **引用**: [roundtable-mechanism.md](../shared/roundtable-mechanism.md)（阶段1+、4a和5+圆桌）、[research-quality-gates.md](../shared/research-quality-gates.md)（红线）
 - **输出**: topic-deepener → 选题深化 → research-designer
 
-## 多 LLM 协作模式（collab）
+## 圆桌执行模式
 
-圆桌讨论支持调用多个外部 LLM（GPT-4o/Gemini/DeepSeek 等）扮演不同专家角色，产生真正的视角多样性。
+所有圆桌（阶段1+、4a、5+、旁注）**统一使用自由式**——Claude Code 一人分饰多角，学者围绕引导问题自由发言交锋，用户全程参与。
 
-### 执行流程
+### 单议题圆桌（阶段1+ 探索性圆桌、旁注圆桌）
 
-1. **Claude Code 构造 prompt**：基于 roundtable-mechanism.md 的选人规则确定讨论问题
-2. **调用 executor**：Bash 执行 `collaboration_executor`，传入 workflow + topic + prompt
-3. **读取 JSON 结果**：解析各角色/模型的发言
-4. **Claude Code 编排**：综合发言、找裂缝、构造追问（如有需要再次调用 executor）
-5. **写文件**：将综合结果写入 `exploration/roundtable-stage4.md`
+一个引导问题，一轮或多轮自由讨论。
 
-### 调用方式
+1. **选人**：选择 3-5 位学者（具体人名），形成张力网络
+2. **第一轮发言**：主持人提出引导问题，各位学者依次发表初始立场
+3. **用户参与**：用户回应、反驳、或指出哪位学者的批评最有价值
+4. **后续轮次**：基于用户回应，学者之间产生交锋，深入裂缝
+5. **收敛与记录**：识别共识/分歧 + 未解决问题归属决策
+
+详见 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) 自由式每轮流程。
+
+### 多议题圆桌（阶段4a 验证性圆桌、阶段5+ 方案审查圆桌）
+
+多个攻击向量需要系统覆盖 = **自由式圆桌 × N轮**，每轮换一个引导问题。每轮的内部执行与单议题圆桌完全一致——所有学者参与、自由交锋、主持总结。
+
+完整流程：压力概览（一次性展示全部攻击向量）→ 对每个攻击向量执行一轮自由式圆桌 → 开放轮（交叉洞见）→ 覆盖检查。详见 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) 多议题圆桌。
+
+### 可选模式：多 LLM 协作（collab）
+
+当用户明确要求"调用多个模型"时，可使用多 LLM 协作模式，调用外部 LLM（GPT-4o/Gemini/DeepSeek 等）扮演不同角色。
+
+**启用条件**：仅在用户明确要求时使用，不作为默认模式。
+
+**局限性**：
+- 角色为通用标签（domain_critic/methodology_auditor/outsider），不如手动选具体学者精准
+- 并行调用缺乏交互——各模型独立发言，无法形成真正的交锋
+- 用户无法在轮次间参与，讨论深度受限
+
+**调用方式**（用户要求时）：
 
 ```bash
 # 完整圆桌（所有角色并行）
@@ -422,16 +443,9 @@ PYTHONPATH=.claude/skills uv run python -m shared.scripts.collaboration_executor
   --workflow .claude/skills/topic-explorer/workflows/stage4a-roundtable.yaml \
   --topic topics/<选题> \
   --prompt "基于文献综述的发现，你的研究方案最致命的弱点在哪里？"
-
-# 追问特定角色
-PYTHONPATH=.claude/skills uv run python -m shared.scripts.collaboration_executor \
-  --workflow .claude/skills/topic-explorer/workflows/stage4a-roundtable.yaml \
-  --topic topics/<选题> \
-  --role domain_critic --profile collab_gpt4o \
-  --prompt "你提到XXX是致命弱点，但YYY似乎可以回应这个攻击，你怎么看？"
 ```
 
-### 职责边界
+**职责边界**：
 
 | 职责 | 执行者 | 原因 |
 |------|--------|------|
@@ -439,10 +453,6 @@ PYTHONPATH=.claude/skills uv run python -m shared.scripts.collaboration_executor
 | 并行调用多模型 API | executor (Python) | LLMClient 并发控制 |
 | 综合发言、找裂缝、追问 | Claude Code | 需理解内容、动态决策 |
 | 写文件、更新状态 | Claude Code | 原生能力 |
-
-### 降级策略
-
-若 executor 调用失败（API 不可用、配置错误等），回退到 Claude Code 原生一人分饰多角模式，不阻塞流程。
 
 ## 攻核验证机制（阶段4b）
 
