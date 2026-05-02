@@ -90,8 +90,8 @@ Phase 4: 跨论文整合（cross-paper LLM，最后执行）
 默认启用断点恢复（内建增量检测）：
 
 - Phase 1: 已有 content.md + marker 匹配 → 跳过 MinerU
-- Phase 2: 已有 reference.md + context hash 匹配 → 跳过卡片生成
-- Phase 3: 已有 summary.md + source marker 匹配 → 跳过摘要生成
+- Phase 2: 已有 reference.md + content/context hash 匹配 → 跳过卡片生成；旧卡片缺 frontmatter/hash 时先本地补齐契约，不额外调用 LLM；显式 hash 过期才重生成
+- Phase 3: 已有 summary.md + content.md hash 匹配 → 跳过摘要生成；旧摘要缺 marker 时信任并补写 content marker，不额外调用 LLM
 - Phase 4: literature/.state.json 版本 3，context_hash + materials_hash 匹配 → 跳过对话
 
 ## 辅助命令
