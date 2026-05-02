@@ -23,7 +23,7 @@ description: 学术文献检索工具，支持三种模式：快速检索（"检
 
 1. Claude 描述检索方向（如"找几篇关于算法推荐与信息茧房的论文，中英文各半"）
 2. 调用 `tasks_generator.quick` 模式生成 `search_tasks.json`（保存在 `planning/temp/iter-{N}/`，建议编号 50+）
-3. 执行完整检索 pipeline（含 AI 分级分析）：
+3. 执行检索 + AI 分级分析：
 
 ```bash
 PYTHONPATH=.claude/skills \
@@ -31,7 +31,15 @@ uv run python -m shared.scripts.search_pipeline \
   --topic-dir topics/<选题> --iteration <N>
 ```
 
-> ⚠️ 快速检索不再走手动 JSON 路径和 `--skip-tasks-generation`。所有检索模式统一经 `tasks_generator` 生成结构化任务，`--skip-tasks-generation` 仅保留用于重跑已有迭代。
+4. ⚠️ **必须合并结果**（`search_pipeline` 不自动执行此步）：
+
+```bash
+PYTHONPATH=.claude/skills \
+uv run python .claude/skills/search-planner/scripts/merge_search_results.py \
+  --planning-dir topics/<选题>/planning
+```
+
+跳过此步 → `merged-papers.yaml` 和 `merged-papers-download.html` 不会更新，检索结果无法被下游消费。
 
 生成原则：二元限定（≤2概念组合），中英各半，任务数 2-6。详见 [灵活检索指南](references/flexible-search.md)。
 
@@ -42,7 +50,7 @@ uv run python -m shared.scripts.search_pipeline \
 1. 读取选题上下文（**concept-boundary-ledger**、research-proposal、已有检索总结）
 2. 从 ledger 提取与检索方向相关的承重概念，获取 synonyms/nearby_concepts/exclusion_zone/search_notes
 3. 写针对性检索策略 `planning/search-strategy-v{N}.md`（迭代编号建议 10-49）
-4. 执行完整 pipeline（含 AI 分析和总结）：
+4. 执行检索 + AI 分级分析：
 
 ```bash
 PYTHONPATH=.claude/skills \
@@ -52,7 +60,17 @@ uv run python -m shared.scripts.search_pipeline \
 
 策略文件只需**检索目标**和**检索任务**，不需要完整 TOMT 分析。详见 [灵活检索指南](references/flexible-search.md)。
 
-5. 检索完成后，**必须回写 ledger**（同上方的"回写 concept-boundary-ledger"规则）。
+5. ⚠️ **必须合并结果**（`search_pipeline` 不自动执行此步）：
+
+```bash
+PYTHONPATH=.claude/skills \
+uv run python .claude/skills/search-planner/scripts/merge_search_results.py \
+  --planning-dir topics/<选题>/planning
+```
+
+跳过此步 → `merged-papers.yaml` 和 `merged-papers-download.html` 不会更新，检索结果无法被下游消费。
+
+6. **必须回写 ledger**（同上方的"回写 concept-boundary-ledger"规则）。
 
 ## 系统检索
 

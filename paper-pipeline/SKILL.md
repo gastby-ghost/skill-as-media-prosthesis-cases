@@ -45,6 +45,13 @@ Phase 3: 人类可读产物（per-paper LLM，parallel）
 Phase 4: 跨论文整合（cross-paper LLM，最后执行）
   仅 relevance=high 论文进入深度对话（medium/low 仅列入文献概览）
   high 论文 reference.md × N → 窗口 → 6 种文献对话文档
+
+  ⚠️ 成本警告: Phase 4 没有增量模式——不论新增多少论文，只要 context_hash 或
+  materials_hash 变化，就必须全量重跑。每次全量重跑 = N篇high论文 × 窗口 × 6文件 =
+  最昂贵的 LLM 调用。因此: (1) 调用方必须在全部 PDF 处理完成后才运行 Phase 4，
+  (2) 不要在 Phase 4 之后追加新 PDF 再重跑——第一次 Phase 4 的成本就是浪费，
+  (3) 如果你在中间插入新论文，Phase 1-3 的增量检测会正确跳过已处理论文(成本低)，
+  但 Phase 4 会全量重跑(成本高)。
 ```
 
 ## CLI 参数速查

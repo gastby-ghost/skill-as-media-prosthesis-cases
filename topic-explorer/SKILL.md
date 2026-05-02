@@ -359,28 +359,35 @@ exploration/.signals/ 中有 status=pending 的信号？
 
 阶段2完成进入阶段3前，**必须**检查是否有新论文需要处理。检索找到论文 ≠ PDF 已下载，盲目调用 paper-pipeline 只会重生成已有文献对话。
 
+**⚠️ PDF 下载门禁（硬条件）**：如果本轮检索发现新论文（planning/temp/iter-{N}/ 有结果），进入阶段3前**必须**先提示用户下载PDF并放入 `planning/articles/`。未下载 → **禁止进入Phase 4**（可跑 --stop-at phase3 处理已下载的论文，但文献对话必须在全部PDF处理完成后统一执行）。
+
+**理由**：Phase 4（跨论文文献对话）没有增量模式——它需要把所有high-relevance论文一起入窗对话。如果你先跑Phase 4处理N篇、再加M篇新论文→再跑Phase 4，第一次Phase 4的API调用就是浪费。而Phase 4是最昂贵的调用（N篇×窗口×6文件）。**正确顺序：全部PDF → Phase 1-3 → 全部论文材料就绪 → Phase 4一次性完成。**
+
 **检查步骤**：
 
 1. 读取 `literature/.state.json` 获取 `total_materials_count`（上次处理数）
 2. 统计 `materials/` 中实际论文目录数（排除 `deprecated`、`failed`、`logs`、`index.md` 等非论文目录）
-3. 检查 `planning/articles/` 是否有 PDF 文件
-4. 读取 `.2-search-planned` 中的 PDF 下载状态
+3. 检查 `planning/temp/iter-{N}/execution_summary.json` 中的 `articles.total`（本轮检索结果数）
+4. 检查 `planning/articles/` 是否有 PDF 文件
+5. 读取 `.2-search-planned` 中的 PDF 下载状态
 
 **判定**：
 
 ```
-materials 论文数 > .state.json 已处理数？
-  ├─ 是 → 有新论文待处理。告知用户增量（新增 N 篇），进入阶段3
-  └─ 否 → planning/articles/ 有新 PDF？
-            ├─ 是 → 有新 PDF。告知用户，进入阶段3（需先跑 stage A）
-            └─ 否 → 无新内容可处理。展示以下选项让用户选择：
-                      A. 下载检索到的论文 PDF（如 v10 检索找到但未下载）
+本阶段2检索有新结果（iter-{N} articles.total > 0）？
+  ├─ 是 → PDF 已下载进 planning/articles/？
+  │         ├─ 是 → 运行 paper-pipeline（全Phase，一次性）
+  │         └─ 否 → ⛔ 提示用户："检索到 N 篇论文但 PDF 未下载。
+  │                      请下载 PDF 到 planning/articles/ 后再继续。
+  │                      无法在 PDF 缺失时进入阶段3——缺失 PDF 的文献对话是不完整的，
+  │                      后续补 PDF 会导致 Phase 4 全量重跑，浪费 API 成本。"
+  └─ 否 → materials 论文数 > .state.json 已处理数？
+            ├─ 是 → 有新论文（来自库导入等）。进入阶段3
+            └─ 否 → 无新内容可处理。展示选项：
                       B. 跳过阶段3，使用现有文献文件直接进入阶段4
-                      C. 强制重跑 stage-b-only（如概念框架已更新但论文未变）
-                      D. 其他（用户自定义）
+                      C. 强制重跑 stage-b-only
+                      D. 其他
 ```
-
-**设计理由**：search-planner 检索到的论文可能只写入了 `merged-papers.yaml` 而未下载 PDF。阶段3入口检查确保 paper-pipeline 每次运行都有实质增量，避免浪费计算资源和用户时间。
 
 **与迭代的关系**：迭代后 literature/ 保留但 `.3-dialogue-complete` 已归档。此时 `.state.json` 可能已过期（记录的是旧迭代的处理数），检查以 materials/ 实际论文数为准。
 
