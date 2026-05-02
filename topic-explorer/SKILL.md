@@ -341,6 +341,16 @@ exploration/.signals/ 中有 status=pending 的信号？
 │  exploration/.signals/ 中有 status=pending 的信号？        │
 │    → 有来自关联选题的未处理跨选题信号                      │
 │    → 提示用户处理（接受/拒绝/讨论）                        │
+│                                                      │
+│  related_topics 中有理论选题的 design/operationalization-plan.md │
+│  存在且 frontmatter status == "awaiting_validation"？       │
+│    → 加载操作化方案作为 shared_premises 的扩展              │
+│    → 告知用户："相关理论选题 [名称] 有待验证的操作化方案，  │
+│      本轮选题探索将在其概念框架下工作"                      │
+│    → 阶段3完成后提示：选1-2个具体案例试测操作化方案         │
+│    → 阶段5方案形成前：检查是否已产出 validation-feedback.md  │
+│      若否 → 提示"操作化方案尚未被检验，建议产出反馈后再形成方案" │
+│    → 引用 shared/cross-topic-validation.md                │
 └──────────────────────────────────────────────────────┘
 ```
 
