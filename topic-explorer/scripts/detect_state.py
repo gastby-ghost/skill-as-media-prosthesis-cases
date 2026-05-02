@@ -1,0 +1,587 @@
+#!/usr/bin/env python3
+"""
+Topic state detection for topic-explorer skill.
+
+Implements the three-layer detection model:
+  Layer 0: Blocking pre-checks (schema version, ledger existence, project init)
+  Layer 1: Stage determination (file evidence, high-to-low)
+  Layer 2: Context modifiers (informational, do not affect stage)
+
+Output: JSON to stdout with full detection result.
+
+Usage:
+  uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<topic>
+  uv run python .claude/skills/topic-explorer/scripts/detect_state.py /absolute/path/to/topic
+"""
+
+import hashlib
+import json
+import os
+import re
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Optional
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def _read_frontmatter(filepath: Path) -> dict[str, str]:
+    """Read YAML-like frontmatter from a markdown file (between --- fences)."""
+    try:
+        text = filepath.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return {}
+    if not text.startswith("---"):
+        return {}
+    end = text.find("---", 3)
+    if end == -1:
+        return {}
+    frontmatter = {}
+    for line in text[3:end].strip().split("\n"):
+        line = line.strip()
+        if ":" in line:
+            key, _, val = line.partition(":")
+            frontmatter[key.strip()] = val.strip()
+    return frontmatter
+
+
+def _find_section(text: str, header: str) -> Optional[str]:
+    """Extract content under a markdown `## Header` until next `#` header or EOF."""
+    pattern = rf"^##\s+{re.escape(header)}\s*$"
+    m = re.search(pattern, text, re.MULTILINE)
+    if not m:
+        return None
+    start = m.end()
+    next_section = re.search(r"^##\s+", text[start:], re.MULTILINE)
+    end = start + next_section.start() if next_section else len(text)
+    return text[start:end].strip()
+
+
+def _sha256_file(filepath: Path) -> str:
+    """SHA-256 hex digest of a file's contents."""
+    return hashlib.sha256(filepath.read_bytes()).hexdigest()
+
+
+def _try_read_json(filepath: Path) -> Optional[dict]:
+    """Read a JSON file, returning None on any error."""
+    try:
+        return json.loads(filepath.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
+# ---------------------------------------------------------------------------
+# Layer 0 — Blocking pre-checks
+# ---------------------------------------------------------------------------
+
+def _layer0_prechecks(topic_path: Path, project_json: Optional[dict]) -> list[dict]:
+    """Return list of blocking issues. Empty list = no blockers."""
+    blockers = []
+
+    # Check 0.1: project.json exists but no 'stages' field (legacy format)
+    if project_json is not None and "stages" not in project_json:
+        blockers.append({
+            "check": "legacy_schema",
+            "severity": "blocking",
+            "message": "project.json 无 stages 字段（旧格式）",
+            "resolution": "normalizer 格式修补 → 迭代流程",
+            "ref": "references/07-legacy-migration.md + references/09-iteration.md",
+        })
+
+    # Check 0.2: exploration/ exists but no concept-boundary-ledger.md
+    exploration_dir = topic_path / "exploration"
+    if exploration_dir.is_dir() and not (exploration_dir / "concept-boundary-ledger.md").exists():
+        blockers.append({
+            "check": "missing_ledger",
+            "severity": "blocking",
+            "message": "exploration/ 存在但无 concept-boundary-ledger.md",
+            "resolution": "概念边界迁移子协议",
+            "ref": "references/08-concept-ledger-migration.md",
+        })
+
+    # Check 0.3: No project.json → need init
+    if project_json is None:
+        blockers.append({
+            "check": "no_project_json",
+            "severity": "blocking",
+            "message": "无 project.json，需要初始化项目",
+            "resolution": "创建项目目录，初始化 project.json",
+            "ref": None,
+        })
+
+    return blockers
+
+
+# ---------------------------------------------------------------------------
+# Layer 1 — Stage determination (high-to-low, file evidence)
+# ---------------------------------------------------------------------------
+
+# Each entry: (check_file, stage_label, next_action, needs_extra_condition)
+# needs_extra_condition is a callable(topic_path) -> bool, or None
+_STAGE_CHECKS = [
+    # (file_relative_to_exploration, stage_label, next_action, extra_condition)
+    ("roundtable-stage5.md", "选题完成", None, None),
+    ("research-proposal.md", "阶段5 完成", "触发 5+ 方案审查圆桌", None),
+    ("optimization-notes.md", "阶段4 完成", "进入阶段5", None),
+    ("roundtable-stage4.md", "阶段4a 完成", "链式触发 4b 攻核验证", None),
+    (".3-dialogue-complete", "阶段3 完成", "provisional 立场回访 → 4a", None),
+    (".2-search-planned", "阶段2 完成", "触发阶段3入口检查", None),
+    (".1pp-projected", "阶段1++ 完成", "进入阶段2", None),
+    ("roundtable-stage1.md", "阶段1+ 完成", "触发 1++ 全局库投影", None),
+]
+
+
+def _check_idea_log_decision(topic_path: Path) -> bool:
+    """Check if idea-log.md has '最终决定' section indicating continue/found direction."""
+    idea_log = topic_path / "exploration" / "idea-log.md"
+    if not idea_log.exists():
+        return False
+    try:
+        text = idea_log.read_text(encoding="utf-8")
+    except Exception:
+        return False
+    section = _find_section(text, "最终决定")
+    if section is None:
+        return False
+    # Positive signals: user decided to continue or found a direction
+    if "继续探索" in section:
+        return True
+    if "找到" in section and "方向" in section:
+        return True
+    # Negative signal: explicitly paused/abandoned
+    if "暂时放下" in section or "放下" in section:
+        return False
+    # Default: if section exists but no clear signal, treat as undecided
+    return False
+
+
+def _layer1_determine(topic_path: Path) -> dict:
+    """Determine current stage from file evidence (high-to-low)."""
+    exploration_dir = topic_path / "exploration"
+
+    for check_file, stage_label, next_action, _extra in _STAGE_CHECKS:
+        if (exploration_dir / check_file).exists():
+            return {
+                "current_stage": stage_label,
+                "evidence_file": f"exploration/{check_file}",
+                "next_action": next_action,
+            }
+
+    # Check: idea-log.md with decision to continue
+    if _check_idea_log_decision(topic_path):
+        return {
+            "current_stage": "阶段1 完成",
+            "evidence_file": "exploration/idea-log.md（最终决定=继续探索）",
+            "next_action": "触发 1+ 探索性圆桌",
+        }
+
+    # Nothing matches → new topic
+    return {
+        "current_stage": "新选题",
+        "evidence_file": None,
+        "next_action": "开始阶段1（协作探索）",
+    }
+
+
+# ---------------------------------------------------------------------------
+# Layer 2 — Context modifiers
+# ---------------------------------------------------------------------------
+
+def _count_materials(topic_path: Path) -> int:
+    """Count actual paper directories under materials/ (excluding special dirs)."""
+    materials_dir = topic_path / "materials"
+    if not materials_dir.is_dir():
+        return 0
+    excluded = {"deprecated", "failed", "logs"}
+    count = 0
+    for entry in materials_dir.iterdir():
+        if entry.is_dir() and entry.name not in excluded:
+            # Also skip files like index.md
+            count += 1
+        elif entry.is_file() and entry.name == "index.md":
+            continue
+    return count
+
+
+def _ledger_provisional_count(ledger_path: Path) -> int:
+    """Count concepts still in 'provisional' status in the ledger."""
+    if not ledger_path.exists():
+        return 0
+    try:
+        text = ledger_path.read_text(encoding="utf-8")
+    except Exception:
+        return 0
+    # Match patterns like "**状态**: provisional" or "**状态**：provisional"
+    # or "**当前状态**：provisional"
+    count = 0
+    for pattern in [
+        r"\*\*状态\*?\*?\s*[:：]\s*provisional",
+        r"\*\*当前状态\*?\*?\s*[:：]\s*provisional",
+    ]:
+        count += len(re.findall(pattern, text, re.IGNORECASE))
+    return count
+
+
+def _check_pending_signals(topic_path: Path) -> list[dict]:
+    """Check exploration/.signals/ for pending cross-topic signals."""
+    signals_dir = topic_path / "exploration" / ".signals"
+    if not signals_dir.is_dir():
+        return []
+    pending = []
+    for signal_file in signals_dir.iterdir():
+        if not signal_file.suffix in (".md",):
+            continue
+        fm = _read_frontmatter(signal_file)
+        if fm.get("status") == "pending":
+            pending.append({
+                "file": str(signal_file.relative_to(topic_path)),
+                "from": fm.get("from", "unknown"),
+                "date": fm.get("date", "unknown"),
+            })
+    return pending
+
+
+def _check_operationalization_plans(
+    topic_path: Path, project_json: Optional[dict]
+) -> list[dict]:
+    """Check related_topics for theory topics with awaiting_validation operationalization plans."""
+    if not project_json:
+        return []
+    related = project_json.get("related_topics", [])
+    if not related:
+        return []
+
+    results = []
+    repo_root = topic_path.parent  # topics/ directory
+    for rt in related:
+        rt_path = _normalize_related_path(rt)
+        # Resolve relative to repo root
+        if not os.path.isabs(rt_path):
+            rt_full = repo_root.parent / rt_path
+        else:
+            rt_full = Path(rt_path)
+
+        plan_file = rt_full / "design" / "operationalization-plan.md"
+        if not plan_file.exists():
+            continue
+        fm = _read_frontmatter(plan_file)
+        if fm.get("status") == "awaiting_validation":
+            results.append({
+                "topic_path": rt_path,
+                "plan_file": str(plan_file.relative_to(repo_root.parent)),
+                "status": "awaiting_validation",
+            })
+
+    return results
+
+
+def _normalize_related_path(rt) -> str:
+    """Normalize a related_topic entry to a path string. Handles both dict and string formats."""
+    if isinstance(rt, dict):
+        return rt.get("path", "")
+    return str(rt)
+
+
+def _layer2_modifiers(
+    topic_path: Path, project_json: Optional[dict], stage_label: str
+) -> list[dict]:
+    """Collect context modifiers (Layer 2). These do NOT affect stage determination."""
+    modifiers = []
+
+    # --- Cross-topic association prompt ---
+    if project_json:
+        related = project_json.get("related_topics", [])
+        all_topics = [d.name for d in topic_path.parent.iterdir() if d.is_dir()]
+        # Check if there are unassociated topics
+        associated_paths = {_normalize_related_path(rt) for rt in related}
+        unassociated = []
+        for t in all_topics:
+            candidate = f"topics/{t}"
+            if candidate not in associated_paths and candidate != f"topics/{topic_path.name}":
+                unassociated.append(candidate)
+        if unassociated:
+            modifiers.append({
+                "type": "unassociated_topics",
+                "message": f"有 {len(unassociated)} 个未关联的选题",
+                "candidates": unassociated,
+            })
+
+    # --- Iteration marker ---
+    archive_epochs = list((topic_path / "archive").glob("epoch-*"))
+    if archive_epochs:
+        modifiers.append({
+            "type": "topic_iterated",
+            "message": f"选题已迭代过（{len(archive_epochs)} 个 epoch）",
+            "epochs": [e.name for e in sorted(archive_epochs)],
+        })
+
+    # --- Iteration brief ---
+    iteration_brief = topic_path / "exploration" / "iteration-brief.md"
+    if iteration_brief.exists():
+        modifiers.append({
+            "type": "iteration_brief_exists",
+            "message": "迭代知识锚点存在，阶段1 的'用户已知'是 brief 的全部内容",
+        })
+
+    # --- Provisional ledger items (only relevant when stage >= 3) ---
+    if "阶段3" in stage_label or "阶段4" in stage_label:
+        ledger = topic_path / "exploration" / "concept-boundary-ledger.md"
+        prov_count = _ledger_provisional_count(ledger)
+        if prov_count > 0:
+            modifiers.append({
+                "type": "provisional_pending",
+                "message": f"ledger 中有 {prov_count} 个 provisional 项，进入 4a 前需逐条回访",
+                "provisional_count": prov_count,
+            })
+
+    # --- Ledger vs literature staleness check ---
+    ledger = topic_path / "exploration" / "concept-boundary-ledger.md"
+    state_json = topic_path / "literature" / ".state.json"
+    if ledger.exists() and state_json.exists():
+        state = _try_read_json(state_json)
+        if state and "ledger_hash" in state:
+            current_hash = _sha256_file(ledger)
+            stored_hash = state["ledger_hash"]
+            if current_hash != stored_hash:
+                modifiers.append({
+                    "type": "ledger_stale",
+                    "message": "概念框架已更新但文献对话可能过时，建议重跑 stage-b-only",
+                    "current_ledger_hash": current_hash,
+                    "stored_ledger_hash": stored_hash,
+                })
+
+    # --- Pending cross-topic signals ---
+    pending_signals = _check_pending_signals(topic_path)
+    if pending_signals:
+        modifiers.append({
+            "type": "pending_signals",
+            "message": f"有 {len(pending_signals)} 个未处理的跨选题信号",
+            "signals": pending_signals,
+        })
+
+    # --- Operationalization plans awaiting validation ---
+    op_plans = _check_operationalization_plans(topic_path, project_json)
+    if op_plans:
+        entry = {
+            "type": "awaiting_validation_plans",
+            "message": "关联理论选题有待验证的操作化方案，本轮将在其概念框架下工作。引用 shared/cross-topic-validation.md",
+            "plans": op_plans,
+        }
+        # Stage-specific follow-up actions (Claude should execute these)
+        if "阶段3" in stage_label:
+            entry["follow_up"] = "阶段3完成后：选1-2个具体案例试测操作化方案"
+        elif "阶段5" in stage_label or "阶段4" in stage_label:
+            entry["follow_up"] = (
+                "阶段5方案形成前：检查关联选题是否已产出 validation-feedback.md。"
+                "若否，提示'操作化方案尚未被检验，建议产出反馈后再形成方案'"
+            )
+        modifiers.append(entry)
+
+    return modifiers
+
+
+# ---------------------------------------------------------------------------
+# Stage 3 entry check (transitional, included in output when stage 2 complete)
+# ---------------------------------------------------------------------------
+
+def _find_latest_search_summary(topic_path: Path) -> Optional[dict]:
+    """Find the most recent iter-{N} execution_summary.json in planning/temp/."""
+    temp_dir = topic_path / "planning" / "temp"
+    if not temp_dir.is_dir():
+        return None
+    # Find all iter-{N} dirs, pick the one with highest N
+    summaries = []
+    for entry in temp_dir.iterdir():
+        m = re.match(r"iter-(\d+)", entry.name)
+        if m and entry.is_dir():
+            summary_file = entry / "execution_summary.json"
+            if summary_file.exists():
+                summaries.append((int(m.group(1)), summary_file))
+    if not summaries:
+        return None
+    # Highest iteration number = most recent
+    summaries.sort(key=lambda x: x[0], reverse=True)
+    return _try_read_json(summaries[0][1])
+
+
+def _stage3_entry_check(topic_path: Path) -> Optional[dict]:
+    """Run stage 3 entry check when transitioning from stage 2."""
+    materials_count = _count_materials(topic_path)
+    state_json = topic_path / "literature" / ".state.json"
+    state = _try_read_json(state_json)
+    state_count = state.get("total_materials_count", 0) if state else 0
+
+    # Check for PDFs in planning/articles/
+    articles_dir = topic_path / "planning" / "articles"
+    pdf_count = 0
+    if articles_dir.is_dir():
+        pdf_count = len(list(articles_dir.glob("*.pdf")))
+
+    # Check .2-search-planned for PDF download status
+    anchor_file = topic_path / "exploration" / ".2-search-planned"
+    anchor_pdf_status = None
+    if anchor_file.exists():
+        try:
+            text = anchor_file.read_text(encoding="utf-8")
+            m = re.search(r"PDF\s*下载状态[：:]\s*(.+)", text)
+            if m:
+                anchor_pdf_status = m.group(1).strip()
+        except Exception:
+            pass
+
+    # Check latest search iteration for articles found but not yet PDF'd
+    search_summary = _find_latest_search_summary(topic_path)
+    search_articles_total = 0
+    if search_summary:
+        search_articles_total = search_summary.get("articles", {}).get("total", 0)
+
+    new_materials = materials_count > state_count
+    new_pdfs = pdf_count > 0
+
+    result = {
+        "materials_count": materials_count,
+        "state_total_materials_count": state_count,
+        "new_materials_detected": new_materials,
+        "pdfs_in_planning_articles": pdf_count,
+        "anchor_pdf_status": anchor_pdf_status,
+        "search_articles_total": search_articles_total,
+    }
+
+    # Path 1: Search found papers → check PDF download status first
+    if search_articles_total > 0 and not new_pdfs:
+        result["recommendation"] = "pdf_download_required"
+        result["message"] = (
+            f"检索到 {search_articles_total} 篇论文但 PDF 未下载。"
+            f"请下载 PDF 到 planning/articles/ 后再继续。"
+            f"无法在 PDF 缺失时进入阶段3——缺失 PDF 的文献对话是不完整的，"
+            f"后续补 PDF 会导致 Phase 4 全量重跑，浪费 API 成本。"
+        )
+        result["blocking"] = True
+    elif search_articles_total > 0 and new_pdfs:
+        result["recommendation"] = "enter_stage3"
+        result["message"] = (
+            f"检索到 {search_articles_total} 篇论文，{pdf_count} 个 PDF 已就绪。"
+            f"运行 paper-pipeline（全 Phase，一次性）"
+        )
+    elif new_materials:
+        result["recommendation"] = "enter_stage3"
+        result["message"] = f"有新论文待处理（新增 {materials_count - state_count} 篇），进入阶段3"
+    elif new_pdfs:
+        result["recommendation"] = "enter_stage3"
+        result["message"] = f"planning/articles/ 中有 {pdf_count} 个新 PDF，进入阶段3（需先跑 stage A）"
+    else:
+        result["recommendation"] = "no_new_content"
+        result["message"] = "无新内容可处理"
+        result["options"] = [
+            {"key": "B", "label": "跳过阶段3", "desc": "使用现有文献文件直接进入阶段4"},
+            {"key": "C", "label": "强制重跑 stage-b-only", "desc": "概念框架已更新但论文未变时使用"},
+            {"key": "D", "label": "其他", "desc": "用户自定义"},
+        ]
+
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Main
+# ---------------------------------------------------------------------------
+
+def detect_state(topic_path: Path) -> dict:
+    """Run full three-layer detection and return structured result."""
+    result: dict[str, Any] = {
+        "topic_path": str(topic_path),
+        "detection_time": datetime.now(timezone.utc).isoformat(),
+        "layer0": {"blockers": [], "resolved": True},
+        "layer1": {},
+        "layer2": {"modifiers": []},
+    }
+
+    # Load project.json if exists
+    project_json_path = topic_path / "project.json"
+    project_json = _try_read_json(project_json_path)
+
+    # Layer 0
+    blockers = _layer0_prechecks(topic_path, project_json)
+    result["layer0"]["blockers"] = blockers
+    result["layer0"]["resolved"] = len(blockers) == 0
+
+    # Layer 1
+    result["layer1"] = _layer1_determine(topic_path)
+
+    # Layer 2
+    stage_label = result["layer1"].get("current_stage", "")
+    result["layer2"]["modifiers"] = _layer2_modifiers(topic_path, project_json, stage_label)
+
+    # Stage 3 entry check (only when stage 2 is complete and stage 3 not yet)
+    if stage_label == "阶段2 完成":
+        result["stage3_entry_check"] = _stage3_entry_check(topic_path)
+
+    # Roundtable trigger info
+    result["roundtable_triggers"] = _roundtable_triggers(result)
+
+    return result
+
+
+def _roundtable_triggers(result: dict) -> list[dict]:
+    """Determine which roundtables should be triggered based on current state."""
+    triggers = []
+    stage = result["layer1"].get("current_stage", "")
+    next_action = result["layer1"].get("next_action", "")
+
+    if "触发 1+ 探索性圆桌" in (next_action or ""):
+        triggers.append({
+            "roundtable": "阶段1+ 探索性圆桌",
+            "mode": "单议题自由式",
+            "trigger": "自动",
+            "condition": "idea-log.md 存在且最终决定=继续探索",
+        })
+    if "触发 5+ 方案审查圆桌" in (next_action or ""):
+        triggers.append({
+            "roundtable": "阶段5+ 方案审查圆桌",
+            "mode": "多议题自由式",
+            "trigger": "自动",
+            "condition": "research-proposal.md 存在",
+        })
+
+    # Check for provisional re-visit (stage 3 → 4 transition)
+    if stage == "阶段3 完成":
+        for mod in result["layer2"].get("modifiers", []):
+            if mod.get("type") == "provisional_pending":
+                triggers.append({
+                    "roundtable": "阶段3→4 provisional 立场回访",
+                    "mode": "逐条回访",
+                    "trigger": "自动",
+                    "condition": f"ledger 中有 {mod.get('provisional_count', '?')} 个 provisional 项",
+                })
+
+    if not triggers:
+        triggers.append({"roundtable": None, "mode": None, "trigger": None, "condition": None})
+
+    return triggers
+
+
+# ---------------------------------------------------------------------------
+# CLI entry point
+# ---------------------------------------------------------------------------
+
+def main():
+    if len(sys.argv) < 2:
+        print("Usage: detect_state.py <topic_path>", file=sys.stderr)
+        print("  topic_path: relative (topics/xxx) or absolute path", file=sys.stderr)
+        sys.exit(1)
+
+    raw_path = sys.argv[1]
+
+    # Resolve path: if relative, assume it's under current working directory
+    topic_path = Path(raw_path)
+    if not topic_path.is_absolute():
+        topic_path = Path.cwd() / topic_path
+
+    topic_path = topic_path.resolve()
+    print(json.dumps(detect_state(topic_path), ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
