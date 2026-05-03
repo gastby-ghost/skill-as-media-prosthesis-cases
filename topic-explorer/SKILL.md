@@ -1,6 +1,6 @@
 ---
 name: topic-explorer
-description: 学术研究选题打磨系统，通过协作式批判对话探索和优化选题。使用场景：(1) 从模糊idea协作探索为有价值的研究问题，(2) 通过协作式批判对话优化选题，(3) 形成结构化研究方案，(4) 迭代选题（压缩已有信息为起点，从阶段1重新开始）。支持所有学科。触发命令：「选题探索 [想法]」「优化选题 [题目]」「继续选题」「迭代选题 [选题路径]」「迁移选题 [选题路径]」。调用关系：阶段1嵌入探索性圆桌，阶段2调用search-planner，阶段3调用paper-pipeline，阶段4嵌入验证性圆桌+攻核验证，阶段5嵌入方案审查圆桌，输出供topic-deepener和research-designer使用。引用 shared/roundtable-mechanism.md 和 shared/research-quality-gates.md。
+description: 学术研究选题打磨系统，通过协作式批判对话探索和优化选题。使用场景：(1) 从模糊idea协作探索为有价值的研究问题，(2) 通过协作式批判对话优化选题，(3) 形成结构化研究方案，(4) 迭代选题（压缩已有信息为起点，从阶段1重新开始）。支持所有学科。触发命令：「选题探索 [想法]」「优化选题 [题目]」「继续选题」「迭代选题 [选题路径]」「迁移选题 [选题路径]」「盘查术语债务 [选题路径]」。调用关系：阶段1嵌入探索性圆桌，阶段2调用search-planner，阶段3调用paper-pipeline，阶段4嵌入验证性圆桌+攻核验证，阶段5嵌入方案审查圆桌，输出供topic-deepener和research-designer使用。引用 shared/roundtable-mechanism.md 和 shared/research-quality-gates.md。
 ---
 
 # 选题探索与优化
@@ -9,6 +9,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 
 - **协作探索**如何让研究最有价值
 - **概念边界清晰化**——贯穿五阶段的语义工作线
+- **术语债务追踪**——小众概念不欠解释，欠的记债、该还的还；讨论中微解释（1-3句），关键节点清债务
 - **核心理念**：研究初始阶段依赖**好的直觉**，而非论文
 - **AI角色**：协作思考者，帮助用户发掘idea的最大价值
 - **最终输出**：`exploration/research-proposal.md`
@@ -21,6 +22,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 继续选题 / 选题状态    # 续接现有项目（断点续传，不归档）
 迭代选题 [选题路径]    # 压缩现有信息为起点，从阶段1重新开始（统一迁移和迭代）
 讨论 [想法]            # 旁注圆桌：任意阶段随时开一个轻量级圆桌讨论想法
+盘查术语债务 [选题路径] # 扫描已有选题文件，抽取候选概念分级，建立 terminology-debt.md
 ```
 
 ## 快速开始
@@ -160,9 +162,61 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 | 目录 | 加载策略 | 说明 |
 |------|----------|------|
 | `exploration/` | **全阶段全量** | 每次进入任何阶段读取所有 .md 文件（含 iteration-brief.md） |
+| `concepts/` | **按需** | 概念学习笔记；默认不加载，仅在需要深入理解某概念时读取对应 `<slug>.md` |
 | `exploration/.signals/` | **按需** | status=pending 的信号在加载时注入上下文 |
 | `literature/` | **按需** | 阶段4a 需要；其他阶段按需 |
 | `<related_topics>/` | **按阶段按需** | 仅当 project.json 有 related_topics，最多2文件/选题，只读 |
+
+### 术语债务追踪
+
+小众概念进入讨论时，**讨论中不打断，讨论后不遗忘，学习后持久化**。三层机制各司其职：
+
+| 层 | 场景 | 产出 | 详细度 |
+|---|---|---|---|
+| **L1 现场微解释** | 概念首次出现，嵌入对话 | 2-3 句：直觉 + 相关性 + 最短例子 | 够用即可，不求精确 |
+| **L2 术语债务清单** | 关键节点追加到 `exploration/terminology-debt.md` | 一行表格：概念名、等级(A/B)、原因 | 只记债，不展开 |
+| **L3 概念学习笔记** | 讨论后集中学习，写入 `concepts/<slug>.md` | 长文：完整章节 | 详尽，追求学明白 |
+
+**三层之间的详细度梯度**（AI 必须自觉遵守）：
+
+| 层级 | 解释深度 | 例子数量 | 允许不精确？ |
+|------|---------|---------|------------|
+| L1 | 直觉层面 | 1 个最短例子 | ✅ 允许 |
+| 用户追问时 | 直觉 + 简要学术定位 | 1 个具体例子 | ⚠️ 标注”待文献确认” |
+| L3 笔记 | 直觉 → 例子 → 学术定义 → 误解 → 近邻区别 → 选题影响 | 2+ 个（日常 + 贴近选题） | ❌ 不确定处必须标注 |
+
+**L1 格式**（嵌入对话，不打断）：
+```
+【概念微释】”二阶观察”：不是看对象本身，而是看”别人怎么看对象”。
+例：研究”算法偏见”时，不直接分析算法，而是分析公众如何谈论算法偏见。
+和我们相关：研究可能从”技术是什么”转向”人们如何理解技术”。先记为待展开。
+```
+
+**L2 债务清单**（`exploration/terminology-debt.md`）：
+- 等级 A = 不懂无法判断选题方向 / B = 影响讨论但非主轴 / C = 背景术语（不入清单）
+- 所有入清单的概念（A+B），讨论后默认写入 L3 笔记
+- 末尾含”下次讨论提醒”
+
+**L3 学习笔记**（`concepts/<slug>.md`，模板 `templates/concept-learning-note.md.template`）：
+- 定位：”我们在这次选题中怎样遇到并理解了它”，不是百科
+- 章节：遇到背景 → 直觉理解 → 例子（2+个）→ 学术定义 → 常见误解 → 近邻区别 → 选题影响 → 使用边界 → 参考
+- 详细度：必须比对话中的任何解释都更完整；对话中没展开的在此补全
+
+**学习时间——每次 L2 记债后主动提议**（详见 [05-interaction-patterns.md](references/05-interaction-patterns.md) 模式 9）：
+```
+本轮新增 X 个术语债务（A 级 Y 个，B 级 Z 个）。
+A. 进入学习时间——逐个写笔记
+B. 先继续，积累后一起学
+C. 暂不学，债务保留（下次继续选题时 pending 项会自动提醒）
+```
+选 A 时按 A→B 顺序逐概念处理：对话中详解 → 确认理解 → 写入文件 → debt 状态更新为 `note-written`。
+
+**与 concept-boundary-ledger 的分工**：
+- Ledger → “本研究怎么界定和使用该概念”（研究工具）
+- Debt → “哪些概念用户还没理解”（学习追踪）
+- Note → “这个概念本身怎样学懂”（教学工具）
+
+**已有选题迁移**：`盘查术语债务 [选题路径]` 命令，或 `继续选题` 时自动触发。扫描 exploration/ 抽取 → 分级 → 建表。
 
 ### 阶段3入口检查（阶段2→3 时强制）
 
@@ -190,6 +244,8 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 |------|------|------|
 | `exploration/idea-log.md` | 1 | 记录初始想法、诊断、探索过程 |
 | `exploration/concept-boundary-ledger.md` | 1→5 | 核心概念边界账本（跨阶段追踪） |
+| `exploration/terminology-debt.md` | 全阶段 | 术语债务清单（随 exploration/ 全量加载，追踪待解释概念及其等级） |
+| `concepts/<slug>.md` | 全阶段 | 概念学习笔记（按需读取，仅当债务等级A/用户要求/第三次出现时创建） |
 | `exploration/roundtable-stage1.md` | 1+ | 探索性圆桌记录 |
 | `exploration/.1pp-projected` | 1++ | 锚点：全局库投影完成 |
 | `planning/topic-fingerprint.yaml` | 1++ | 选题检索意图指纹（full 档） |
@@ -210,6 +266,8 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 |------|-----------|
 | `idea-log.md` | 记录探索历程，方便回溯和续接；防止重复讨论 |
 | `concept-boundary-ledger.md` | 单一事实来源，跨阶段追踪概念边界演化；防止"对象稳定但概念未稳"的假稳定 |
+| `terminology-debt.md` | 追踪"哪些概念用户还没理解"，防止 AI 在模糊地基上推进讨论 |
+| `concepts/` | 保存概念学习笔记（仅当债务需要偿还时），是讨论的学习痕迹而非百科 |
 | `search-strategy.md` | 指导检索执行，避免盲目检索；支持迭代优化 |
 | `literature-matrix.md` | 系统整理文献，发现研究空白和对话位置 |
 | `research-gap.md` | 明确创新点，确保研究有价值 |

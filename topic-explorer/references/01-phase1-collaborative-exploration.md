@@ -50,12 +50,14 @@
 2. **选项驱动** - 提供 A/B/C 选项，而非单向提问
 3. **诊断先行** - 先用 Full Assessment 诊断，再提出建议
 4. **明确下一步** - 每次交互结束时说明下一步选项
+5. **概念先讲明白** - AI 引入小众概念时，用 1-3 句微解释（粗略意思 + 为什么相关 + 是否需要依赖它），不展开长篇教学；影响判断的概念在阶段结束时记入 `exploration/terminology-debt.md`
 
 **禁止的行为**：
 - ❌ 单向提问："你的研究问题是什么？"
 - ❌ 过度肯定："这个题目完美"
 - ❌ 缺少选项：只给一个建议
 - ❌ 跳过诊断：直接给建议而不先评估
+- ❌ 用小众概念压过用户：抛出术语但不给微解释（粗略意思 + 为什么相关）
 
 ### 文件输出规范（idea-log.md）
 
@@ -147,13 +149,14 @@ idea-log 采用**实时 append 模式**，而非对话结束后一次性写入�
 
 ## 输出
 
-- **文件**：`topics/{选题}/exploration/idea-log.md` + `topics/{选题}/exploration/concept-boundary-ledger.md`
+- **文件**：`topics/{选题}/exploration/idea-log.md` + `topics/{选题}/exploration/concept-boundary-ledger.md`；遇到陌生/小众概念时，按需在 `exploration/terminology-debt.md` 记录债务；仅在满足 L3 条件时创建 `topics/{选题}/concepts/<slug>.md`
 - **内容**：
   - 原始 idea 记录
   - 学科类型识别
   - Full Assessment 诊断结果
   - 探索过的多个方向和理由
   - 协作讨论过程
+  - 小众概念微解释记录（对话中嵌入式，不单独成节）
   - 最终决定：
     - ✅ **继续探索** - 进入阶段2
     - 🔄 **调整方向** - 修改idea后继续讨论
@@ -191,6 +194,8 @@ idea-log 采用**实时 append 模式**，而非对话结束后一次性写入�
 4. **灰区**: 不确定的情况（允许挂起为"待文献校准"）
 
 **输出**：写入 `exploration/concept-boundary-ledger.md`，每个概念状态标记为 `provisional`。
+
+如果某个承重概念对用户来说是陌生或理论负载很重的，先在对话中给微解释（L1），然后在 `exploration/terminology-debt.md` 记债（L2）。阶段结束或圆桌轮次小结时，主动提议学习时间，将所有 A+B 级债务概念逐个写入 `topics/{选题}/concepts/<slug>.md`（L3）。ledger 负责”本研究怎么界定它”，学习笔记负责”这个概念本身怎样学懂”，债务清单负责”哪些概念还需要追踪”。
 
 **约束**：
 - 不要求词典式定义
@@ -250,7 +255,7 @@ Full Assessment 是阶段1的核心诊断工具，用于识别idea的潜力和�
   ↓
 Full Assessment 诊断（识别潜力和短板）
   ↓
-识别承重概念 → 建立 provisional 边界 → 写入 ledger
+识别承重概念 → 微解释陌生概念（L1）→ 建立 provisional 边界 → 写入 ledger / 记债至 terminology-debt
   ↓
 协作探索多个方向
   ↓
