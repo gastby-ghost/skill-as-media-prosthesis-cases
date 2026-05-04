@@ -174,6 +174,16 @@ topics/<选题>/
 
 **锚点文件自动清理**：粘性阶段（1++/2/3）的锚点文件（`.1pp-projected`、`.2-search-planned`、`.3-dialogue-complete`）在 `exploration/` 内。迭代归档时随 exploration/ 一起移入 `archive/epoch-{N}/`，新 iteration 的 exploration/ 中无旧锚点，阶段检测不会出现跨轮次假阳性。
 
+**⛔ 归档操作警告**：bash glob `*` 不匹配以 `.` 开头的隐藏文件。避免使用 `for f in *; do mv "$f" ../archive/epoch-N/; done`——这会遗漏 `.1pp-projected` 等锚点文件。正确做法：
+```bash
+# 方法1：mv + shopt（推荐）
+shopt -s dotglob; mv exploration/* archive/epoch-N/; shopt -u dotglob
+
+# 方法2：移动 exploration/ 内容时显式列出隐藏文件
+mv exploration/* exploration/.1pp-projected exploration/.2-search-planned exploration/.3-dialogue-complete archive/epoch-N/ 2>/dev/null
+```
+归档后验证：`ls -la exploration/` ——除 `iteration-brief.md` 外不应有其他文件。
+
 ### 第三步：重开
 
 从 `exploration/iteration-brief.md` 读取已有知识，从阶段1开始跑完整的五阶段流程。
