@@ -12,6 +12,9 @@ depends_on:
   - "literature/research-gap.md"
   - "exploration/idea-log.md"
   - "exploration/concept-boundary-ledger.md"
+  - "exploration/optimization-notes.md"
+  - "exploration/roundtable-stage4.md"
+  - "exploration/roundtable-stage5.md"
 changelog:
   - version: 1.0
     date: "TEMPLATE_TIME"
@@ -314,6 +317,31 @@ lineage:
 **分析策略概述**：
 - 量化分析：[分析方法概述]
 - 质性分析：[分析方法概述]
+
+### research-designer 交接
+
+> 本节供 research-designer 启动时快速对账。不要替代上方正文；这里只列设计阶段必须继承的约束和仍开放的问题。
+
+| 项目 | 内容 | 来源 |
+|------|------|------|
+| 当前研究对象 | [最终研究对象] | 本文件“研究对象”节 / optimization-notes |
+| 主 RQ | [主研究问题] | 本文件“研究问题”节 |
+| 核心论点/假设 | [核心论点或假设] | 本文件“研究假设/论点”节 |
+| 承重概念 | [概念1(status), 概念2(status)...] | concept-boundary-ledger |
+| 已裁决弱点 | [阶段4/5圆桌已解决的问题] | roundtable-stage4/5 |
+| 仍开放风险 | [需要 research-designer 继续处理的问题] | optimization-notes / roundtable-stage5 |
+| 关联选题 | [project.json.related_topics] | project.json |
+
+**不得静默改变的内容**：
+- [如：研究对象、核心概念定义、认识论定位、已排除的理论传统]
+
+**允许设计阶段细化的内容**：
+- [如：样本/案例选择、操作步骤、效度威胁、数据来源、分析工具]
+
+**若设计阶段需要反写**：
+- 更新本文件对应节和 changelog
+- 若改变承重概念，先更新 `exploration/concept-boundary-ledger.md`
+- 若发现上游优化遗漏，追加到 `exploration/optimization-notes.md` 的“设计阶段反馈”
 
 ---
 

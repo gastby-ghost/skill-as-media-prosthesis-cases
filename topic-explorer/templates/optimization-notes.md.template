@@ -346,6 +346,22 @@ status: in_progress
 | [风险 2] | [高/中/低] | [高/中/低] | [如何缓解] | [...] |
 | [风险 3] | [高/中/低] | [高/中/低] | [如何缓解] | [...] |
 
+## 设计阶段反馈
+
+> research-designer 若在方法选择、文献校准、设计审查或操作化包中发现上游方案需要修订，追加到这里。若反馈改变研究对象或主 RQ，必须用户确认后再反写 proposal/ledger。
+
+### 反馈记录 TEMPLATE_TIME
+
+- **来源文件**：[design/research-plan.md / design/roundtable-design-review.md / design/operationalization/spec.md]
+- **反馈类型**：[研究对象 / RQ / 承重概念 / 方法 / 理论定位 / 可行性]
+- **发现的问题**：[设计阶段暴露的上游缺口]
+- **修订决策**：[接受 / 部分接受 / 拒绝 / 回到阶段4c / 回到阶段5]
+- **已同步文件**：
+  - [ ] `exploration/research-proposal.md`
+  - [ ] `exploration/concept-boundary-ledger.md`
+  - [ ] `design/research-plan.md`
+- **待确认**：[如无写“无”]
+
 ## 版本历史
 
 - **v1.0** ([时间])：原始选题 "[...]"

@@ -1,6 +1,6 @@
 ---
 name: topic-explorer
-description: 学术研究选题打磨系统，通过协作式批判对话探索和优化选题。使用场景：(1) 从模糊idea协作探索为有价值的研究问题，(2) 通过协作式批判对话优化选题，(3) 形成结构化研究方案，(4) 迭代选题（压缩已有信息为起点，从阶段1重新开始）。支持所有学科。触发命令：「选题探索 [想法]」「优化选题 [题目]」「继续选题」「迭代选题 [选题路径]」「迁移选题 [选题路径]」「盘查术语债务 [选题路径]」。调用关系：阶段1嵌入探索性圆桌，阶段2调用search-planner，阶段3调用paper-pipeline，阶段4嵌入验证性圆桌+攻核验证，阶段5嵌入方案审查圆桌，输出供topic-deepener和research-designer使用。引用 shared/roundtable-mechanism.md 和 shared/research-quality-gates.md。
+description: 学术研究选题打磨系统，通过协作式批判对话探索和优化选题。使用场景：(1) 从模糊idea协作探索为有价值的研究问题，(2) 通过协作式批判对话优化选题，(3) 形成结构化研究方案，(4) 迭代选题（压缩已有信息为起点，从阶段1重新开始），(5) 接收 research-designer 的设计阶段反馈并同步修订 proposal、concept-boundary-ledger、optimization-notes。支持所有学科。触发命令：「选题探索 [想法]」「优化选题 [题目]」「继续选题」「迭代选题 [选题路径]」「迁移选题 [选题路径]」「盘查术语债务 [选题路径]」「接收设计反馈 [选题路径]」。调用关系：阶段1嵌入探索性圆桌，阶段2调用search-planner，阶段3调用paper-pipeline，阶段4嵌入验证性圆桌+攻核验证，阶段5嵌入方案审查圆桌，输出完整 exploration dossier 供 research-designer 使用，并可接收 design 阶段反写。引用 shared/roundtable-mechanism.md 和 shared/research-quality-gates.md。
 ---
 
 # 选题探索与优化
@@ -12,7 +12,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 - **术语债务追踪**——小众概念不欠解释，欠的记债、该还的还；讨论中微解释（1-3句），关键节点清债务
 - **核心理念**：研究初始阶段依赖**好的直觉**，而非论文
 - **AI角色**：协作思考者，帮助用户发掘idea的最大价值
-- **最终输出**：`exploration/research-proposal.md`
+- **最终输出**：`exploration/research-proposal.md` + `exploration/concept-boundary-ledger.md` + `exploration/optimization-notes.md` + 阶段圆桌记录，作为 research-designer 的完整上游 dossier
 
 ## 触发命令
 
@@ -23,6 +23,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 迭代选题 [选题路径]    # 压缩现有信息为起点，从阶段1重新开始（统一迁移和迭代）
 讨论 [想法]            # 旁注圆桌：任意阶段随时开一个轻量级圆桌讨论想法
 盘查术语债务 [选题路径] # 扫描已有选题文件，抽取候选概念分级，建立 terminology-debt.md
+接收设计反馈 [选题路径] # 读取 design/ 产物，反写 exploration/ 上游产物
 ```
 
 ## 快速开始
@@ -84,6 +85,44 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 5. **理论贡献**：具体的——"将X从Y降尺度到Z"而非"提供了框架"
 
 其他节同样需要详细填充（文献综述含 @citekey 引用、方法含案例选择标准和操作化、局限性命名具体而非模板化）。模板见 `templates/research-proposal.md.template`。
+
+## research-designer 交接与回流
+
+### 交接原则
+
+阶段5结束时，`exploration/` 必须足以让 research-designer 不重新发明选题：
+
+- `research-proposal.md` 是当前方案权威，必须包含最终研究对象、RQ、论点/假设、理论定位、研究思路、可行性与局限。
+- `concept-boundary-ledger.md` 是承重概念定义权威，proposal 只放最终摘要。
+- `optimization-notes.md` 解释“为什么变成现在这样”，尤其是研究对象、RQ、理论框架和方法的关键调整。
+- `roundtable-stage4.md` / `roundtable-stage5.md` 保存已裁决弱点；后续设计阶段默认继承这些裁决。
+- `project.json.related_topics` 声明可供设计阶段操作化验证或应用端试测的关联选题。
+
+### 设计反馈回流
+
+当 research-designer 在方法选择、文献校准、设计审查或操作化包中发现上游方案需要修订时，topic-explorer 必须接收并归档，不得只让 `design/` 漂移：
+
+| 反馈类型 | topic-explorer 更新 |
+|---------|---------------------|
+| 研究对象/RQ/核心论点变化 | 更新 `research-proposal.md` 对应节 + changelog |
+| 承重概念定义、not-X、适用条件变化 | 更新 `concept-boundary-ledger.md`；proposal “核心概念边界”同步摘要 |
+| 方法框架被设计阶段推翻或细化 | 更新 proposal 第5节“研究思路” |
+| 发现选题优化遗漏的致命弱点 | `optimization-notes.md` 追加“设计阶段反馈”；重大时回到阶段4c/5 |
+| 操作化包形成稳定接口 | ledger 记录设计端定义，proposal 指向 `design/operationalization/` |
+
+反馈写入格式：
+
+```markdown
+## 设计阶段反馈（research-designer, YYYY-MM-DD）
+
+- **来源文件**：[design/research-plan.md / roundtable-design-review.md / operationalization/spec.md]
+- **反馈类型**：[RQ / 概念边界 / 方法 / 理论定位 / 可行性]
+- **需要修订的上游结论**：[...]
+- **修订内容**：[...]
+- **是否需要重开阶段**：[否 / 回阶段4c / 回阶段5 / 另开迭代]
+```
+
+若反馈会改变研究对象或主 RQ，必须让用户确认后再反写。
 
 ## 旁注圆桌（任意阶段可用）
 

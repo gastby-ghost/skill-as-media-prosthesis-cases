@@ -64,6 +64,14 @@ status: in_progress
 
 > 出处：research-proposal.md 核心概念边界节
 
+### 设计阶段反馈（research-designer）
+
+- **触发文件**: [design/research-plan.md / design/operationalization/spec.md / design/roundtable-design-review.md]
+- **设计端发现**: [操作化、方法选择或审查圆桌暴露的定义/边界问题]
+- **是否改变当前定义**: [否 / 是，说明改动]
+- **同步到 proposal**: [已同步 / 待同步 / 不需要]
+- **状态调整**: [保持 finalized / 回退 calibrated / 标记 revision_needed]
+
 ---
 
 ## 概念2：[概念名称]
@@ -106,6 +114,14 @@ status: in_progress
 - **局限性**: [...]
 
 > 出处：research-proposal.md 核心概念边界节
+
+### 设计阶段反馈（research-designer）
+
+- **触发文件**: [...]
+- **设计端发现**: [...]
+- **是否改变当前定义**: [...]
+- **同步到 proposal**: [...]
+- **状态调整**: [...]
 
 ---
 
