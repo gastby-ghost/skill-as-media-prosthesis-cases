@@ -64,7 +64,8 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 | `provisional_pending` | 阶段3/4 + ledger 有 provisional 项 | 进入 4a 前需逐条回访 |
 | `ledger_stale` | ledger hash ≠ .state.json 中的 ledger_hash | 概念已更新但文献对话可能过时 |
 | `pending_signals` | exploration/.signals/ 中有 status=pending | 有未处理跨选题信号 |
-| `awaiting_validation_plans` | 关联理论选题有 awaiting_validation 操作化方案 | 在其概念框架下工作，阶段3后试测 |
+| `legacy_operationalization_plans` | 关联理论选题仍只有旧 `operationalization-plan.md` | 先回 research-designer 迁移为操作化包 |
+| `awaiting_application_tests` | 关联理论选题有 `awaiting_application_test` 操作化包 | 加载 `spec.md` + `examples.md`，阶段3后试测 |
 
 ---
 

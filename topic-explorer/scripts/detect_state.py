@@ -247,7 +247,7 @@ def _check_pending_signals(topic_path: Path) -> list[dict]:
 def _check_operationalization_plans(
     topic_path: Path, project_json: Optional[dict]
 ) -> list[dict]:
-    """Check related_topics for theory topics with awaiting_validation operationalization plans."""
+    """Check related_topics for theory topics with operationalization packets awaiting application tests."""
     if not project_json:
         return []
     related = project_json.get("related_topics", [])
@@ -264,15 +264,24 @@ def _check_operationalization_plans(
         else:
             rt_full = Path(rt_path)
 
-        plan_file = rt_full / "design" / "operationalization-plan.md"
-        if not plan_file.exists():
+        spec_file = rt_full / "design" / "operationalization" / "spec.md"
+        examples_file = rt_full / "design" / "operationalization" / "examples.md"
+        legacy_file = rt_full / "design" / "operationalization-plan.md"
+        if not spec_file.exists():
+            if legacy_file.exists():
+                results.append({
+                    "topic_path": rt_path,
+                    "legacy_file": str(legacy_file.relative_to(repo_root.parent)),
+                    "status": "legacy_migration_required",
+                })
             continue
-        fm = _read_frontmatter(plan_file)
-        if fm.get("status") == "awaiting_validation":
+        fm = _read_frontmatter(spec_file)
+        if fm.get("status") == "awaiting_application_test":
             results.append({
                 "topic_path": rt_path,
-                "plan_file": str(plan_file.relative_to(repo_root.parent)),
-                "status": "awaiting_validation",
+                "spec_file": str(spec_file.relative_to(repo_root.parent)),
+                "examples_file": str(examples_file.relative_to(repo_root.parent)) if examples_file.exists() else None,
+                "status": "awaiting_application_test",
             })
 
     return results
@@ -362,21 +371,31 @@ def _layer2_modifiers(
             "signals": pending_signals,
         })
 
-    # --- Operationalization plans awaiting validation ---
+    # --- Operationalization packets awaiting application tests ---
     op_plans = _check_operationalization_plans(topic_path, project_json)
-    if op_plans:
+    legacy_plans = [p for p in op_plans if p.get("status") == "legacy_migration_required"]
+    active_packets = [p for p in op_plans if p.get("status") == "awaiting_application_test"]
+
+    if legacy_plans:
+        modifiers.append({
+            "type": "legacy_operationalization_plans",
+            "message": "关联理论选题仍使用旧的操作化单文件；先回 research-designer 迁移为操作化包，再做应用端试测。",
+            "plans": legacy_plans,
+        })
+
+    if active_packets:
         entry = {
-            "type": "awaiting_validation_plans",
-            "message": "关联理论选题有待验证的操作化方案，本轮将在其概念框架下工作。引用 shared/cross-topic-validation.md",
-            "plans": op_plans,
+            "type": "awaiting_application_tests",
+            "message": "关联理论选题有待应用端试测的操作化包，本轮将在其概念框架下工作。引用 shared/cross-topic-validation.md",
+            "plans": active_packets,
         }
         # Stage-specific follow-up actions (Claude should execute these)
         if "阶段3" in stage_label:
-            entry["follow_up"] = "阶段3完成后：选1-2个具体案例试测操作化方案"
+            entry["follow_up"] = "阶段3完成后：选1-2个具体案例试测操作化包（spec.md + examples.md）"
         elif "阶段5" in stage_label or "阶段4" in stage_label:
             entry["follow_up"] = (
                 "阶段5方案形成前：检查关联选题是否已产出 validation-feedback.md。"
-                "若否，提示'操作化方案尚未被检验，建议产出反馈后再形成方案'"
+                "若否，提示'操作化包尚未被检验，建议产出反馈后再形成方案'"
             )
         modifiers.append(entry)
 
