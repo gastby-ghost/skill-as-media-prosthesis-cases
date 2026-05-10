@@ -8,6 +8,7 @@ import hashlib
 import html
 import json
 import re
+import urllib.parse
 from pathlib import Path
 from typing import Any
 
@@ -46,6 +47,31 @@ def truncate(text: str, limit: int = 200) -> str:
     if len(text) <= limit:
         return text
     return text[: limit - 3] + "..."
+
+
+def _has_cjk(text: str) -> bool:
+    """检测文本是否包含 CJK 字符（用于判断英文/中文论文）。"""
+    for ch in text:
+        cp = ord(ch)
+        if (
+            0x4E00 <= cp <= 0x9FFF  # CJK Unified Ideographs
+            or 0x3400 <= cp <= 0x4DBF  # CJK Extension A
+            or 0x20000 <= cp <= 0x2A6DF  # CJK Extension B
+        ):
+            return True
+    return False
+
+
+def build_google_scholar_search_url(title: str) -> str:
+    """构建 Google Scholar 搜索链接。"""
+    encoded = urllib.parse.quote(title)
+    return f"https://scholar.google.com/scholar?q={encoded}"
+
+
+def build_bing_academic_search_url(title: str) -> str:
+    """构建 Bing 学术搜索链接。"""
+    encoded = urllib.parse.quote(title)
+    return f"https://www.bing.com/academic/search?q={encoded}"
 
 
 def paper_uid(title: str, url: str) -> str:
@@ -249,6 +275,19 @@ def render_rows(papers: list[dict[str, Any]]) -> str:
         else:
             row.append('<span class="download-link disabled">无链接</span>')
 
+        # 英文论文：添加 Google Scholar + Bing 学术检索按钮
+        if not _has_cjk(title):
+            scholar_url = html.escape(build_google_scholar_search_url(paper["title"]), quote=True)
+            bing_url = html.escape(build_bing_academic_search_url(paper["title"]), quote=True)
+            row.append(
+                '<div class="search-btns">'
+                f'<a href="{scholar_url}" target="_blank" rel="noopener noreferrer" '
+                f'class="search-btn scholar-btn" title="Google Scholar 检索">Scholar</a>'
+                f'<a href="{bing_url}" target="_blank" rel="noopener noreferrer" '
+                f'class="search-btn bing-btn" title="Bing 学术检索">Bing学术</a>'
+                '</div>'
+            )
+
         row.extend(["</td>", "</tr>"])
         rows.append("\n".join(row))
 
@@ -326,6 +365,14 @@ def build_html(input_path: Path, papers: list[dict[str, Any]]) -> str:
         .download-link {{ display: inline-block; padding: 8px 16px; background: #667eea; color: white; text-decoration: none; border-radius: 6px; font-size: 14px; font-weight: 600; }}
         .download-link.downloaded {{ background: #51cf66; }}
         .download-link.disabled {{ background: #adb5bd; cursor: not-allowed; }}
+        .search-btns {{ margin-top: 6px; display: flex; gap: 4px; flex-wrap: wrap; }}
+        .search-btn {{
+            display: inline-block; padding: 4px 8px; color: white; text-decoration: none;
+            border-radius: 4px; font-size: 11px; font-weight: 600; transition: all 0.2s;
+        }}
+        .search-btn:hover {{ filter: brightness(0.9); }}
+        .scholar-btn {{ background: #4285f4; }}
+        .bing-btn {{ background: #00897b; }}
         .initialized-badge {{ display: inline-block; padding: 4px 10px; background: #339af0; color: white; border-radius: 12px; font-size: 11px; font-weight: 600; margin-left: 6px; white-space: nowrap; }}
         .title-cell {{ max-width: 480px; }}
         .title {{ font-weight: 600; color: #333; margin-bottom: 5px; display: block; }}
