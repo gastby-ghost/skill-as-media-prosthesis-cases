@@ -406,99 +406,134 @@ def _layer2_modifiers(
 # Stage 3 entry check (transitional, included in output when stage 2 complete)
 # ---------------------------------------------------------------------------
 
-def _find_latest_search_summary(topic_path: Path) -> Optional[dict]:
-    """Find the most recent iter-{N} execution_summary.json in planning/temp/."""
-    temp_dir = topic_path / "planning" / "temp"
-    if not temp_dir.is_dir():
-        return None
-    # Find all iter-{N} dirs, pick the one with highest N
-    summaries = []
-    for entry in temp_dir.iterdir():
-        m = re.match(r"iter-(\d+)", entry.name)
-        if m and entry.is_dir():
-            summary_file = entry / "execution_summary.json"
-            if summary_file.exists():
-                summaries.append((int(m.group(1)), summary_file))
-    if not summaries:
-        return None
-    # Highest iteration number = most recent
-    summaries.sort(key=lambda x: x[0], reverse=True)
-    return _try_read_json(summaries[0][1])
-
-
 def _stage3_entry_check(topic_path: Path) -> Optional[dict]:
-    """Run stage 3 entry check when transitioning from stage 2."""
+    """Run stage 3 entry check when transitioning from stage 2.
+
+    Primary data source: planning/ingestion-registry.json (written by paper-pipeline _finalize()).
+    Fallback: filesystem scan if registry doesn't exist.
+    """
+    # Try ingestion registry first (authoritative source from paper-pipeline)
+    registry_path = topic_path / "planning" / "ingestion-registry.json"
+    registry = _try_read_json(registry_path)
+
+    if registry and registry.get("papers"):
+        return _stage3_check_from_registry(topic_path, registry)
+
+    # Fallback: no registry, do basic filesystem check
+    return _stage3_check_fallback(topic_path)
+
+
+def _stage3_check_from_registry(topic_path: Path, registry: dict) -> dict:
+    """Stage 3 check using the ingestion registry (preferred path)."""
+    papers = registry.get("papers", [])
+    total = len(papers)
+    phase4_done = registry.get("phase4_completed", False)
+
+    # Count paper states
+    with_content = sum(1 for p in papers if p.get("has_content_md"))
+    with_reference = sum(1 for p in papers if p.get("has_reference_md"))
+    with_summary = sum(1 for p in papers if p.get("has_summary_md"))
+    with_translation = sum(1 for p in papers if p.get("has_content_zh"))
+    kept = sum(1 for p in papers if p.get("curation") != "remove")
+
+    # Check literature/.state.json for Phase 4 context comparison
+    state_json = topic_path / "literature" / ".state.json"
+    state = _try_read_json(state_json)
+    state_count = state.get("total_materials_count", 0) if state else 0
+    new_materials = total > state_count
+
+    result = {
+        "materials_count": total,
+        "state_total_materials_count": state_count,
+        "new_materials_detected": new_materials,
+        "with_content_md": with_content,
+        "with_reference_md": with_reference,
+        "with_summary_md": with_summary,
+        "with_translation": with_translation,
+        "kept_papers": kept,
+        "phase4_completed": phase4_done,
+        "source": "ingestion-registry",
+    }
+
+    # Determine what phase paper-pipeline needs to run next
+    # (mirroring paper_pipeline._detect_next_phase logic)
+    if with_reference == 0:
+        result["recommendation"] = "enter_stage3"
+        result["message"] = (
+            f"入库 {total} 篇论文，尚无 reference.md，"
+            f"需运行 paper-pipeline（从 Phase 2 开始）"
+        )
+        result["blocking"] = False
+    elif with_summary < kept:
+        missing = kept - with_summary
+        result["recommendation"] = "enter_stage3"
+        result["message"] = (
+            f"入库 {total} 篇论文（保留 {kept} 篇），{missing} 篇缺少 summary.md，"
+            f"需运行 paper-pipeline Phase 3-4"
+        )
+        result["blocking"] = False
+    elif phase4_done and not new_materials:
+        result["recommendation"] = "no_new_content"
+        result["message"] = (
+            f"全部 {total} 篇论文已处理完毕，Phase 4 已完成。"
+            f"无需重跑 paper-pipeline。"
+        )
+        result["options"] = [
+            {"key": "B", "label": "跳过阶段3", "desc": "使用现有文献文件直接进入阶段4"},
+            {"key": "C", "label": "强制重跑 Phase 4", "desc": "概念框架已更新但论文未变时使用"},
+            {"key": "D", "label": "其他", "desc": "用户自定义"},
+        ]
+        result["blocking"] = False
+    elif phase4_done and new_materials:
+        result["recommendation"] = "enter_stage3"
+        result["message"] = (
+            f"入库 {total} 篇论文（新增 {total - state_count} 篇），"
+            f"Phase 4 需要重跑以包含新论文。运行 paper-pipeline Phase 4。"
+        )
+        result["blocking"] = False
+    else:
+        result["recommendation"] = "enter_stage3"
+        result["message"] = (
+            f"入库 {total} 篇论文（保留 {kept} 篇），"
+            f"Phase 4 尚未完成。运行 paper-pipeline Phase 4。"
+        )
+        result["blocking"] = False
+
+    return result
+
+
+def _stage3_check_fallback(topic_path: Path) -> dict:
+    """Fallback check when ingestion registry doesn't exist (filesystem scan)."""
     materials_count = _count_materials(topic_path)
     state_json = topic_path / "literature" / ".state.json"
     state = _try_read_json(state_json)
     state_count = state.get("total_materials_count", 0) if state else 0
-
-    # Check for PDFs in planning/articles/
-    articles_dir = topic_path / "planning" / "articles"
-    pdf_count = 0
-    if articles_dir.is_dir():
-        pdf_count = len(list(articles_dir.glob("*.pdf")))
-
-    # Check .2-search-planned for PDF download status
-    anchor_file = topic_path / "exploration" / ".2-search-planned"
-    anchor_pdf_status = None
-    if anchor_file.exists():
-        try:
-            text = anchor_file.read_text(encoding="utf-8")
-            m = re.search(r"PDF\s*下载状态[：:]\s*(.+)", text)
-            if m:
-                anchor_pdf_status = m.group(1).strip()
-        except Exception:
-            pass
-
-    # Check latest search iteration for articles found but not yet PDF'd
-    search_summary = _find_latest_search_summary(topic_path)
-    search_articles_total = 0
-    if search_summary:
-        search_articles_total = search_summary.get("articles", {}).get("total", 0)
-
     new_materials = materials_count > state_count
-    new_pdfs = pdf_count > 0
 
     result = {
         "materials_count": materials_count,
         "state_total_materials_count": state_count,
         "new_materials_detected": new_materials,
-        "pdfs_in_planning_articles": pdf_count,
-        "anchor_pdf_status": anchor_pdf_status,
-        "search_articles_total": search_articles_total,
+        "phase4_completed": (topic_path / "literature" / "literature-matrix.md").exists(),
+        "source": "filesystem-fallback",
     }
 
-    # Path 1: Search found papers → check PDF download status first
-    if search_articles_total > 0 and not new_pdfs:
-        result["recommendation"] = "pdf_download_required"
-        result["message"] = (
-            f"检索到 {search_articles_total} 篇论文但 PDF 未下载。"
-            f"请下载 PDF 到 planning/articles/ 后再继续。"
-            f"无法在 PDF 缺失时进入阶段3——缺失 PDF 的文献对话是不完整的，"
-            f"后续补 PDF 会导致 Phase 4 全量重跑，浪费 API 成本。"
-        )
-        result["blocking"] = True
-    elif search_articles_total > 0 and new_pdfs:
+    if new_materials:
         result["recommendation"] = "enter_stage3"
         result["message"] = (
-            f"检索到 {search_articles_total} 篇论文，{pdf_count} 个 PDF 已就绪。"
-            f"运行 paper-pipeline（全 Phase，一次性）"
+            f"materials/ 中有 {materials_count} 篇论文（新增 {materials_count - state_count} 篇）。"
+            f"未找到入库注册表，建议先运行 paper-pipeline 以生成注册表。"
         )
-    elif new_materials:
-        result["recommendation"] = "enter_stage3"
-        result["message"] = f"有新论文待处理（新增 {materials_count - state_count} 篇），进入阶段3"
-    elif new_pdfs:
-        result["recommendation"] = "enter_stage3"
-        result["message"] = f"planning/articles/ 中有 {pdf_count} 个新 PDF，进入阶段3（需先跑 stage A）"
+        result["blocking"] = False
     else:
         result["recommendation"] = "no_new_content"
-        result["message"] = "无新内容可处理"
+        result["message"] = "无新论文。未找到入库注册表，运行 paper-pipeline 将自动生成。"
         result["options"] = [
             {"key": "B", "label": "跳过阶段3", "desc": "使用现有文献文件直接进入阶段4"},
-            {"key": "C", "label": "强制重跑 stage-b-only", "desc": "概念框架已更新但论文未变时使用"},
-            {"key": "D", "label": "其他", "desc": "用户自定义"},
+            {"key": "C", "label": "强制重跑 Phase 4", "desc": "概念框架已更新但论文未变时使用"},
+            {"key": "D", "label": "运行 paper-pipeline", "desc": "生成注册表并重跑文献对话"},
         ]
+        result["blocking"] = False
 
     return result
 

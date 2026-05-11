@@ -82,7 +82,46 @@ def _extract_doi_from_md(content: str) -> str | None:
     return None
 
 
+def _registry_to_status(registry: dict, materials_dir: Path) -> dict[str, dict[str, Any]]:
+    """从入库注册表构建 materials 状态映射（替代文件系统扫描）。"""
+    status_map: dict[str, dict[str, Any]] = {}
+    for paper in registry.get("papers", []):
+        bibkey = paper.get("bibkey", "")
+        status_entry = {
+            "bibkey": bibkey,
+            "materials_path": f"materials/{bibkey}",
+            "has_content": paper.get("has_content_md", False),
+            "has_pdf": paper.get("has_pdf", False),
+            "has_metadata": True,
+        }
+        # Map by title
+        title = paper.get("title", "")
+        if title:
+            normalized = _normalize_title_for_match(title)
+            if normalized and normalized not in status_map:
+                status_map[normalized] = status_entry
+        # Map by DOI
+        doi = paper.get("doi", "")
+        if doi:
+            doi_key = f"doi:{doi.strip().lower()}"
+            if doi_key not in status_map:
+                status_map[doi_key] = status_entry
+    return status_map
+
+
 def build_materials_status(materials_dir: Path) -> dict[str, dict[str, Any]]:
+    """Build materials status map. Tries ingestion registry first, falls back to filesystem scan."""
+    # 优先从入库注册表读取
+    registry_path = materials_dir.parent / "planning" / "ingestion-registry.json"
+    if registry_path.exists():
+        try:
+            registry = json.loads(registry_path.read_text(encoding="utf-8"))
+            if registry.get("papers"):
+                return _registry_to_status(registry, materials_dir)
+        except Exception:
+            pass
+
+    # 回退：文件系统扫描
     status_map: dict[str, dict[str, Any]] = {}
     if not materials_dir.exists():
         return status_map
