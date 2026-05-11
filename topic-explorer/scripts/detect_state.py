@@ -440,17 +440,32 @@ def _stage3_check_from_registry(topic_path: Path, registry: dict) -> dict:
     state_json = topic_path / "literature" / ".state.json"
     state = _try_read_json(state_json)
     state_count = state.get("total_materials_count", 0) if state else 0
-    new_materials = total > state_count
+    processed_bibkeys = set(state.get("processed_bibkeys", [])) if state else set()
+
+    # Precise detection: compare kept bibkeys against Phase 4 processed bibkeys
+    kept_bibkeys = set(p["bibkey"] for p in papers if p.get("curation") != "remove")
+    if processed_bibkeys:
+        genuinely_new = kept_bibkeys - processed_bibkeys
+        excluded = processed_bibkeys - kept_bibkeys
+        new_materials = len(genuinely_new) > 0
+    else:
+        # Fallback: old state file without processed_bibkeys
+        genuinely_new = set()
+        excluded = set()
+        new_materials = total > state_count
 
     result = {
         "materials_count": total,
         "state_total_materials_count": state_count,
+        "kept_papers": kept,
+        "phase4_processed_count": len(processed_bibkeys) if processed_bibkeys else state_count,
+        "genuinely_new_count": len(genuinely_new) if processed_bibkeys else (total - state_count if new_materials else 0),
+        "excluded_count": len(excluded) if processed_bibkeys else 0,
         "new_materials_detected": new_materials,
         "with_content_md": with_content,
         "with_reference_md": with_reference,
         "with_summary_md": with_summary,
         "with_translation": with_translation,
-        "kept_papers": kept,
         "phase4_completed": phase4_done,
         "source": "ingestion-registry",
     }
@@ -474,10 +489,17 @@ def _stage3_check_from_registry(topic_path: Path, registry: dict) -> dict:
         result["blocking"] = False
     elif phase4_done and not new_materials:
         result["recommendation"] = "no_new_content"
-        result["message"] = (
-            f"全部 {total} 篇论文已处理完毕，Phase 4 已完成。"
-            f"无需重跑 paper-pipeline。"
-        )
+        if processed_bibkeys:
+            excluded_note = f"，{len(excluded)} 篇已从注册表移除" if excluded else ""
+            result["message"] = (
+                f"注册表 {total} 篇（保留 {kept} 篇），Phase 4 已处理 {len(processed_bibkeys)} 篇{excluded_note}。"
+                f"无需重跑 paper-pipeline。"
+            )
+        else:
+            result["message"] = (
+                f"全部 {total} 篇论文已处理完毕，Phase 4 已完成。"
+                f"无需重跑 paper-pipeline。"
+            )
         result["options"] = [
             {"key": "B", "label": "跳过阶段3", "desc": "使用现有文献文件直接进入阶段4"},
             {"key": "C", "label": "强制重跑 Phase 4", "desc": "概念框架已更新但论文未变时使用"},
@@ -486,10 +508,18 @@ def _stage3_check_from_registry(topic_path: Path, registry: dict) -> dict:
         result["blocking"] = False
     elif phase4_done and new_materials:
         result["recommendation"] = "enter_stage3"
-        result["message"] = (
-            f"入库 {total} 篇论文（新增 {total - state_count} 篇），"
-            f"Phase 4 需要重跑以包含新论文。运行 paper-pipeline Phase 4。"
-        )
+        if processed_bibkeys:
+            excluded_note = f"，{len(excluded)} 篇已从注册表移除" if excluded else ""
+            result["message"] = (
+                f"注册表 {total} 篇（保留 {kept} 篇），Phase 4 已处理 {len(processed_bibkeys)} 篇，"
+                f"新增 {len(genuinely_new)} 篇{excluded_note}。"
+                f"运行 paper-pipeline Phase 4。"
+            )
+        else:
+            result["message"] = (
+                f"入库 {total} 篇论文（新增 {total - state_count} 篇），"
+                f"Phase 4 需要重跑以包含新论文。运行 paper-pipeline Phase 4。"
+            )
         result["blocking"] = False
     else:
         result["recommendation"] = "enter_stage3"
