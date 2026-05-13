@@ -32,6 +32,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 每次进入首先运行状态检测脚本，然后根据输出的阶段信息确定下一步操作：
 
 ```bash
+# 以下命令假设 CWD 为项目根目录
 uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选题>
 ```
 
@@ -57,7 +58,7 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 | 4a. **验证性圆桌** | 多议题自由式圆桌 | `exploration/roundtable-stage4.md` | 中 | ①压力概览 ②逐向量自由式圆桌 ③覆盖检查；详见 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) |
 | 4b. **攻核验证** | 单点深层爆破核心前提 | （结果写入 optimization-notes） | 低 | 4a 完成后自动链式触发，三种结果路由 |
 | 4c. 选题优化 | 协作式讨论 | `exploration/optimization-notes.md` | **高** | **检查研究对象一致性 + 概念边界校准(calibrated)** |
-| 5. 方案形成 | 协作式讨论 | `exploration/research-proposal.md` | 中 | 定稿概念边界(finalized)；⚠️ 详细度要求见下方 |
+| 5. 方案形成 | 协作式讨论 | `exploration/research-proposal.md` | 中 | ⚠️ 进入前须通过 4c→5 质量门禁；定稿概念边界(finalized)；详细度要求见下方 |
 | 5+. **方案审查圆桌** | 多议题自由式圆桌 | `exploration/roundtable-stage5.md` | 中 | 触发条件：`research-proposal.md` 存在；详见 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) |
 
 ### 各阶段的目标与原因
@@ -74,18 +75,19 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 | **5. 方案形成** | 整合成完整研究方案 | 形成可执行的计划；为 research-designer 提供输入 |
 | **5+. 方案审查圆桌** | 多议题自由式圆桌，同4a模式 | 方案写完不等于方案可用；需要外部视角检验主轴聚焦等7个维度 |
 
+### 阶段4c→5 质量门禁
+
+进入阶段5前，Claude 必须检查 `optimization-notes.md` 的内容是否充分覆盖了圆桌和攻核中暴露的弱点：
+
+- 4a 验证性圆桌提出的每个议题是否都有对应的优化讨论或明确"不处理"的裁决？
+- 4b 攻核验证的结论是否被记录（通过/需修改/致命）？如需修改，对应的调整是否写入？
+- 研究对象、RQ、承重概念在优化后是否与 ledger 一致（ledger 状态应为 calibrated）？
+
+如果 optimization-notes 缺少以上内容——例如过短、缺少关键讨论、或攻核结论未体现——应**回退阶段4c 补充优化**，而非静默进入阶段5。这不是脚本能判断的，Claude 必须基于语义检查。
+
 ### ⚠️ 阶段5方案详细度要求
 
-研究方案必须达到 epoch-001/epoch-002 的详细级别。**方案不是骨架——是填了肉的可执行计划。**
-
-**理论框架节**（第四节）是方案核心，不能只罗列理论名称。必须包含：
-1. **理论定位**：理论来源（继承还是建构？为什么是这个而非其他？）
-2. **领域操作化**（最关键）：每个理论前提在研究对象域中对应什么可观察现象？不是说"在我要分析的案例中找什么"
-3. **与文献的理论对话**：继承什么/拒绝什么/补充什么。列出明确不使用的理论及理由。列出已规避的理论陷阱
-4. **认识论框架**（如知识声称非标准"假设检验"）：正面说清楚知识声称是什么
-5. **理论贡献**：具体的——"将X从Y降尺度到Z"而非"提供了框架"
-
-其他节同样需要详细填充（文献综述含 @citekey 引用、方法含案例选择标准和操作化、局限性命名具体而非模板化）。模板见 `templates/research-proposal.md.template`。
+研究方案必须达到 epoch-001/epoch-002 的详细级别。**方案不是骨架——是填了肉的可执行计划。** 理论框架节必须包含理论定位、领域操作化、理论对话、认识论框架、理论贡献五个要素；文献综述需含 @citekey 引用；方法需含案例选择标准和操作化；局限性需命名具体而非模板化。完整要求和各节详细规范见 `templates/research-proposal.md.template`。
 
 ## research-designer 交接与回流
 
@@ -169,62 +171,7 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 | `L3` | 研究对象、主 RQ、核心概念、主轴命题 | `revise_topic`，必须用户确认 |
 | `L4` | 已不是补充，而是新选题 | `split_project`，必须用户确认 |
 
-**模板**：优先使用 `templates/insight.md.template`。
-
-参考结构：
-
-```markdown
----
-id: insight-YYYYMMDD-N
-status: captured
-created: YYYY-MM-DD
-source: user_insight
-impact_level: unknown
-recommended_route: unknown
----
-
-# Insight
-
-## 1. Raw Idea
-
-> 用户原始想法
-
-## 2. Affected Surface
-
-- [ ] writing_expression
-- [ ] case_or_example
-- [ ] argument_structure
-- [ ] core_claim
-- [ ] concept_definition
-- [ ] research_object
-- [ ] research_question
-- [ ] method_design
-- [ ] evidence_base
-
-## 3. Impact Assessment
-
-| 维度 | 判断 |
-|------|------|
-| 是否改变研究对象 | no / possible / yes |
-| 是否改变主 RQ | no / possible / yes |
-| 是否改变核心命题 | no / possible / yes |
-| 是否改变方法设计 | no / possible / yes |
-| 是否需要补文献 | no / possible / yes |
-| 是否适合另立选题 | no / possible / yes |
-
-## 4. Route Decision
-
-- recommended_route: keep_as_note | revise_arguments | revise_design | revise_topic | refresh_literature | split_project
-- rationale:
-
-## 5. User Decision
-
-用户确认：
-
-## 6. Application Log
-
-最终影响文件：
-```
+**模板**：使用 `templates/insight.md.template`，包含 Raw Idea → Affected Surface → Impact Assessment → Route Decision → User Decision → Application Log 完整结构。
 
 **执行规则**：
 
@@ -301,52 +248,14 @@ recommended_route: unknown
 
 ### 术语债务追踪
 
-小众概念进入讨论时，**讨论中不打断，讨论后不遗忘，学习后持久化**。三层机制各司其职：
+小众概念进入讨论时，**讨论中不打断，讨论后不遗忘，学习后持久化**。三层机制详见 [05-interaction-patterns.md](references/05-interaction-patterns.md) 模式 9。
 
-| 层 | 场景 | 产出 | 详细度 |
-|---|---|---|---|
-| **L1 现场微解释** | 概念首次出现，嵌入对话 | 2-3 句：直觉 + 相关性 + 最短例子 | 够用即可，不求精确 |
-| **L2 术语债务清单** | 关键节点追加到 `exploration/terminology-debt.md` | 一行表格：概念名、等级(A/B)、原因 | 只记债，不展开 |
-| **L3 概念学习笔记** | 讨论后集中学习，写入 `concepts/<slug>.md` | 长文：完整章节 | 详尽，追求学明白 |
-
-**三层之间的详细度梯度**（AI 必须自觉遵守）：
-
-| 层级 | 解释深度 | 例子数量 | 允许不精确？ |
-|------|---------|---------|------------|
-| L1 | 直觉层面 | 1 个最短例子 | ✅ 允许 |
-| 用户追问时 | 直觉 + 简要学术定位 | 1 个具体例子 | ⚠️ 标注”待文献确认” |
-| L3 笔记 | 直觉 → 例子 → 学术定义 → 误解 → 近邻区别 → 选题影响 | 2+ 个（日常 + 贴近选题） | ❌ 不确定处必须标注 |
-
-**L1 格式**（嵌入对话，不打断）：
-```
-【概念微释】”二阶观察”：不是看对象本身，而是看”别人怎么看对象”。
-例：研究”算法偏见”时，不直接分析算法，而是分析公众如何谈论算法偏见。
-和我们相关：研究可能从”技术是什么”转向”人们如何理解技术”。先记为待展开。
-```
-
-**L2 债务清单**（`exploration/terminology-debt.md`）：
-- 等级 A = 不懂无法判断选题方向 / B = 影响讨论但非主轴 / C = 背景术语（不入清单）
-- 所有入清单的概念（A+B），讨论后默认写入 L3 笔记
-- 末尾含”下次讨论提醒”
-
-**L3 学习笔记**（`concepts/<slug>.md`，模板 `templates/concept-learning-note.md.template`）：
-- 定位：”我们在这次选题中怎样遇到并理解了它”，不是百科
-- 章节：遇到背景 → 直觉理解 → 例子（2+个）→ 学术定义 → 常见误解 → 近邻区别 → 选题影响 → 使用边界 → 参考
-- 详细度：必须比对话中的任何解释都更完整；对话中没展开的在此补全
-
-**学习时间——每次 L2 记债后主动提议**（详见 [05-interaction-patterns.md](references/05-interaction-patterns.md) 模式 9）：
-```
-本轮新增 X 个术语债务（A 级 Y 个，B 级 Z 个）。
-A. 进入学习时间——逐个写笔记
-B. 先继续，积累后一起学
-C. 暂不学，债务保留（下次继续选题时 pending 项会自动提醒）
-```
-选 A 时按 A→B 顺序逐概念处理：对话中详解 → 确认理解 → 写入文件 → debt 状态更新为 `note-written`。
-
-**与 concept-boundary-ledger 的分工**：
-- Ledger → “本研究怎么界定和使用该概念”（研究工具）
-- Debt → “哪些概念用户还没理解”（学习追踪）
-- Note → “这个概念本身怎样学懂”（教学工具）
+- **L1 现场微解释**：概念首次出现时嵌入 2-3 句微解释（直觉 + 相关性 + 最短例子），不打断讨论
+- **L2 术语债务清单**：关键节点追加到 `exploration/terminology-debt.md`（等级 A=不懂无法判断选题方向 / B=影响讨论但非主轴），一行表格只记债不展开
+- **L3 概念学习笔记**：讨论后集中学习，写入 `concepts/<slug>.md`（模板 `templates/concept-learning-note.md.template`），详尽追求学明白
+- **详细度梯度**：L1 直觉层面（1 个例子，允许不精确）→ 用户追问时补充学术定位（标注”待文献确认”）→ L3 达到完整学术理解（2+ 例子，不确定处必须标注）
+- **学习时间**：每次 L2 记债后主动提议（A. 现在学 / B. 积累后学 / C. 暂不学），选 A 时按 A→B 顺序逐概念处理
+- **与 ledger 的分工**：Ledger = 研究工具（怎么界定概念），Debt = 学习追踪（哪些还没理解），Note = 教学工具（怎样学懂）
 
 **已有选题迁移**：`盘查术语债务 [选题路径]` 命令，或 `继续选题` 时自动触发。扫描 exploration/ 抽取 → 分级 → 建表。
 
@@ -416,23 +325,7 @@ C. 暂不学，债务保留（下次继续选题时 pending 项会自动提醒�
 
 ## 全局素材库投影（阶段1++ / 阶段4可选）
 
-阶段1+ 圆桌完成后自动触发：
-
-1. **Claude 生成 `topic-fingerprint.yaml`**（full 档，按 `shared/schemas/topic-fingerprint-schema.yaml`，novelty 区分 original/established）
-2. **运行 build_library_prior**：`PYTHONPATH=.claude/skills uv run python -m shared.scripts.build_library_prior topics/<选题>`
-3. **展示匹配结果** → 用户确认导入清单
-4. **运行 stage_one_plus_plus**：`PYTHONPATH=.claude/skills uv run python -m shared.scripts.stage_one_plus_plus topics/<选题>`（迭代场景加 `--skip-if-no-new`）
-5. **写锚点文件** `exploration/.1pp-projected`
-
-### 阶段4可选：重写 fingerprint
-
-如果文献对话后研究问题明显变化，可重写 fingerprint（tier 保持 full），重新 build_library_prior。
-
-### 检查新鲜度
-
-```bash
-PYTHONPATH=.claude/skills uv run python -m shared.scripts.check_prior_freshness topics/<选题>
-```
+阶段1+ 圆桌完成后自动触发：Claude 生成 fingerprint → `build_library_prior` 匹配全局库 → 用户确认导入清单 → `stage_one_plus_plus` 执行投影 → 写锚点 `.1pp-projected`。阶段4 可选题变化后重写 fingerprint 重建投影。完整流程、脚本参数和新鲜度检查详见 [10-global-library-projection.md](references/10-global-library-projection.md)。
 
 ### 锚点文件写入规范（阶段1++/2/3 强制）：
 
@@ -461,6 +354,8 @@ PYTHONPATH=.claude/skills uv run python -m shared.scripts.check_prior_freshness 
 | 迭代机制 | 压缩→归档→重开 | [09-iteration.md](references/09-iteration.md) | 中 |
 | 概念边界迁移 | 全量数据→重走四问 | [08-concept-ledger-migration.md](references/08-concept-ledger-migration.md) | - |
 | 跨选题信号 | 信号写入与接收协议 | [12-cross-topic-signals.md](references/12-cross-topic-signals.md) | - |
+| 全局库投影 | 脚本调用与参数详解 | [10-global-library-projection.md](references/10-global-library-projection.md) | 低 |
+| 多 LLM 协作 | 角色配置与执行器 | [11-collab-execution.md](references/11-collab-execution.md) | 中 |
 
 ## 协作 Skills
 
@@ -502,7 +397,7 @@ PYTHONPATH=.claude/skills uv run python -m shared.scripts.check_prior_freshness 
 
 ### 可选模式：多 LLM 协作（collab）
 
-当用户明确要求"调用多个模型"时，可使用多 LLM 协作模式，调用外部 LLM（GPT-4o/Gemini/DeepSeek 等）扮演不同角色。
+当用户明确要求"调用多个模型"时，可使用多 LLM 协作模式，调用外部 LLM（GPT-4o/Gemini/DeepSeek 等）扮演不同角色。角色 prompt 配置见 `prompts/roles/`。
 
 **启用条件**：仅在用户明确要求时使用，不作为默认模式。
 

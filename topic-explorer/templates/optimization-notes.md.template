@@ -50,6 +50,25 @@ status: in_progress
 
 ---
 
+## 关键决策影响追踪
+
+> 记录优化过程中每个关键决策影响了哪些文件，便于跨文件审查时快速定位。
+
+| 决策 | 影响的 exploration/ 文件 | 变更摘要 | 用户确认 |
+|------|------------------------|----------|----------|
+| 研究对象从 X 调整为 Y | proposal.md, ledger.md | [摘要] | ✅ |
+| 主 RQ 重构 | proposal.md | [摘要] | ✅ |
+| 理论框架更换 | proposal.md, ledger.md | [摘要] | ✅ |
+| [决策 4] | [影响文件] | [摘要] | [ ] |
+
+### 需同步更新的下游文件（供 research-designer 参考）
+
+- [ ] `research-proposal.md` — [待更新内容]
+- [ ] `concept-boundary-ledger.md` — [待更新内容]
+- [ ] [其他文件] — [待更新内容]
+
+---
+
 ## 概念边界校准
 
 > 基于 literature/ 文献对话结果和 roundtable-stage4 验证性圆桌发现，校准承重概念边界。

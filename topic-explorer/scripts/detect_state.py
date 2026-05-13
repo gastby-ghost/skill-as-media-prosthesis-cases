@@ -134,8 +134,12 @@ _STAGE_CHECKS = [
 ]
 
 
-def _check_idea_log_decision(topic_path: Path) -> bool:
-    """Check if idea-log.md has '最终决定' section indicating continue/found direction."""
+def _check_idea_log_has_decision(topic_path: Path) -> bool:
+    """Check if idea-log.md has '最终决定' section (deterministic check only).
+
+    Only checks section EXISTENCE. Interpreting WHAT the decision says
+    (continue/pause/abandon) is a semantic judgment left to Claude.
+    """
     idea_log = topic_path / "exploration" / "idea-log.md"
     if not idea_log.exists():
         return False
@@ -144,18 +148,7 @@ def _check_idea_log_decision(topic_path: Path) -> bool:
     except Exception:
         return False
     section = _find_section(text, "最终决定")
-    if section is None:
-        return False
-    # Positive signals: user decided to continue or found a direction
-    if "继续探索" in section:
-        return True
-    if "找到" in section and "方向" in section:
-        return True
-    # Negative signal: explicitly paused/abandoned
-    if "暂时放下" in section or "放下" in section:
-        return False
-    # Default: if section exists but no clear signal, treat as undecided
-    return False
+    return section is not None
 
 
 def _layer1_determine(topic_path: Path) -> dict:
@@ -170,12 +163,12 @@ def _layer1_determine(topic_path: Path) -> dict:
                 "next_action": next_action,
             }
 
-    # Check: idea-log.md with decision to continue
-    if _check_idea_log_decision(topic_path):
+    # Check: idea-log.md with decision section exists
+    if _check_idea_log_has_decision(topic_path):
         return {
             "current_stage": "阶段1 完成",
-            "evidence_file": "exploration/idea-log.md（最终决定=继续探索）",
-            "next_action": "触发 1+ 探索性圆桌",
+            "evidence_file": "exploration/idea-log.md（最终决定已记录，Claude 需确认决定内容）",
+            "next_action": "Claude 读取最终决定内容 → 继续探索则触发 1+ 圆桌，否则按决定处理",
         }
 
     # Nothing matches → new topic
@@ -207,15 +200,19 @@ def _count_materials(topic_path: Path) -> int:
 
 
 def _ledger_provisional_count(ledger_path: Path) -> int:
-    """Count concepts still in 'provisional' status in the ledger."""
+    """Count concepts still in 'provisional' status in the ledger.
+
+    Uses regex matching — deterministic count of pattern matches.
+    Note: may overcount if entries contain changelog text like
+    'provisional → calibrated'. Claude should cross-check high counts
+    against actual ledger content.
+    """
     if not ledger_path.exists():
         return 0
     try:
         text = ledger_path.read_text(encoding="utf-8")
     except Exception:
         return 0
-    # Match patterns like "**状态**: provisional" or "**状态**：provisional"
-    # or "**当前状态**：provisional"
     count = 0
     for pattern in [
         r"\*\*状态\*?\*?\s*[:：]\s*provisional",
