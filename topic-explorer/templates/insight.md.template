@@ -1,0 +1,50 @@
+---
+id: insight-YYYYMMDD-N
+status: captured
+created: YYYY-MM-DD
+source: user_insight
+impact_level: unknown
+recommended_route: unknown
+---
+
+# Insight
+
+## 1. Raw Idea
+
+> 用户原始想法
+
+## 2. Affected Surface
+
+- [ ] writing_expression
+- [ ] case_or_example
+- [ ] argument_structure
+- [ ] core_claim
+- [ ] concept_definition
+- [ ] research_object
+- [ ] research_question
+- [ ] method_design
+- [ ] evidence_base
+
+## 3. Impact Assessment
+
+| 维度 | 判断 |
+|------|------|
+| 是否改变研究对象 | no / possible / yes |
+| 是否改变主 RQ | no / possible / yes |
+| 是否改变核心命题 | no / possible / yes |
+| 是否改变方法设计 | no / possible / yes |
+| 是否需要补文献 | no / possible / yes |
+| 是否适合另立选题 | no / possible / yes |
+
+## 4. Route Decision
+
+- recommended_route: keep_as_note | revise_arguments | revise_design | revise_topic | refresh_literature | split_project
+- rationale:
+
+## 5. User Decision
+
+用户确认：
+
+## 6. Application Log
+
+最终影响文件：
