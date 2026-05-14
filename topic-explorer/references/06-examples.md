@@ -542,21 +542,15 @@ Skill: 【阶段检测】execution
 | 2026-02-15T10:00:00Z | 研究设计完成 | design | `design/research-plan.md` |
 | 2026-03-15T16:00:00Z | 研究问题修订 | exploration | `exploration/research-proposal.md` (v3.0) |
 ```
-### epochs/ 的阶段划分
+### archive/ 的迭代归档
 
 ```
-.growth/epochs/
-├── epoch-001-exploration.md
-│   └── 2026-02-01 ~ 2026-02-08 | 从idea到研究方案（v1.0 → v1.1）
-├── epoch-002-planning.md
-│   └── 2026-02-01 ~ 2026-02-05 | 文献检索与对话
-├── epoch-003-design.md
-│   └── 2026-02-08 ~ 2026-02-15 | 研究设计与初次执行
-└── epoch-004-execution.md
-    └── 2026-02-15 ~ 2026-03-15 | 研究迭代与转向
+archive/
+├── epoch-1/exploration/
+│   └── 第一轮选题探索产出
+├── epoch-2/exploration/
+│   └── 第二轮选题探索产出
 ```
-
-### mutations/ 的变更记录
 
 ```
 .growth/mutations/
@@ -572,13 +566,13 @@ Skill: 【阶段检测】execution
 
 ### 协作式对话特点
 
-1. **始终提供选项** - A/B/C 模式
+1. **始终提供选项** - 协作式选择模式
 2. **AI 自我批判** - 给建议时说明局限
 3. **鼓励迭代** - 随时可以回退调整
 4. **跳跃式工作** - 不强制线性流程
 5. **上下文感知** - 自动加载相关文件
 6. **阶段感知** - 根据所处阶段调整策略
-7. **历史意识** - 通过 `.growth/` 了解演化
+7. **历史意识** - 通过 archive/ 和 exploration/ 了解演化
 
 ### 典型交互模式
 
