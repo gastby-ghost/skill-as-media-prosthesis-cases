@@ -11,14 +11,14 @@ topic-explorer 使用的模板文件位于 `templates/` 目录。
 | `optimization-notes.md.template` | `exploration/optimization-notes.md` | 选题优化讨论记录；接收 design 阶段反馈 |
 | `concept-boundary-ledger.md.template` | `exploration/concept-boundary-ledger.md` | 承重概念边界账本；接收操作化/设计审查反馈 |
 | `project.json.template` | `project.json` | 项目元数据 |
-| `timeline.md.template` | `.growth/timeline.md` | 项目时间线 |
+| `timeline.md.template` | `exploration/iteration-brief.md` | 迭代知识锚点（项目时间线不再单独维护） |
 
 ## 历史记录模板
 
 | 模板文件 | 输出位置 | 用途 |
 |----------|----------|------|
-| `epoch-template.md.template` | `.growth/epochs/` | 时代划分记录 |
-| `mutation-template.md.template` | `.growth/mutations/` | 变更记录 |
+| `epoch-template.md.template` | `archive/epoch-{N}/` | 迭代轮次归档（由迭代流程自动处理） |
+| `mutation-template.md.template` | 已废弃 | 变更记录已整合到 optimization-notes.md |
 
 ## 使用方式
 

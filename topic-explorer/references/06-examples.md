@@ -19,7 +19,7 @@
 
 ## 示例 1：从零开始的完整流程（新架构）
 
-**场景**：用户对"技术对教育的影响"感兴趣，从 idea 到研究方案的完整流程，展示完整的上下文加载和 `.growth/` 维护。
+**场景**：用户对"技术对教育的影响"感兴趣，从 idea 到研究方案的完整流程，展示完整的上下文加载。
 
 ### 初始化
 
@@ -35,9 +35,6 @@ Skill：【检测项目状态】
      【正在初始化...】
 
      ✓ 创建目录：topics/技术对教育的影响/
-     ✓ 初始化 .growth/ 文件夹
-     ✓ 创建 timeline.md
-     ✓ 创建 epochs/ 和 mutations/
      ✓ 初始化 project.json
 
      【添加时间线记录】
@@ -78,7 +75,7 @@ Skill：【上下文加载】
 
      正在按优先级加载项目上下文...
      ✓ exploration/idea-log.md
-     ✓ .growth/timeline.md
+     ✓ exploration/idea-log.md
      ✓ project.json
 
      【当前项目状态】
@@ -530,26 +527,21 @@ Skill: 【阶段检测】execution
 
 ## 示例 4：完整的历史维护
 
-**场景**：展示 `.growth/` 文件夹如何记录项目演化。
+**场景**：展示项目演化历史的记录方式。
 
-### timeline.md 的累积记录
+### 项目演化历史
 
-```markdown
-# Timeline: 项目时间线
+项目文件按阶段生成，演化历史记录在 archive/ 和 exploration/ 中：
 
-| 时间戳 | 事件 | 阶段 | 详细说明 | 关联文件 |
-|--------|------|------|----------|----------|
-| 2026-02-01T10:00:00Z | 选题创建 | exploration | 从模糊idea出发 | `exploration/idea-log.md` |
-| 2026-02-01T11:00:00Z | 检索方向生成 | planning | 调用 search-planner | `planning/search-strategy-v1.md` |
-| 2026-02-03T14:00:00Z | 素材库导入 | planning | 导入 15 篇素材 | `assets/materials/` |
-| 2026-02-05T10:00:00Z | 文献对话完成 | literature | 发现研究空白 | `literature/research-gap.md` |
-| 2026-02-08T09:00:00Z | 研究问题调整 | exploration | 选题优化 | `exploration/research-proposal.md` (v1.1) |
-| 2026-02-15T10:00:00Z | 研究设计完成 | design | 基于文献优化方案 | `design/research-plan.md` |
-| 2026-03-01T10:00:00Z | 迭代转向 | execution | 基于数据调整 | `execution/iteration-history.md` |
-| 2026-03-15T16:00:00Z | 研究问题修订 | execution | 修订研究问题 | `exploration/research-proposal.md` (v3.0) |
-| 2026-04-01T10:30:00Z | 论证生成 | output | 整合研究成果 | `output/arguments.yaml` |
+| 时间戳 | 事件 | 阶段 | 关联文件 |
+|--------|------|------|----------|
+| 2026-02-01T10:00:00Z | 选题创建 | exploration | `exploration/idea-log.md` |
+| 2026-02-01T11:00:00Z | 检索方向生成 | planning | `planning/search-strategy-v1.md` |
+| 2026-02-05T10:00:00Z | 文献对话完成 | literature | `literature/research-gap.md` |
+| 2026-02-08T09:00:00Z | 研究问题调整 | exploration | `exploration/research-proposal.md` (v1.1) |
+| 2026-02-15T10:00:00Z | 研究设计完成 | design | `design/research-plan.md` |
+| 2026-03-15T16:00:00Z | 研究问题修订 | exploration | `exploration/research-proposal.md` (v3.0) |
 ```
-
 ### epochs/ 的阶段划分
 
 ```

@@ -29,7 +29,12 @@ from typing import Any, Optional
 # ---------------------------------------------------------------------------
 
 def _read_frontmatter(filepath: Path) -> dict[str, str]:
-    """Read YAML-like frontmatter from a markdown file (between --- fences)."""
+    """Read YAML-like frontmatter from a markdown file (between --- fences).
+
+    Note: Uses simple colon-split parsing, not full YAML. Adequate for flat
+    key:value frontmatter but will not handle nested structures or special
+    characters. If frontmatter becomes complex, migrate to yaml.safe_load.
+    """
     try:
         text = filepath.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
@@ -203,9 +208,12 @@ def _ledger_provisional_count(ledger_path: Path) -> int:
     """Count concepts still in 'provisional' status in the ledger.
 
     Uses regex matching — deterministic count of pattern matches.
-    Note: may overcount if entries contain changelog text like
-    'provisional → calibrated'. Claude should cross-check high counts
-    against actual ledger content.
+    Note: may overcount due to:
+    - Changelog text like 'provisional → calibrated' or 'provisional → search-informed'
+    - Discussion of provisional items in roundtable summaries
+    - Comparison tables showing status transitions (e.g. | concept | provisional | ... | calibrated |)
+    Claude should cross-check counts > 2 against actual ledger content,
+    specifically counting only the current-status field of each concept entry.
     """
     if not ledger_path.exists():
         return 0
@@ -385,15 +393,8 @@ def _layer2_modifiers(
             "type": "awaiting_application_tests",
             "message": "关联理论选题有待应用端试测的操作化包，本轮将在其概念框架下工作。引用 shared/cross-topic-validation.md",
             "plans": active_packets,
+            "stage": stage_label,
         }
-        # Stage-specific follow-up actions (Claude should execute these)
-        if "阶段3" in stage_label:
-            entry["follow_up"] = "阶段3完成后：选1-2个具体案例试测操作化包（spec.md + examples.md）"
-        elif "阶段5" in stage_label or "阶段4" in stage_label:
-            entry["follow_up"] = (
-                "阶段5方案形成前：检查关联选题是否已产出 validation-feedback.md。"
-                "若否，提示'操作化包尚未被检验，建议产出反馈后再形成方案'"
-            )
         modifiers.append(entry)
 
     return modifiers

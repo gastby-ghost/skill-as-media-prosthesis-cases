@@ -89,6 +89,18 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 
 研究方案必须达到 epoch-001/epoch-002 的详细级别。**方案不是骨架——是填了肉的可执行计划。** 理论框架节必须包含理论定位、领域操作化、理论对话、认识论框架、理论贡献五个要素；文献综述需含 @citekey 引用；方法需含案例选择标准和操作化；局限性需命名具体而非模板化。完整要求和各节详细规范见 `templates/research-proposal.md.template`。
 
+### ⚠️ 阶段5审查摘要
+
+方案形成后，AI 必须在 `research-proposal.md` 开头（frontmatter 之后、正文之前）生成审查摘要，放在 `<!-- REVIEW_SUMMARY -->` 和 `<!-- /REVIEW_SUMMARY -->` 标记之间。摘要列出需要用户确认的关键决策，每项附带方案中的选择、备选方案和已知风险：
+
+1. **研究对象**：当前选择 + 考虑过但未选的备选 + 已知风险
+2. **研究问题（RQ）**：主 RQ + 考虑过的替代表述 + 已知风险
+3. **核心论点/假设**：当前表述 + 考虑过的替代 + 已知风险
+4. **理论定位**：采用的理论框架 + 考虑过但未用的传统 + 已知风险
+5. **方法路线**：当前方法 + 考虑过的替代方法 + 已知风险
+
+摘要不是替代正文——是帮用户在通读全文前先定位需要裁决的关键节点。
+
 ## research-designer 交接与回流
 
 ### 交接原则
@@ -207,7 +219,7 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 
 **上下文加载**：关键节点自动加载关联选题（最多2个文件/选题：proposal/idea-log + research-gap，只读）。每个阶段开始处生成"关联选题感知摘要"。各阶段加载策略见「上下文加载策略」节。
 
-**跨选题信号**：当讨论可能影响关联选题的概念时，写入 `exploration/.signals/` 传递洞察。写入端在自然完成点询问（阶段1+圆桌收尾/4a每轮小结/4b攻核结果/4c概念校准），接收端在状态检测 Layer 2 提示处理（接受/拒绝/讨论）。决定权属于接收方。完整协议见 [12-cross-topic-signals.md](references/12-cross-topic-signals.md)。
+**跨选题信号**：当讨论可能影响关联选题的概念时，写入 `exploration/.signals/` 传递洞察。写入端在自然完成点询问（阶段1+圆桌收尾/4a每轮小结/4b攻核结果/4c概念校准），接收端在状态检测 Layer 2 提示处理（接受/拒绝/讨论），信号不改变阶段判定，但在圆桌阶段（1+、4a、5+）作为额外议题引入。决定权属于接收方。完整协议见 [12-cross-topic-signals.md](references/12-cross-topic-signals.md)。
 
 ### 研究对象一致性原则
 
@@ -264,20 +276,19 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 阶段2完成进入阶段3前，脚本 `stage3_entry_check` 输出论文增量检测结果。关键规则：
 
 - **PDF 下载门禁**：本轮检索有新结果但 PDF 未下载 → ⛔ 禁止进入 Phase 4。正确顺序：全部 PDF → Phase 1-3 → 全部论文就绪 → Phase 4 一次性完成
-- **无新内容时的选项**：B.跳过阶段3 / C.强制重跑 stage-b-only / D.其他
+- **无新内容时的选项**：B. 跳过阶段3，直接进入阶段4 / C. 强制重跑 Phase 4（概念框架已更新但论文未变时使用） / D. 自定义（有新论文时默认为 A. 进入阶段3）
 - **迭代关系**：迭代后 literature/ 保留但锚点已归档，检查以 materials/ 实际论文数为准
+- **阶段1++ 未执行的 fallback**：如无 fingerprint，search-planner 自动退化为基于 RQ 和核心概念的标准检索——阶段2 正常进行，无需 topic-explorer 特殊处理。
 
-## 学科范围与评估标准
+### 阶段1断点续传上下文恢复
 
-| 学科类型 | 框架 | PASS标准 |
-|----------|------|----------|
-| 自然科学 | SCIENTIFIC | 总分≥75，各维度≥70 |
-| 工程技术 | PRACTICAL | 总分≥75，各维度≥70 |
-| 社会科学 | SCHOLAR（实证） | 总分≥75，各维度≥70 |
-| 人文学科 | SCHOLAR（阐释） | 总分≥70，各维度≥70 |
-| 跨学科 | 混合框架 | 视主学科 |
+用户断点回来继续阶段1时，AI 应先输出三段式轻量摘要，而非让用户从 idea-log 中自行找回上下文：
 
-**详细原则**：见 [references/02-principles.md](references/02-principles.md)
+1. **上次讨论到了哪**：当前的研究对象、RQ 草案、核心概念 provisional 边界
+2. **当前未解决的问题**：待裁决的选项、待讨论的方向
+3. **下一步建议**：推荐的讨论方向（可多个，用户选择）
+
+**详细原则**（含学科特定 PASS 标准）：见 [references/02-principles.md](references/02-principles.md)
 
 ## 输出文件
 
@@ -301,27 +312,6 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 | `exploration/roundtable-stage5.md` | 5+ | 方案审查圆桌记录 |
 | `exploration/side-note-{N}.md` | 旁注 | 旁注圆桌记录（不推进阶段） |
 | `exploration/insights/insight-{YYYYMMDD}-{N}.md` | 晚到想法 | 新想法影响分级与路由记录（不推进阶段） |
-
-### 为什么要输出这些文件
-
-| 文件 | 为什么需要 |
-|------|-----------|
-| `idea-log.md` | 记录探索历程，方便回溯和续接；防止重复讨论 |
-| `concept-boundary-ledger.md` | 单一事实来源，跨阶段追踪概念边界演化；防止"对象稳定但概念未稳"的假稳定 |
-| `terminology-debt.md` | 追踪"哪些概念用户还没理解"，防止 AI 在模糊地基上推进讨论 |
-| `concepts/` | 保存概念学习笔记（仅当债务需要偿还时），是讨论的学习痕迹而非百科 |
-| `search-strategy.md` | 指导检索执行，避免盲目检索；支持迭代优化 |
-| `literature-matrix.md` | 系统整理文献，发现研究空白和对话位置 |
-| `research-gap.md` | 明确创新点，确保研究有价值 |
-| `conversation-position.md` | 定位研究与文献的关系，确保理论对话 |
-| `optimization-notes.md` | 记录优化决策和理由，防止选题与文献脱节 |
-| `research-proposal.md` | 形成完整方案，为后续 research-designer 提供输入 |
-| `insights/` | 保存晚到想法的影响评估，避免直接污染主线文件，也避免有价值想法被旁注化后遗忘 |
-| `roundtable-stage1.md` | 圆桌洞见供 search-planner 和 paper-pipeline 消费 |
-| `roundtable-stage4.md` | 验证性圆桌洞见供 search-planner 和 paper-pipeline 消费 |
-| `reading-guide.md` | 帮助用户确定阅读优先级，验证 AI 分析 |
-| `roundtable-stage5.md` | 方案审查圆桌记录，供 research-designer 消费 |
-| `.1pp-projected` / `.2-search-planned` / `.3-dialogue-complete` | 锚点文件：粘性阶段完成证据。迭代时随 exploration/ 归档，保证检测不使用跨轮次陈旧证据 |
 
 ## 全局素材库投影（阶段1++ / 阶段4可选）
 
@@ -348,7 +338,7 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 | 阶段4 | 选题优化 | 见阶段1文档（协作模式） | **高** |
 | 阶段5 | 方案形成 | [04-templates.md](references/04-templates.md) | 中 |
 | 原则框架 | 选题原则 | [02-principles.md](references/02-principles.md) | - |
-| 交互模式 | A/B/C 选项 | [05-interaction-patterns.md](references/05-interaction-patterns.md) | - |
+| 交互模式 | 上下文感知+阶段感知 | [05-interaction-patterns.md](references/05-interaction-patterns.md) | - |
 | 完整示例 | 工作流程 | [06-examples.md](references/06-examples.md) | - |
 | 迁移模式 | Normalizer | [07-legacy-migration.md](references/07-legacy-migration.md) | 中 |
 | 迭代机制 | 压缩→归档→重开 | [09-iteration.md](references/09-iteration.md) | 中 |
@@ -361,7 +351,7 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 
 - **调用**: search-planner (阶段2)、paper-pipeline (阶段3)
 - **引用**: [roundtable-mechanism.md](../shared/roundtable-mechanism.md)、[research-quality-gates.md](../shared/research-quality-gates.md)
-- **输出**: topic-deepener → 选题深化 → research-designer
+- **输出**: → research-designer（消费 exploration dossier）
 
 ## 圆桌执行模式
 

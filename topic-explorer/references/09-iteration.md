@@ -168,7 +168,6 @@ topics/<选题>/
 - `literature/` — 文献对话产物保留，新轮次作为参考但允许覆盖
 - `planning/` — 检索策略保留，新轮次作为参考但允许覆盖
 - `materials/` — 素材库保留（论文 PDF 不会因迭代丢失）
-- `.growth/` — 时间线保留
 
 > **注意**：`iteration-brief.md` 位于 `exploration/` 内，会随 `exploration/` 一起被归档。但归档前已完成压缩（第一步），新 brief 在归档后写入新的 `exploration/`，因此不存在信息丢失。
 
