@@ -153,4 +153,6 @@ topics/{topic}/
 - **上游**: search-planner (提供 merged-papers.yaml), evidence-coordinator (提供用户原始来源入口)
 - **下游**: knowledge-river, materials-organizer, arguments-generator
 
+文献引用格式遵循 [citation-standards.md](../shared/citation-standards.md)。
+
 在证据协调链中，本 skill 负责 [evidence coordination contract](../shared/evidence-coordination-contract.md) 的 `materialized` 和 `synthesized` 状态：把用户或检索得到的来源变成 `materials/*`，再生成带 `[编号] @citekey` 的 `literature/*`。用户提供原始来源时，不应跳过本层直接进入 `arguments-generator`。

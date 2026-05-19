@@ -293,6 +293,7 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 
 - **调用**: search-planner (阶段2)、paper-pipeline (阶段3)
 - **引用**: [roundtable-mechanism.md](../shared/roundtable-mechanism.md)、[research-quality-gates.md](../shared/research-quality-gates.md)
+- **引用格式**: 文献引用格式遵循 [citation-standards.md](../shared/citation-standards.md)
 - **输出**: → research-designer（消费 exploration dossier）
 
 ## 圆桌执行模式

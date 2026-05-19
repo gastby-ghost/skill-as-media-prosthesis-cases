@@ -11,32 +11,32 @@ theoretical_framework:
     stages:
       - stage_name: "{{阶段名称}}"
         period: "{{时间段}}"
-        representative_refs: ["@citekey"]
+        representative_refs: ["[N] @citekey"]
         core_contribution: "{{核心贡献}}"
 
   core_concepts:
     - concept: "{{概念名}}"
       definitions:
-        - ref: "@citekey1"
+        - ref: "[N] @citekey1"
           definition: "{{定义}}"
-        - ref: "@citekey2"
+        - ref: "[N] @citekey2"
           definition: "{{定义}}"
       consensus_and_divergence: "{{共识与分歧}}"
 
   theoretical_schools:
     - school_name: "{{流派名称}}"
       core_claims: "{{核心主张}}"
-      representative_refs: ["@citekey"]
+      representative_refs: ["[N] @citekey"]
       applicable_scenarios: "{{适用场景}}"
       limitations: "{{局限性}}"
 
   theoretical_controversies:
     - controversy_title: "{{争议标题}}"
       view_a:
-        ref: "@citekey1"
+        ref: "[N] @citekey1"
         content: "{{观点内容}}"
       view_b:
-        ref: "@citekey2"
+        ref: "[N] @citekey2"
         content: "{{观点内容}}"
       focus: "{{争议焦点}}"
 
@@ -65,17 +65,17 @@ metadata:
 ### 理论发展阶段
 
 #### 1. 奠基期 (xxxx-xxxx)
-- **代表文献**: @{{citekey}}
+- **代表文献**: [N] @{{citekey}}
 - **核心贡献**: {{核心贡献}}
 - **主要特征**: {{主要特征}}
 
 #### 2. 发展期 (xxxx-xxxx)
-- **代表文献**: @{{citekey}}
+- **代表文献**: [N] @{{citekey}}
 - **核心贡献**: {{核心贡献}}
 - **主要特征**: {{主要特征}}
 
 #### 3. 当前状态 (xxxx-至今)
-- **代表文献**: @{{citekey}}
+- **代表文献**: [N] @{{citekey}}
 - **研究热点**: {{研究热点}}
 - **未解决问题**: {{未解决问题}}
 
@@ -102,27 +102,27 @@ metadata:
 
 #### 流派1: {{流派名称}}
 - **核心主张**: {{核心主张}}
-- **代表文献**: @{{citekey1}}, @{{citekey2}}
+- **代表文献**: [N] @{{citekey1}}, [N] @{{citekey2}}
 - **适用场景**: {{适用场景}}
 - **局限性**: {{局限性}}
 
 #### 流派2: {{流派名称}}
 - **核心主张**: {{核心主张}}
-- **代表文献**: @{{citekey}}
+- **代表文献**: [N] @{{citekey}}
 - **适用场景**: {{适用场景}}
 - **局限性**: {{局限性}}
 
 ### 核心理论争议
 
 #### 争议1: {{争议标题}}
-- **观点A**: @{{citekey1}} - {{观点内容}}
-- **观点B**: @{{citekey2}} - {{观点内容}}
+- **观点A**: [N] @{{citekey1}} - {{观点内容}}
+- **观点B**: [N] @{{citekey2}} - {{观点内容}}
 - **争议焦点**: {{争议焦点}}
 - **当前共识**: {{当前共识}}
 
 #### 争议2: {{争议标题}}
-- **观点A**: @{{citekey}} - {{观点内容}}
-- **观点B**: @{{citekey}} - {{观点内容}}
+- **观点A**: [N] @{{citekey}} - {{观点内容}}
+- **观点B**: [N] @{{citekey}} - {{观点内容}}
 - **争议焦点**: {{争议焦点}}
 
 ---
