@@ -123,5 +123,13 @@ core_question: "{{引导问题}}"
 | `execution/analysis/cards/*.md` | | |
 | `output/argument-workbench.md` | | |
 
+### 衍生文件级联检查
+
+<!-- 修改完源文件后，检查是否有文件被某个 skill 的内部流程生成过。如有，标记 stale 或触发重新生成。 -->
+
+| 被改源文件 | 可能的衍生文件 | 是否 stale | 处理 |
+|-----------|---------------|:---:|------|
+| | | | |
+
 - **执行时间**: {{YYYY-MM-DD}}
 - **状态变更**: open → assessed → routed → applied
