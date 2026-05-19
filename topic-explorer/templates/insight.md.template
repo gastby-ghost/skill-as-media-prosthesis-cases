@@ -1,50 +1,127 @@
 ---
-id: insight-YYYYMMDD-N
-status: captured
-created: YYYY-MM-DD
+id: {{DATE}}-{{N}}
+status: open
+created: {{YYYY-MM-DD}}
 source: user_insight
-impact_level: unknown
-recommended_route: unknown
+affected_layers: []
+impact_level: null
+route: null
 ---
 
-# Insight
+# {{简短标题}}
 
-## 1. Raw Idea
+## 1. 原始想法
 
-> 用户原始想法
+> 用户的原始输入，保持原样或 AI 做最小摘要。
 
-## 2. Affected Surface
+## 2. 讨论摘要（≤1页）
 
-- [ ] writing_expression
-- [ ] case_or_example
-- [ ] argument_structure
-- [ ] core_claim
-- [ ] concept_definition
-- [ ] research_object
-- [ ] research_question
-- [ ] method_design
-- [ ] evidence_base
+<!--
+圆桌收敛后由 AI 生成。需覆盖：
+- 这个想法的真正价值在哪
+- 最值得担心的点
+- 如果进入主线，最大的风险是什么
+- 可选动作（A/B/C）供用户选择
+-->
 
-## 3. Impact Assessment
+### 核心发现
+
+{{这个想法最值得关注的是什么}}
+
+### 共识与分歧
+
+| | 内容 |
+|---|------|
+| 共识 | {{专家一致认为的}} |
+| 分歧 | {{不同意见}} |
+
+### 可选动作
+
+- **A.** {{融入主线的路径}}
+- **B.** {{记为旁注，不修改}}
+- **C.** {{另立选题或其他}}
+
+## 3. 完整对话
+
+<!--
+圆桌讨论的完整发言记录。每轮包含：主持人引导 → 学者逐一轮流发言 → 用户回应 → 交锋 → 收敛 → 用户确认。
+复用 shared/roundtable-mechanism.md 的交互执行规则。
+-->
+
+### 圆桌配置
+
+```yaml
+source: scholar
+count: 2-3
+rounds: 1-2
+user_control: light
+pressure_overview: false
+literature_context: adaptive
+core_question: "{{引导问题}}"
+```
+
+### 参会者
+
+| 人物 | 领域 | 核心立场 | 选择理由 |
+|------|------|----------|----------|
+| {{姓名}} | {{领域}} | {{一句话立场}} | {{为什么邀请}} |
+
+### 第 1 轮：{{引导问题}}
+
+<!-- APPEND: 交互式圆桌发言记录 -->
+
+## 4. 影响评估
+
+<!-- 仅当 status ≥ assessed 时填充此段 -->
+
+### 受影响的层
+
+- [ ] `exploration` — 研究对象 / RQ / 核心概念 / 理论定位 / 研究意义
+- [ ] `design` — 方法选择 / 表述模式 / 操作化定义与维度 / 文献校准 / 效度威胁 / 执行协议 / 分析计划
+- [ ] `execution` — 分析卡片 / 证据记录 / 案例判定
+- [ ] `arguments` — Toulmin 论证结构 / claim 映射 / warrant
+
+### 影响分级
 
 | 维度 | 判断 |
 |------|------|
-| 是否改变研究对象 | no / possible / yes |
-| 是否改变主 RQ | no / possible / yes |
-| 是否改变核心命题 | no / possible / yes |
-| 是否改变方法设计 | no / possible / yes |
-| 是否需要补文献 | no / possible / yes |
-| 是否适合另立选题 | no / possible / yes |
+| {{逐项填写触及的层}} | no / possible / yes |
 
-## 4. Route Decision
+**影响等级**：L0 / L1 / L2 / L3 / L4
 
-- recommended_route: keep_as_note | revise_arguments | revise_design | revise_topic | refresh_literature | split_project
-- rationale:
+| Level | 影响面 | 推荐处理 |
+|-------|--------|----------|
+| L0 | 写作表达、例子、非关键细节 | `keep_as_note`，写作时吸收 |
+| L1 | 步骤细节、次要效度威胁、单个文件修订 | `revise_design`（单文件） |
+| L2 | 操作化维度、案例选择、方法论变体、多文件修订 | `revise_design`（多文件） |
+| L3 | 研究对象、主 RQ、核心概念、方法论框架 | `revise_topic`，必须用户确认 |
+| L4 | 不是补充而是新选题 | `split_project`，必须用户确认 |
 
-## 5. User Decision
+**路由理由**：{{为什么推荐这个路由}}
 
-用户确认：
+## 5. 用户确认
 
-## 6. Application Log
+{{用户确认的路由和处理范围}}
 
-最终影响文件：
+## 6. 执行日志
+
+<!-- 仅当 status = applied 时填充 -->
+
+### 逐文件冲击检查
+
+<!-- 对照 insight-mechanism.md 的层内文件清单，逐行填写判断：修改 / 检查无需改 / N/A -->
+
+| 文件 | 判断 | 实际改动 |
+|------|------|---------|
+| `exploration/research-proposal.md` | | |
+| `exploration/concept-boundary-ledger.md` | | |
+| `exploration/optimization-notes.md` | | |
+| `design/methodology-selection.md` | | |
+| `design/methodology-refinement.md` | | |
+| `design/execution-design.md` | | |
+| `design/operationalization/concept-card-*.md` | | |
+| `execution/analysis/cards/*.md` | | |
+| `output/argument-workbench.md` | | |
+
+- **执行时间**: {{YYYY-MM-DD}}
+- **状态变更**: open → assessed → routed → applied

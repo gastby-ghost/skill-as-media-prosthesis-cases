@@ -1,6 +1,6 @@
 ---
 name: topic-explorer
-description: 学术研究选题打磨系统，通过协作式批判对话探索和优化选题。使用场景：(1) 从模糊idea协作探索为有价值的研究问题，(2) 通过协作式批判对话优化选题，(3) 形成结构化研究方案，(4) 迭代选题（压缩已有信息为起点，从阶段1重新开始），(5) 接收 research-designer 的设计阶段反馈并同步修订 proposal、concept-boundary-ledger、optimization-notes，(6) 接收晚到想法并生成 insight packet，先评估影响等级再决定是否进入 research-iterator 路由。支持所有学科。触发命令：「选题探索 [想法]」「优化选题 [题目]」「继续选题」「迭代选题 [选题路径]」「迁移选题 [选题路径]」「盘查术语债务 [选题路径]」「接收设计反馈 [选题路径]」「评估想法 [选题路径] [想法]」。调用关系：阶段1嵌入探索性圆桌，阶段2调用search-planner，阶段3调用paper-pipeline，阶段4嵌入验证性圆桌+攻核验证，阶段5嵌入方案审查圆桌，输出完整 exploration dossier 供 research-designer 使用，并可接收 design 阶段反写。引用 shared/roundtable-mechanism.md 和 shared/research-quality-gates.md。
+description: 学术研究选题打磨系统，通过协作式批判对话探索和优化选题。使用场景：(1) 从模糊idea协作探索为有价值的研究问题，(2) 通过协作式批判对话优化选题，(3) 形成结构化研究方案，(4) 迭代选题（压缩已有信息为起点，从阶段1重新开始），(5) 接收 research-designer 的设计阶段反馈并同步修订 proposal、concept-boundary-ledger、optimization-notes，(6) 接收用户想法并通过统一的 insight 机制讨论、评估和路由。支持所有学科。触发命令：「选题探索 [想法]」「优化选题 [题目]」「继续选题」「迭代选题 [选题路径]」「迁移选题 [选题路径]」「盘查术语债务 [选题路径]」「接收设计反馈 [选题路径]」「讨论 [想法]」。调用关系：阶段1嵌入探索性圆桌，阶段2调用search-planner，阶段3调用paper-pipeline，阶段4嵌入验证性圆桌+攻核验证，阶段5嵌入方案审查圆桌，输出完整 exploration dossier 供 research-designer 使用，并可接收 design 阶段反写。引用 shared/roundtable-mechanism.md 和 shared/research-quality-gates.md。
 ---
 
 # 选题探索与优化
@@ -21,10 +21,9 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 优化选题 [题目]        # 聚焦阶段4
 继续选题 / 选题状态    # 续接现有项目（断点续传，不归档）
 迭代选题 [选题路径]    # 压缩现有信息为起点，从阶段1重新开始（统一迁移和迭代）
-讨论 [想法]            # 旁注圆桌：任意阶段随时开一个轻量级圆桌讨论想法
+讨论 [想法]            # 统一 insight 入口：讨论想法 → 评估影响 → 路由执行（见 shared/insight-mechanism.md）
 盘查术语债务 [选题路径] # 扫描已有选题文件，抽取候选概念分级，建立 terminology-debt.md
 接收设计反馈 [选题路径] # 读取 design/ 产物，反写 exploration/ 上游产物
-评估想法 [选题路径] [想法] # 晚到想法接收：先做影响分级，再决定是否进入迭代路由
 ```
 
 ## 快速开始
@@ -125,59 +124,17 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 
 若反馈会改变研究对象或主 RQ，必须让用户确认后再反写。
 
-## 旁注圆桌（任意阶段可用）
+## 用户想法讨论（Insight 机制）
 
-用户可用 `讨论 [想法]` 触发旁注圆桌——2-3位专家围绕想法的多角度价值进行探索性交锋。**不推进阶段**，不影响状态检测。
+用户在研究管线任意阶段提出的想法或问题，统一通过 `讨论 [想法]` 入口处理。协议定义在 [shared/insight-mechanism.md](../shared/insight-mechanism.md)。
 
-| 维度 | 主流程圆桌 | 旁注圆桌 |
-|------|-----------|---------|
-| 核心 | "最致命的弱点？" | "最值得探索的角度？" |
-| 专家 | 3-5 | 2-3 |
-| 压力概览 | 有 | 无 |
-| 文献知情 | 按阶段 | 自适应（阶段3+且相关时） |
+**⛔ 讨论前必须读取上下文**（见协议 §前置上下文加载）。不读上下文的讨论是无效讨论。
 
-**流程**：定位意图 → 自由式圆桌（复用 [roundtable-mechanism.md](../shared/roundtable-mechanism.md)）→ 归属决策
+**流程**：读取上下文 → 讨论 → 收敛 → 用户决定是否评估影响 → AI 做影响分级 → 用户确认路由 → 执行。
 
-**归属选项**：A. 融入选题（AI 建议目标文件，用户确认） / B. 记为旁注 / C. 另立选题 / D. 归档
+一个文件，状态演进。输出路径 `topics/{topic}/insights/insight-{date}-{N}.md`。模板 `templates/insight.md.template`。
 
-**输出**：`exploration/side-note-{N}.md`（不参与阶段判定）。详见 [05-interaction-patterns.md](references/05-interaction-patterns.md) 模式 8。
-
-## 晚到想法接收（Insight Intake）
-
-当用户在选题已进入文献对话、设计、论证或写作阶段后提出新想法，且该想法可能影响主线时，不得直接改 `research-proposal.md`、`research-plan.md` 或 `arguments.yaml`。先生成 `exploration/insights/insight-{YYYYMMDD}-{N}.md`，完成影响分级和路由建议。
-
-**定位**：Insight Intake 介于旁注圆桌和 research-iterator 之间。旁注圆桌适合“讨论一个角度”；insight packet 适合“这个想法可能进入主线，需要判断影响面”；iteration-packet 适合“已经确认要改某一层”。
-
-**状态枚举**：
-
-| status | 含义 |
-|--------|------|
-| `captured` | 已记录原始想法，尚未评估 |
-| `assessed` | 已完成影响分级，等待用户确认 |
-| `routed` | 已交给 research-iterator 或目标 skill |
-| `applied` | 已被吸收到主线文件 |
-| `archived` | 保留但不进入主线 |
-| `forked` | 另立选题或子项目 |
-
-**影响分级**：
-
-| level | 影响面 | 推荐处理 |
-|-------|--------|----------|
-| `L0` | 写作表达、例子、后续素材 | 保留为 insight，写作时吸收 |
-| `L1` | 分论点、反驳、案例解释 | `revise_arguments` |
-| `L2` | 方法设计、操作化维度、案例选择 | `revise_design` |
-| `L3` | 研究对象、主 RQ、核心概念、主轴命题 | `revise_topic`，必须用户确认 |
-| `L4` | 已不是补充，而是新选题 | `split_project`，必须用户确认 |
-
-**模板**：使用 `templates/insight.md.template`，包含 Raw Idea → Affected Surface → Impact Assessment → Route Decision → User Decision → Application Log 完整结构。
-
-**执行规则**：
-
-1. `L0` 不启动 research-iterator；保持 `status: archived` 或在写作时标记 `applied`。
-2. `L1/L2` 可在用户确认后生成 `output/iteration-packet.md`，`trigger.source = user_insight`，并在 trigger 中引用 insight 文件。
-3. `L3/L4` 必须先向用户说明将改变选题身份或主线结构，确认后才能路由。
-4. 若 insight 改动 exploration/ 上游文件，必须触发重新测量：`arguments-generator` 重新生成 `argument-error-signal.yaml`，再由 `research-iterator` 判断是否继续修复。
-5. `exploration/insights/` 不参与阶段判定，但随 exploration/ 上下文加载时应扫描摘要，防止已确认的新想法被遗忘。
+**与 research-iterator 的关系**：status: routed 的 insight（L1-L2）作为 research-iterator 的触发源（P5 优先级）。
 
 ## 迭代机制
 
@@ -296,8 +253,7 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 | `exploration/optimization-notes.md` | 4c | 选题优化讨论（含攻核结果） |
 | `exploration/research-proposal.md` | 5 | 最终研究方案 |
 | `exploration/roundtable-stage5.md` | 5+ | 方案审查圆桌记录 |
-| `exploration/side-note-{N}.md` | 旁注 | 旁注圆桌记录（不推进阶段） |
-| `exploration/insights/insight-{YYYYMMDD}-{N}.md` | 晚到想法 | 新想法影响分级与路由记录（不推进阶段） |
+| `insights/insight-{date}-{N}.md` | 任意阶段 | 用户想法讨论与评估记录（见 [shared/insight-mechanism.md](../shared/insight-mechanism.md)） |
 
 ## 全局素材库投影（阶段1++ / 阶段4可选）
 
