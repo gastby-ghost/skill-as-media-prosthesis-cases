@@ -52,12 +52,24 @@ def dump_yaml(path: Path, data: Any) -> None:
 # Identity helpers — 委托给共享模块
 # ---------------------------------------------------------------------------
 
+from difflib import SequenceMatcher
+
 from shared.lib.utils.paper_identity import (
     normalize_title,
     normalize_scalar,
     paper_key,
     load_rejected_papers,
 )
+
+
+def normalize_for_match(text: str) -> str:
+    """标准化文本用于标题相似度比对：小写 + 标点替换空格 + 合并空白"""
+    if not text:
+        return ""
+    text = text.lower()
+    text = re.sub(r'[^\w\s\u4e00-\u9fff]', ' ', text)
+    text = re.sub(r'\s+', ' ', text).strip()
+    return text
 
 
 def grade_rank(paper: dict[str, Any]) -> int:
@@ -187,6 +199,29 @@ def discover_result_files(planning_dir: Path) -> list[tuple[Path, int | None]]:
     return result
 
 
+def build_targeted_yaml_files(planning_dir: Path) -> set[str]:
+    """扫描所有 iter-N 的 search_tasks.json，返回带 target_title 任务对应的 YAML 文件名集合"""
+    targeted: set[str] = set()
+    temp_dir = planning_dir / "temp"
+    if not temp_dir.exists():
+        return targeted
+    for iter_dir in sorted(temp_dir.glob("iter-*"), key=lambda p: int(p.name.split("-")[-1])):
+        tasks_file = iter_dir / "search_tasks.json"
+        if not tasks_file.exists():
+            continue
+        try:
+            with open(tasks_file, "r", encoding="utf-8") as f:
+                tasks_config = json.load(f)
+            for task in tasks_config.get("tasks", []):
+                if task.get("target_title"):
+                    task_id = task["id"]
+                    targeted.add(f"openalex_{task_id:02d}.yaml")
+                    targeted.add(f"cnki_{task_id:02d}.yaml")
+        except Exception:
+            continue
+    return targeted
+
+
 def merge_results(planning_dir: Path, output_file: Path, include_existing: bool, include_low_grade: bool) -> dict[str, Any]:
     merged: list[dict[str, Any]] = []
     index_map: dict[str, int] = {}
@@ -202,6 +237,9 @@ def merge_results(planning_dir: Path, output_file: Path, include_existing: bool,
 
     # 加载黑名单用于过滤已拒绝论文
     rejected_keys = load_rejected_papers(planning_dir)
+
+    # 加载定向检索任务对应的 YAML 文件（用于标记 reference_type）
+    targeted_yaml_files = build_targeted_yaml_files(planning_dir)
 
     if include_existing and output_file.exists():
         existing_papers = extract_papers(load_yaml(output_file))
@@ -233,6 +271,9 @@ def merge_results(planning_dir: Path, output_file: Path, include_existing: bool,
                 continue
             scanned_papers += 1
             paper = annotate_paper(paper, yaml_file, iteration)
+            # 定向检索任务产出的论文标记为 citation 型
+            if yaml_file.name in targeted_yaml_files and not paper.get("reference_type"):
+                paper["reference_type"] = "citation"
             key = paper_key(paper)
             if not key:
                 continue
@@ -276,6 +317,81 @@ def merge_results(planning_dir: Path, output_file: Path, include_existing: bool,
     }
 
 
+def check_target_gaps(planning_dir: Path, merged: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """比对各 iter 的 search_tasks.json 中 target_title，对未命中项生成 NOT_FOUND 条目。
+
+    遍历所有 iter-N/search_tasks.json，对每个带 target_title 的任务：
+    检查 merged 中是否存在标题相似度 >= 0.85 且年份一致的论文。
+    不存在则生成 grade=NOT_FOUND 的条目。
+    """
+    not_found_entries: list[dict[str, Any]] = []
+    seen_titles: set[str] = set()
+
+    temp_dir = planning_dir / "temp"
+    if not temp_dir.exists():
+        return not_found_entries
+
+    for iter_dir in sorted(temp_dir.glob("iter-*"), key=lambda p: int(p.name.split("-")[-1])):
+        tasks_file = iter_dir / "search_tasks.json"
+        if not tasks_file.exists():
+            continue
+
+        try:
+            with open(tasks_file, "r", encoding="utf-8") as f:
+                tasks_config = json.load(f)
+        except Exception:
+            continue
+
+        tasks = tasks_config.get("tasks", [])
+        for task in tasks:
+            target_title = task.get("target_title")
+            if not target_title:
+                continue
+
+            target_norm = normalize_for_match(target_title)
+            if not target_norm or target_norm in seen_titles:
+                continue
+            seen_titles.add(target_norm)
+
+            target_year = str(task.get("target_year", "") or "").strip()
+
+            # 与已合并论文比对（跳过 NOT_FOUND 条目，避免自匹配）
+            matched = False
+            for paper in merged:
+                if paper.get("grade") == "NOT_FOUND":
+                    continue
+                paper_title = paper.get("title", "") or ""
+                paper_title_norm = normalize_for_match(paper_title)
+                paper_year = str(paper.get("year", "") or "").strip()
+
+                score = SequenceMatcher(None, target_norm, paper_title_norm).ratio()
+                # 年份匹配：精确匹配或 ±1 年（容忍版本/版本次年差异）
+                year_ok = not target_year or not paper_year
+                if not year_ok:
+                    try:
+                        year_ok = abs(int(target_year) - int(paper_year)) <= 1
+                    except ValueError:
+                        year_ok = target_year == paper_year
+
+                if score >= 0.85 and year_ok:
+                    matched = True
+                    break
+
+            if not matched:
+                entry: dict[str, Any] = {
+                    "title": target_title,
+                    "year": int(target_year) if target_year.isdigit() else target_year or None,
+                    "authors": [],
+                    "grade": "NOT_FOUND",
+                    "reference_type": "citation",
+                    "source_file": "NOT_FOUND",
+                    "_uid": hashlib.md5(f"{target_title}|".encode("utf-8")).hexdigest()[:12],
+                }
+                not_found_entries.append(entry)
+
+    return not_found_entries
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="合并检索结果为 merged-papers.yaml")
     parser.add_argument("--planning-dir", required=True, help="planning 目录路径，例如 topics/选题/planning")
@@ -317,6 +433,22 @@ def main() -> int:
         count = summary["grade_counts"].get(grade, 0)
         if count:
             print(f"  {grade}: {count}")
+
+    # 缺口比对：检查 search_tasks.json 中 target_title 的命中情况
+    merged_data = load_yaml(output_file) if output_file.exists() else []
+    # 清除旧 NOT_FOUND 条目（每次重新生成，避免新旧叠加重复）
+    merged_data = [p for p in merged_data if p.get("grade") != "NOT_FOUND"]
+    not_found = check_target_gaps(planning_dir, merged_data)
+    if not_found:
+        merged_data.extend(not_found)
+        dump_yaml(output_file, merged_data)
+        print(f"NOT_FOUND 缺口: {len(not_found)} 篇")
+        for nf in not_found:
+            print(f"  - {nf['title'][:100]}")
+    # 更新 summary 以反映 NOT_FOUND 注入后的总数
+    summary["total"] = len(merged_data)
+    nf_count = summary["grade_counts"].get("NOT_FOUND", 0)
+    summary["grade_counts"]["NOT_FOUND"] = nf_count + len(not_found)
 
     # 合并完成后自动重建 HTML 和 materials/index.md
     if not args.skip_html:
