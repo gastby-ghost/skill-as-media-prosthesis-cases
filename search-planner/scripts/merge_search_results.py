@@ -199,9 +199,9 @@ def discover_result_files(planning_dir: Path) -> list[tuple[Path, int | None]]:
     return result
 
 
-def build_targeted_yaml_files(planning_dir: Path) -> set[str]:
-    """扫描所有 iter-N 的 search_tasks.json，返回带 target_title 任务对应的 YAML 文件名集合"""
-    targeted: set[str] = set()
+def build_targeted_yaml_files(planning_dir: Path) -> dict[int, set[str]]:
+    """扫描所有 iter-N 的 search_tasks.json，返回 iteration → targeted YAML 文件名映射"""
+    targeted: dict[int, set[str]] = {}
     temp_dir = planning_dir / "temp"
     if not temp_dir.exists():
         return targeted
@@ -210,13 +210,17 @@ def build_targeted_yaml_files(planning_dir: Path) -> set[str]:
         if not tasks_file.exists():
             continue
         try:
+            iteration = int(iter_dir.name.split("-")[-1])
+        except ValueError:
+            continue
+        try:
             with open(tasks_file, "r", encoding="utf-8") as f:
                 tasks_config = json.load(f)
             for task in tasks_config.get("tasks", []):
                 if task.get("target_title"):
                     task_id = task["id"]
-                    targeted.add(f"openalex_{task_id:02d}.yaml")
-                    targeted.add(f"cnki_{task_id:02d}.yaml")
+                    targeted.setdefault(iteration, set()).add(f"openalex_{task_id:02d}.yaml")
+                    targeted.setdefault(iteration, set()).add(f"cnki_{task_id:02d}.yaml")
         except Exception:
             continue
     return targeted
@@ -271,9 +275,11 @@ def merge_results(planning_dir: Path, output_file: Path, include_existing: bool,
                 continue
             scanned_papers += 1
             paper = annotate_paper(paper, yaml_file, iteration)
-            # 定向检索任务产出的论文标记为 citation 型
-            if yaml_file.name in targeted_yaml_files and not paper.get("reference_type"):
-                paper["reference_type"] = "citation"
+            # 定向检索任务产出的论文标记为 citation 型（仅本 iteration 的 YAML）
+            if iteration is not None and not paper.get("reference_type"):
+                iter_targeted = targeted_yaml_files.get(iteration, set())
+                if yaml_file.name in iter_targeted:
+                    paper["reference_type"] = "citation"
             key = paper_key(paper)
             if not key:
                 continue
@@ -297,6 +303,9 @@ def merge_results(planning_dir: Path, output_file: Path, include_existing: bool,
             current_index = index_map[key]
             current_paper = merged[current_index]
             chosen = choose_paper(current_paper, paper)
+            # 定向检索标记覆盖：即使 choose_paper 保留了旧条目，也要带上 reference_type
+            if paper.get("reference_type") and not chosen.get("reference_type"):
+                chosen["reference_type"] = paper["reference_type"]
             if chosen != current_paper:
                 merged[current_index] = chosen
                 updated += 1
