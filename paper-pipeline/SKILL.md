@@ -12,6 +12,10 @@ description: 论文处理与文献分析统一流水线。统一入口 shared.sc
 PYTHONPATH=".claude/skills" uv run python -m shared.scripts.paper_pipeline \
   --topic-path topics/{选题}
 
+# 单文件摄入（直入 topic materials/，Phase 1 + Phase 3）
+PYTHONPATH=".claude/skills" uv run python -m shared.scripts.paper_pipeline \
+  --topic-path topics/{选题} --pdf /path/to/book.pdf
+
 # 独立模式（无选题上下文，Phase 1 + Phase 3）
 PYTHONPATH=".claude/skills" uv run python -m shared.scripts.paper_pipeline \
   --pdf-folder ./articles/ --output ./materials/
@@ -59,6 +63,7 @@ Phase 4: 跨论文整合（cross-paper LLM，最后执行）
 | 参数 | Phase | 说明 |
 |------|-------|------|
 | `--topic-path` | 通用 | 选题目录路径（选题模式入口） |
+| `--pdf` | 1 | 单文件 PDF 路径（直入 topic materials/ 或独立 output/） |
 | `--pdf-folder` | 1 | PDF 文件夹路径（独立模式入口） |
 | `--yaml` | 1 | merged-papers.yaml 路径（可从 topic-path 推断） |
 | `--output` | 1 | 输出 materials/ 目录（可从 topic-path 推断） |
