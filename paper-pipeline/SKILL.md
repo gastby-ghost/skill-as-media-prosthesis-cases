@@ -56,6 +56,8 @@ Phase 4: 跨论文整合（cross-paper LLM，最后执行）
   (2) 不要在 Phase 4 之后追加新 PDF 再重跑——第一次 Phase 4 的成本就是浪费，
   (3) 如果你在中间插入新论文，Phase 1-3 的增量检测会正确跳过已处理论文(成本低)，
   但 Phase 4 会全量重跑(成本高)。
+
+  ⚠️ Phase 4 重跑会覆盖 literature-citation-verifier 的修正，重跑后应重新验证引用。
 ```
 
 ## CLI 参数速查
