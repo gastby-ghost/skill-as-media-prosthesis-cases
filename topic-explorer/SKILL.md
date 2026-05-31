@@ -135,7 +135,7 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 
 一个文件，状态演进。输出路径 `topics/{topic}/insights/insight-{date}-{N}.md`。模板 `templates/insight.md.template`。
 
-**与 research-iterator 的关系**：status: routed 的 insight（L1-L2）作为 research-iterator 的触发源（P5 优先级）。
+**与 topic-aligner 的关系**：status: routed 的 insight（L1-L2）通过 `旁注 [想法]` 或 `选题对齐 [选题路径]` 路由到 topic-aligner 消费。
 
 ## 迭代机制
 
