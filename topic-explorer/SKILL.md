@@ -21,8 +21,7 @@ description: 学术研究选题打磨系统，通过协作式批判对话探索�
 优化选题 [题目]        # 聚焦阶段4
 继续选题 / 选题状态    # 续接现有项目（断点续传，不归档）
 迭代选题 [选题路径]    # 压缩现有信息为起点，从阶段1重新开始（统一迁移和迭代）
-讨论 [想法]            # 统一 insight 入口：讨论想法 → 评估影响 → 路由执行（见 shared/insight-mechanism.md）
-旁注 [想法]            # 延迟对齐型旁注：不立即路由，写入 insights/ 供后续选题对齐消费（见 topic-aligner skill）
+旁注 [想法]            # 统一修正入口：通过 topic-aligner 的 Step 0 协作讨论 → 自适应深度分叉（轻量路由 / 增量修正 / 重写迭代）
 盘查术语债务 [选题路径] # 扫描已有选题文件，抽取候选概念分级，建立 terminology-debt.md
 接收设计反馈 [选题路径] # 读取 design/ 产物，反写 exploration/ 上游产物
 ```
@@ -125,17 +124,15 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 
 若反馈会改变研究对象或主 RQ，必须让用户确认后再反写。
 
-## 用户想法讨论（Insight 机制）
+## 用户想法讨论
 
-用户在研究管线任意阶段提出的想法或问题，统一通过 `讨论 [想法]` 入口处理。协议定义在 [shared/insight-mechanism.md](../shared/insight-mechanism.md)。
+产物形成后对已有研究提出修正想法，统一走 **topic-aligner 的 `旁注 [想法]`** 入口。协议定义在 [topic-aligner SKILL.md](../topic-aligner/SKILL.md) 和 [alignment-workflow.md](../topic-aligner/references/alignment-workflow.md)。
 
-**⛔ 讨论前必须读取上下文**（见协议 §前置上下文加载）。不读上下文的讨论是无效讨论。
+旧 insight 机制（`讨论 [想法]`）已被 topic-aligner 统一入口替代，见 [shared/insight-mechanism.md](../shared/insight-mechanism.md)（deprecated）。
 
-**流程**：读取上下文 → 讨论 → 收敛 → 用户决定是否评估影响 → AI 做影响分级 → 用户确认路由 → 执行。
+**流程**：`旁注 [想法]` → topic-aligner Step 0 协作讨论 → 自适应深度评估（轻量/中量/重量）→ 对应路径处理。
 
-一个文件，状态演进。输出路径 `topics/{topic}/insights/insight-{date}-{N}.md`。模板 `templates/insight.md.template`。
-
-**与 topic-aligner 的关系**：status: routed 的 insight（L1-L2）通过 `旁注 [想法]` 或 `选题对齐 [选题路径]` 路由到 topic-aligner 消费。
+**与 topic-aligner 的关系**：topic-explorer 不再处理产物修正想法。已归档的 insight 文件（`insights/insight-*.md`）仍可被 topic-aligner 的 Step 2 旁注聚合消费。
 
 ## 迭代机制
 
