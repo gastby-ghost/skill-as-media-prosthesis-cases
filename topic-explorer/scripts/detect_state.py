@@ -299,6 +299,64 @@ def _normalize_related_path(rt) -> str:
     return str(rt)
 
 
+# L3 destroy depth pattern in card changelog
+_L3_DEPTH_PATTERN = re.compile(r"\|\s*L3\s*\|")
+
+
+def _check_card_destroy_depth_l3(topic_path: Path) -> list[dict]:
+    """Scan execution/analysis/cards/*.md changelog for depth: L3 markers.
+
+    Only scans the §5 Change Log section of each card for table rows containing
+    'L3' in the depth column. Returns list of cards with L3 markers.
+
+    This is a deterministic text scan — no semantic judgment.
+    """
+    cards_dir = topic_path / "execution" / "analysis" / "cards"
+    if not cards_dir.is_dir():
+        return []
+
+    l3_cards = []
+    for card_file in sorted(cards_dir.glob("*.md")):
+        if card_file.name.startswith("."):
+            continue
+        try:
+            content = card_file.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+
+        # Find the changelog section
+        changelog = _find_section(content, "Change Log")
+        if not changelog:
+            # Try alternate header
+            changelog = _find_section(content, "变更日志")
+        if not changelog:
+            continue
+
+        # Scan for L3 depth markers in table rows
+        if _L3_DEPTH_PATTERN.search(changelog):
+            fm = _read_frontmatter(card_file)
+            # Extract trigger info from the matching row (best-effort)
+            trigger = None
+            affected = None
+            for line in changelog.split("\n"):
+                if _L3_DEPTH_PATTERN.search(line):
+                    parts = [p.strip() for p in line.split("|")]
+                    # Table row: | Version | Date | Change | Reason | depth | trigger | affected |
+                    if len(parts) >= 8:
+                        trigger = parts[6] if len(parts) > 6 else None
+                        affected = parts[7] if len(parts) > 7 else None
+                    break
+
+            l3_cards.append({
+                "card_id": fm.get("card_id", card_file.stem),
+                "file": str(card_file.relative_to(topic_path)),
+                "trigger": trigger,
+                "affected": affected,
+            })
+
+    return l3_cards
+
+
 def _layer2_modifiers(
     topic_path: Path, project_json: Optional[dict], stage_label: str
 ) -> list[dict]:
@@ -396,6 +454,15 @@ def _layer2_modifiers(
             "stage": stage_label,
         }
         modifiers.append(entry)
+
+    # --- Card L3 destruction depth markers (pending archive proposal) ---
+    l3_markers = _check_card_destroy_depth_l3(topic_path)
+    if l3_markers:
+        modifiers.append({
+            "type": "pending_archive_proposal",
+            "message": f"有 {len(l3_markers)} 张卡片标记了 L3 摧毁深度，exploration/ 前提可能需要迭代",
+            "cards": l3_markers,
+        })
 
     return modifiers
 
