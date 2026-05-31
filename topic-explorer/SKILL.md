@@ -191,6 +191,15 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 | 阶段3→4 provisional 回访 | — | `.3-dialogue-complete` 存在 + ledger 有 provisional 项 | 完成后进入 4a |
 | 阶段4a 验证性圆桌 | **多议题自由式** | provisional 立场回访完成 | 完成后自动触发 4b |
 | 阶段5+ 方案审查圆桌 | **多议题自由式** | research-proposal.md 存在 | 完成后更新 proposal |
+| 阶段5+ 选题对齐提议 | **强提醒** | `选题完成` 阶段 + `.align-proposed` 不存在 | 提醒后写入 `.align-proposed` |
+
+### 选题对齐主动提议
+
+阶段5 完成后（`选题完成` 阶段），detect_state 的 `roundtable_triggers` 中会包含 `type: topic_aligner` 触发条目。此时在完成页面上显示强提醒：
+
+> **建议运行选题对齐** — 方案已形成，建议运行「选题对齐 [选题路径]」检查视角一致性。
+
+用户确认提醒后，写入 `topics/{topic}/.align-proposed` 标记文件（防止重复提醒）。topic-aligner 完成对齐后清除该标记，下次阶段5完成时重新提醒。
 
 ## 上下文加载策略
 

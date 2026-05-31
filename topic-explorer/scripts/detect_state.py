@@ -705,6 +705,18 @@ def _roundtable_triggers(result: dict) -> list[dict]:
                     "condition": f"ledger 中有 {mod.get('provisional_count', '?')} 个 provisional 项",
                 })
 
+    # Topic aligner trigger: stage 5 complete and no .align-proposed marker
+    if stage == "选题完成":
+        align_marker = Path(result["topic_path"]) / ".align-proposed"
+        if not align_marker.exists():
+            triggers.append({
+                "roundtable": None,
+                "type": "topic_aligner",
+                "trigger": "auto",
+                "message": "方案已形成，建议运行选题对齐检查视角一致性",
+                "output": f"topics/{Path(result['topic_path']).name}/alignment/",
+            })
+
     if not triggers:
         triggers.append({"roundtable": None, "mode": None, "trigger": None, "condition": None})
 
