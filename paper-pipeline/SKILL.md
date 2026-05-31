@@ -1,6 +1,6 @@
 ---
 name: paper-pipeline
-description: 论文处理与文献分析统一流水线。统一入口 shared.scripts.paper_pipeline 一站式运行 4 Phase：PDF→结构化素材(content.md/metadata.md)→参考卡片(reference.md)→自动筛选→摘要(summary.md)+翻译(content_zh.md)→文献对话(6种文档)。支持选题模式和独立模式，自动检测增量。旧入口 process/reference_library 仍可用于单独调试。触发：整理论文 [yaml] [pdf]、@topics/{topic}/materials、@articles/xxx、@reference-library {topic_path}。依赖 shared/scripts/paper_pipeline。输出供 knowledge-river、materials-organizer、arguments-generator 使用。
+description: 论文处理与文献分析统一流水线。统一入口 shared.scripts.paper_pipeline 一站式运行 4 Phase：PDF→结构化素材(content.md/metadata.md)→参考卡片(reference.md)→自动筛选→摘要(summary.md)+翻译(content_zh.md)→文献对话(6种文档)。支持选题模式和独立模式，自动检测增量。旧入口 process/reference_library 仍可用于单独调试。触发：整理论文 [yaml] [pdf]、@topics/{topic}/materials、@articles/xxx、@reference-library {topic_path}。依赖 shared/scripts/paper_pipeline。输出供 knowledge-river、materials-organizer 使用。
 ---
 
 # 论文处理与文献分析流水线
@@ -156,8 +156,8 @@ topics/{topic}/
 ## 相关 Skills
 
 - **上游**: search-planner (提供 merged-papers.yaml), evidence-coordinator (提供用户原始来源入口)
-- **下游**: knowledge-river, materials-organizer, arguments-generator
+- **下游**: knowledge-river, materials-organizer
 
 文献引用格式遵循 [citation-standards.md](../shared/citation-standards.md)。
 
-在证据协调链中，本 skill 负责 [evidence coordination contract](../shared/evidence-coordination-contract.md) 的 `materialized` 和 `synthesized` 状态：把用户或检索得到的来源变成 `materials/*`，再生成带 `[编号] @citekey` 的 `literature/*`。用户提供原始来源时，不应跳过本层直接进入 `arguments-generator`。
+在证据协调链中，本 skill 负责 [evidence coordination contract](../shared/evidence-coordination-contract.md) 的 `materialized` 和 `synthesized` 状态：把用户或检索得到的来源变成 `materials/*`，再生成带 `[编号] @citekey` 的 `literature/*`。用户提供原始来源时，不应跳过本层直接进入下游 skill。
