@@ -382,7 +382,7 @@ def _layer2_modifiers(
             })
 
     # --- Iteration marker ---
-    archive_epochs = list((topic_path / "archive").glob("epoch-*"))
+    archive_epochs = list((topic_path / "exploration" / "archive").glob("epoch-*"))
     if archive_epochs:
         modifiers.append({
             "type": "topic_iterated",

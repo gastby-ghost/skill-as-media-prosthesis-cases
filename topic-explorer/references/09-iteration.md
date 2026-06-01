@@ -142,16 +142,18 @@
 
 ### 第二步：归档
 
-将当前工作目录的 `exploration/` 移入 `archive/epoch-{N}/`：
+将当前 `exploration/` 中的文件（不含 `archive/` 子目录和 `iteration-brief.md`）移入 `exploration/archive/epoch-{N}/`：
 
 ```
 topics/<选题>/
-├── archive/
-│   ├── epoch-1/              # 第一轮
-│   │   └── exploration/
-│   └── epoch-2/              # 第二轮
-│       └── exploration/
 ├── exploration/
+│   ├── archive/
+│   │   ├── epoch-1/              # 第一轮归档
+│   │   │   ├── idea-log.md
+│   │   │   ├── research-proposal.md
+│   │   │   └── ...
+│   │   └── epoch-2/              # 第二轮归档
+│   │       └── ...
 │   ├── iteration-brief.md    # 选题的知识快照（随 exploration 全量加载）
 │   ├── idea-log.md           # 新轮次的探索记录
 │   └── ...
@@ -163,7 +165,7 @@ topics/<选题>/
 └── ...
 ```
 
-**epoch 编号**：扫描 `archive/` 目录中已有的 `epoch-*` 子目录，新 epoch = 最大编号 + 1。
+**epoch 编号**：扫描 `exploration/archive/` 目录中已有的 `epoch-*` 子目录，新 epoch = 最大编号 + 1。
 
 **保留的文件**（不归档）：
 - `project.json` — 更新 epoch 字段
@@ -173,17 +175,29 @@ topics/<选题>/
 
 > **注意**：`iteration-brief.md` 位于 `exploration/` 内，会随 `exploration/` 一起被归档。但归档前已完成压缩（第一步），新 brief 在归档后写入新的 `exploration/`，因此不存在信息丢失。
 
-**锚点文件自动清理**：粘性阶段（1++/2/3）的锚点文件（`.1pp-projected`、`.2-search-planned`、`.3-dialogue-complete`）在 `exploration/` 内。迭代归档时随 exploration/ 一起移入 `archive/epoch-{N}/`，新 iteration 的 exploration/ 中无旧锚点，阶段检测不会出现跨轮次假阳性。
+**锚点文件自动清理**：粘性阶段（1++/2/3）的锚点文件（`.1pp-projected`、`.2-search-planned`、`.3-dialogue-complete`）在 `exploration/` 内。迭代归档时随其他文件一起移入 `exploration/archive/epoch-{N}/`，新 iteration 的 exploration/ 中无旧锚点，阶段检测不会出现跨轮次假阳性。
 
-**⛔ 归档操作警告**：bash glob `*` 不匹配以 `.` 开头的隐藏文件。避免使用 `for f in *; do mv "$f" ../archive/epoch-N/; done`——这会遗漏 `.1pp-projected` 等锚点文件。正确做法：
+**⛔ 归档操作警告**：bash glob `*` 不匹配以 `.` 开头的隐藏文件。避免遗漏锚点文件。正确做法：
 ```bash
-# 方法1：mv + shopt（推荐）
-shopt -s dotglob; mv exploration/* archive/epoch-N/; shopt -u dotglob
+# 创建归档目录
+mkdir -p exploration/archive/epoch-N
 
-# 方法2：移动 exploration/ 内容时显式列出隐藏文件
-mv exploration/* exploration/.1pp-projected exploration/.2-search-planned exploration/.3-dialogue-complete archive/epoch-N/ 2>/dev/null
+# 方法1：mv + shopt（推荐），排除 archive/ 和 iteration-brief.md
+shopt -s dotglob
+for f in exploration/*; do
+  [ "$f" = "exploration/archive" ] && continue
+  [ "$f" = "exploration/iteration-brief.md" ] && continue
+  mv "$f" exploration/archive/epoch-N/
+done
+shopt -u dotglob
+
+# 方法2：显式列出要归档的文件
+mv exploration/idea-log.md exploration/research-proposal.md exploration/optimization-notes.md \
+   exploration/concept-boundary-ledger.md exploration/roundtable-stage*.md \
+   exploration/.1pp-projected exploration/.2-search-planned exploration/.3-dialogue-complete \
+   exploration/archive/epoch-N/ 2>/dev/null
 ```
-归档后验证：`ls -la exploration/` ——除 `iteration-brief.md` 外不应有其他文件。
+归档后验证：`ls -la exploration/` ——除 `iteration-brief.md` 和 `archive/` 外不应有其他文件。
 
 ### 第三步：重开
 

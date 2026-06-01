@@ -74,6 +74,15 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 
 研究方案必须达到 epoch-001/epoch-002 的详细级别。**方案不是骨架——是填了肉的可执行计划。** 理论框架节必须包含理论定位、领域操作化、理论对话、认识论框架、理论贡献五个要素；文献综述需含 @citekey 引用；方法需含案例选择标准和操作化；局限性需命名具体而非模板化。完整要求和各节详细规范见 `templates/research-proposal.md.template`。跨 skill 质量红线见 [research-quality-gates.md](../shared/research-quality-gates.md) 的 topic-explorer 节。
 
+**⛔ 迭代方案反空规则**：迭代选题（epoch ≥ 2）的方案必须保持与首轮方案相同的详细度和完整性。以下行为严格禁止：
+
+- ❌ 将方案写成 epoch-1 的"差分"——只写新增内容，继承内容用"参见 epoch-1"或"继承不变"一笔带过
+- ❌ 用表格或列表替代完整论证展开——核心概念定义、理论对话、文献链论证必须保持完整文本
+- ❌ 使用"继承 epoch-1，不变"作为缩略——即使内容未变，也必须在新方案中**重新写完整**，确保方案是独立可读的文档
+- ❌ 在"核心概念边界"节只写 epoch-2 新增概念，不重写 epoch-1 已确立的概念——每个承重概念的完整定义必须在方案中呈现，无论来自哪个 epoch
+
+**原理**：方案是 research-designer 和 academic-writing-sop 的输入文档。如果方案是差分——读方案的人需要跳到 epoch-1 方案才能理解概念定义——那方案就失去了作为"单一事实来源"的功能。"epoch-2 新增"标签仅用于 changelog 和审查摘要——方案正文本身应是完整自足的。
+
 ### ⚠️ 阶段5审查摘要
 
 方案形成后，AI 必须在 `research-proposal.md` 开头（frontmatter 之后、正文之前）生成审查摘要，放在 `<!-- REVIEW_SUMMARY -->` 和 `<!-- /REVIEW_SUMMARY -->` 标记之间。摘要列出需要用户确认的关键决策，每项附带方案中的选择、备选方案和已知风险：
