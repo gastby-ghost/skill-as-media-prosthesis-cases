@@ -157,7 +157,7 @@ topics/{topic}/
 
 ## 相关 Skills
 
-- **上游**: search-planner (提供 merged-papers.yaml), evidence-coordinator (提供用户原始来源入口)
+- **上游**: search-planner (提供 merged-papers.yaml), cite-manager (提供用户原始来源入口)
 - **下游**: knowledge-river, materials-organizer
 
 文献引用格式遵循 [citation-standards.md](../shared/citation-standards.md)。
