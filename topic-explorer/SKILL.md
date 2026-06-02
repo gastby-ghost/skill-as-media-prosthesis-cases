@@ -72,16 +72,44 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 
 ### ⚠️ 阶段5方案详细度要求
 
-研究方案必须达到 epoch-001/epoch-002 的详细级别。**方案不是骨架——是填了肉的可执行计划。** 理论框架节必须包含理论定位、领域操作化、理论对话、认识论框架、理论贡献五个要素；文献综述需含 @citekey 引用；方法需含案例选择标准和操作化；局限性需命名具体而非模板化。完整要求和各节详细规范见 `templates/research-proposal.md.template`。跨 skill 质量红线见 [research-quality-gates.md](../shared/research-quality-gates.md) 的 topic-explorer 节。
+研究方案必须达到 epoch-001/epoch-002 的详细级别。**方案不是骨架——是填了肉的可执行计划。**
 
-**⛔ 迭代方案反空规则**：迭代选题（epoch ≥ 2）的方案必须保持与首轮方案相同的详细度和完整性。以下行为严格禁止：
+#### 进入阶段5前 —— 前置检查
 
-- ❌ 将方案写成 epoch-1 的"差分"——只写新增内容，继承内容用"参见 epoch-1"或"继承不变"一笔带过
-- ❌ 用表格或列表替代完整论证展开——核心概念定义、理论对话、文献链论证必须保持完整文本
-- ❌ 使用"继承 epoch-1，不变"作为缩略——即使内容未变，也必须在新方案中**重新写完整**，确保方案是独立可读的文档
-- ❌ 在"核心概念边界"节只写 epoch-2 新增概念，不重写 epoch-1 已确立的概念——每个承重概念的完整定义必须在方案中呈现，无论来自哪个 epoch
+在开始写方案之前，AI 必须自问以下问题。任一答案为"否"则不得进入阶段5：
 
-**原理**：方案是 research-designer 和 academic-writing-sop 的输入文档。如果方案是差分——读方案的人需要跳到 epoch-1 方案才能理解概念定义——那方案就失去了作为"单一事实来源"的功能。"epoch-2 新增"标签仅用于 changelog 和审查摘要——方案正文本身应是完整自足的。
+- [ ] 所有承重概念在 concept-boundary-ledger 中状态为 `calibrated` 或 `finalized`？
+- [ ] optimization-notes 充分覆盖了 4a 圆桌和 4b 攻核的所有议题？
+- [ ] 如果跳过了任何阶段（Stage 3 文献对话、Stage 5+ 方案审查圆桌等）——是否在对应的锚点文件中写了跳过理由？**⛔ 禁止无声跳过。**
+- [ ] epoch ≥ 2 时：是否已打开 `archive/epoch-{N-1}/research-proposal.md` 作为详细度基线？**⛔ 禁止凭记忆写方案。**
+
+#### 方案内容 checklist —— 写前逐项确认
+
+在生成方案正文前，逐项确认以下内容将出现在方案中。**这是 AI 写给自己的 checklist——不是可选参考。**
+
+| # | 必须包含的内容 | 检查 |
+|---|-------------|:---:|
+| 1 | **核心概念边界**：每个承重概念的 adopted definition + 为何采用此定义 + not-X + 操作标记 + 适用条件 + 局限性 | ☐ |
+| 2 | **文献引用**：理论对话中每个锚定文献**必须**带 `@citekey` 引用（如 `@kaya1977persona`、`@silverstoner199`）。不得只写作者姓名和年份——那是草稿，不是方案 | ☐ |
+| 3 | **文献引用**（续）：当 epoch ≥ 2 且上轮方案已有 @citekey 引用时——**必须复用相同 citekey**。打开上轮方案的 `depends_on` 中列出的 literature/ 文件确认 citekey | ☐ |
+| 4 | **理论框架**：理论定位 + 领域操作化 + 理论对话 + 认识论框架 + 理论贡献五个要素完整 | ☐ |
+| 5 | **文献综述与理论对话**：文献脉络分节展开——每个脉络包含主要发现、共识、分歧、本研究定位 | ☐ |
+| 6 | **方法**：案例选择标准 + 操作化步骤 + 方法论边界 | ☐ |
+| 7 | **核心论点**：完整的论证展开——不是标题列表，是每层的理论对话、逻辑推导和概念区分 | ☐ |
+| 8 | **研究意义**：理论意义（含文献链论证）+ 实践意义 | ☐ |
+| 9 | **边界与风险**：命名具体的适用条件和局限性——不是"本文有局限性"的模板句 | ☐ |
+| 10 | **epoch ≥ 2 时**：新内容有机融入各节，而非单独成节。方案是独立自足的文档——不含"参见 epoch-1"、"继承不变"、"epoch-2 新增"等差分标记 | ☐ |
+
+#### 方案完成后 —— 自验证
+
+方案写完后，AI 必须执行以下验证。任一失败 → 修正后重新验证：
+
+- [ ] **@citekey grep**：`grep -c '@[a-z]' exploration/research-proposal.md` 返回 ≥ 10？如果不是——方案缺少文献锚定，回补
+- [ ] **epoch ≥ 2 对比**：打开上轮方案。本轮的 @citekey 数量 ≥ 上轮的 80%？如果不是——说明引用退化，逐条检查丢失项
+- [ ] **epoch ≥ 2 对比**：本轮的方案行数 ≥ 上轮的 70%？如果不是——可能写成了差分而非独立文档，重读反空规则
+- [ ] **审查摘要**：`<!-- REVIEW_SUMMARY -->` 标记存在且包含 5 个关键决策项？
+
+完整要求和各节详细规范见 `templates/research-proposal.md.template`。跨 skill 质量红线见 [research-quality-gates.md](../shared/research-quality-gates.md) 的 topic-explorer 节。
 
 ### ⚠️ 阶段5审查摘要
 
@@ -282,6 +310,8 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 | 1++ | `.1pp-projected` | 全局库投影六步完成 | 完成时间、fingerprint 路径、导入论文数 |
 | 2 | `.2-search-planned` | search-planner 输出后 | 完成时间、strategy 路径、检索摘要、**PDF 下载状态** |
 | 3 | `.3-dialogue-complete` | paper-pipeline 产出 6 文件后 | 完成时间、literature/ 文件清单、对话摘要 |
+
+**⛔ 禁止无声跳过**：如果跳过任何必须阶段，锚点文件中**必须**写入跳过理由。例如：跳过 Stage 3 时，`.3-dialogue-complete` 的内容必须为 `skipped: <理由> — <日期>`，而非 `completed: ...`。AI 在进入阶段5前的前置检查中必须确认所有锚点文件均存在且内容合法。
 
 ## 阶段详细文档导航 ⭐
 
