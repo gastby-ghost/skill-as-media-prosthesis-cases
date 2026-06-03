@@ -23,11 +23,15 @@ assignments:
     profiles: [collab_gemini]
 
 # === 上下文文件（相对于 topic_root） ===
+# Stage 4a 消费 literature-digest.md 作为默认文献上下文，
+# 全量 literature/ 仅用于定向验证（按需回查）。
 context:
-  - glob: "literature/*.md"
   - files:
+      - exploration/literature-digest.md
       - exploration/idea-log.md
       - exploration/concept-boundary-ledger.md
+  # 按需回查：取消下面的注释可加载全量文献文件
+  # - glob: "literature/*.md"
 
 # === 全局变量 ===
 vars:
