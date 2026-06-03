@@ -63,7 +63,9 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 
 ### 阶段4c→5 质量门禁
 
-进入阶段5前，Claude 必须检查 `optimization-notes.md` 的内容是否充分覆盖了圆桌和攻核中暴露的弱点：
+进入阶段5前，Claude 必须检查：
+- **文献消化新鲜度**：`exploration/literature-digest.md` 的 `context_hash` 和 `materials_hash` 必须匹配 `literature/.state.json` 中的当前值。过期 digest 会阻止阶段4/5 完成态，需先重新生成 Stage 3+。
+- `optimization-notes.md` 的内容是否充分覆盖了圆桌和攻核中暴露的弱点：
 
 - 4a 验证性圆桌提出的每个议题是否都有对应的优化讨论或明确"不处理"的裁决？
 - 4b 攻核验证的结论是否被记录（通过/需修改/致命）？如需修改，对应的调整是否写入？

@@ -441,6 +441,31 @@ def _layer2_modifiers(
                     "stored_ledger_hash": stored_hash,
                 })
 
+    # --- Literature digest freshness check ---
+    digest_path = topic_path / "exploration" / "literature-digest.md"
+    if digest_path.exists() and state_json.exists():
+        digest_fm = _read_frontmatter(digest_path)
+        state = _try_read_json(state_json)
+        if digest_fm and state:
+            stale_reasons = []
+            # Check context_hash match
+            digest_ctx = digest_fm.get("context_hash", "")
+            current_ctx = state.get("context_hash", "")
+            if digest_ctx and current_ctx and digest_ctx != current_ctx:
+                stale_reasons.append("context_hash 不匹配（上游 exploration/ 已变更）")
+            # Check materials_hash match
+            digest_mats = digest_fm.get("materials_hash", "")
+            current_mats = state.get("materials_hash", "")
+            if digest_mats and current_mats and digest_mats != current_mats:
+                stale_reasons.append("materials_hash 不匹配（论文素材已变更）")
+            if stale_reasons:
+                modifiers.append({
+                    "type": "digest_stale",
+                    "message": f"文献消化已过期：{'; '.join(stale_reasons)}。"
+                               f"建议重新生成 Stage 3+ 文献消化后评估对阶段4/5的影响。",
+                    "stale_reasons": stale_reasons,
+                })
+
     # --- Pending cross-topic signals ---
     pending_signals = _check_pending_signals(topic_path)
     if pending_signals:
@@ -682,6 +707,20 @@ def detect_state(topic_path: Path) -> dict:
     # Stage 3 entry check (only when stage 2 is complete and stage 3 not yet)
     if stage_label == "阶段2 完成":
         result["stage3_entry_check"] = _stage3_entry_check(topic_path)
+
+    # Digest staleness blocker: stale digest prevents clean Stage 4/5 completion
+    digest_path = topic_path / "exploration" / "literature-digest.md"
+    has_stale_digest = any(
+        m.get("type") == "digest_stale"
+        for m in result["layer2"]["modifiers"]
+    )
+    if has_stale_digest and ("阶段4" in stage_label or "阶段5" in stage_label or stage_label == "选题完成"):
+        result["layer2"]["digest_blocked"] = True
+        result["layer1"]["original_stage"] = stage_label
+        result["layer1"]["current_stage"] = f"{stage_label}（digest 过期）"
+        result["layer1"]["next_action"] = (
+            "重新生成 Stage 3+ 文献消化，然后评估对阶段4/5 产物的影响"
+        )
 
     # Roundtable trigger info
     result["roundtable_triggers"] = _roundtable_triggers(result)
