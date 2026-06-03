@@ -1,0 +1,43 @@
+---
+# Machine-readable source metadata for freshness detection (Issue 03).
+# topic-explorer owns this file; paper-pipeline excludes it from context/hash.
+owner: topic-explorer
+digest_schema_version: 1
+generated_at: TEMPLATE_TIME
+literature_state_mtime: ""   # mtime of literature/.state.json at digest time
+context_hash: ""             # SHA-256 of exploration/*.md (excluding this file)
+materials_hash: ""           # materials_hash from literature/.state.json
+total_kept: 0                # papers with curation=keep
+core_support_count: 0        # papers with core_support=yes
+review_value_count: 0        # papers with review_value=yes
+---
+
+# 文献消化
+
+> 消化范围：materials/ [N] 篇（core_support=yes [M] 篇）+ literature/*.md
+> 消化时间：TEMPLATE_TIME
+
+---
+
+## [主题名称]
+
+[主题概述段落：该主题领域的研究现状、核心争议、主要脉络。]
+
+### [论证线 / 发现]
+
+[叙述性内容：推理链、关键论据、不同文献立场、原文引用。]
+
+> "原文引用示例" [1] @citekey
+
+### [张力 / 未解决问题]
+
+[叙述性内容：文献中发现的矛盾、空白、未解决的理论问题。不包含裁决——裁决流入 optimization-notes。]
+
+---
+
+## 使用说明
+
+本文件是 topic-explorer Stage 3+ 产物，按主题组织 literature/ 的知识捕获：
+- **格式**：叙述式，不设固定子结构；张力嵌在叙述里，不单独成节
+- **引用**：使用 `[N] @citekey` 行内锚点，下游按需回查 `materials/*/reference.md`
+- **语义责任**：只记录"文献说了什么"；决策追踪 → `optimization-notes`，概念定义 → `concept-boundary-ledger`

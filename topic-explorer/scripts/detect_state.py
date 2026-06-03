@@ -132,7 +132,7 @@ _STAGE_CHECKS = [
     ("research-proposal.md", "阶段5 完成", "触发 5+ 方案审查圆桌", None),
     ("optimization-notes.md", "阶段4 完成", "进入阶段5", None),
     ("roundtable-stage4.md", "阶段4a 完成", "链式触发 4b 攻核验证", None),
-    (".3-dialogue-complete", "阶段3 完成", "provisional 立场回访 → 4a", None),
+    # Stage 3+ / 3 split handled dynamically in _layer1_determine()
     (".2-search-planned", "阶段2 完成", "触发阶段3入口检查", None),
     (".1pp-projected", "阶段1++ 完成", "进入阶段2", None),
     ("roundtable-stage1.md", "阶段1+ 完成", "触发 1++ 全局库投影", None),
@@ -166,6 +166,22 @@ def _layer1_determine(topic_path: Path) -> dict:
                 "current_stage": stage_label,
                 "evidence_file": f"exploration/{check_file}",
                 "next_action": next_action,
+            }
+
+    # Stage 3 / 3+ split: .3-dialogue-complete exists → check for digest
+    if (exploration_dir / ".3-dialogue-complete").exists():
+        digest_path = exploration_dir / "literature-digest.md"
+        if not digest_path.exists():
+            return {
+                "current_stage": "阶段3 完成（Stage 3+ 待完成）",
+                "evidence_file": "exploration/.3-dialogue-complete（literature-digest.md 缺失）",
+                "next_action": "生成 Stage 3+ 文献消化（读取 literature/ 全量，写入 exploration/literature-digest.md）",
+            }
+        else:
+            return {
+                "current_stage": "阶段3+ 完成",
+                "evidence_file": "exploration/.3-dialogue-complete + exploration/literature-digest.md",
+                "next_action": "provisional 立场回访 → 4a",
             }
 
     # Check: idea-log.md with decision section exists

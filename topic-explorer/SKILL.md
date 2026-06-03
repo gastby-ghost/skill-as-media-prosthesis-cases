@@ -54,6 +54,7 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 | 1++. **全局库投影** | 生成 fingerprint + library-prior | `planning/topic-fingerprint.yaml` + `planning/library-prior.yaml` + `exploration/.1pp-projected` | 低 | ⚠️ 脚本调用，完成写锚点 |
 | 2. 检索方向 | → 调用 search-planner | `planning/search-strategy-v{N}.md` + `exploration/.2-search-planned` | 中 | 消费 ledger 检索消歧信息；完成写锚点 |
 | 3. 文献对话 | → 调用 paper-pipeline | `literature/` 6文件 + `exploration/.3-dialogue-complete` | 低 | 更新 ledger 至 search-informed；⚠️ 进入前强制阶段3入口检查（脚本 `stage3_entry_check`）；⚠️ 比较 ledger_hash——不一致则提示重跑 stage-b-only |
+| 3+. **文献消化** | 叙述式主题消化 | `exploration/literature-digest.md` | **高** | 全量加载 `literature/`，按主题组织知识捕获；叙述式不设固定子结构；`[N] @citekey` 行内引用；不含裁决（→ optimization-notes）；模板见 `templates/literature-digest.md.template` |
 | 4a. **验证性圆桌** | 多议题自由式圆桌 | `exploration/roundtable-stage4.md` | 中 | ①压力概览 ②逐向量自由式圆桌 ③覆盖检查；详见 [roundtable-mechanism.md](../shared/roundtable-mechanism.md) |
 | 4b. **攻核验证** | 单点深层爆破核心前提 | （结果写入 optimization-notes） | 低 | 4a 完成后自动链式触发，三种结果路由 |
 | 4c. 选题优化 | 协作式讨论 | `exploration/optimization-notes.md` | **高** | **检查研究对象一致性 + 概念边界校准(calibrated)** |
