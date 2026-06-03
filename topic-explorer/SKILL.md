@@ -240,6 +240,7 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 | 目录 | 加载策略 | 说明 |
 |------|----------|------|
 | `exploration/` | **全阶段全量** | 每次进入任何阶段读取所有 .md 文件（含 iteration-brief.md） |
+| `exploration/literature-digest.md` | **Stage 3+ 产物** | topic-explorer 拥有，paper-pipeline 不消费（已排除） |
 | `concepts/` | **按需** | 概念学习笔记；默认不加载，仅在需要深入理解某概念时读取对应 `<slug>.md` |
 | `exploration/.signals/` | **按需** | status=pending 的信号在加载时注入上下文 |
 | `literature/` | **按需** | 阶段4a 需要；其他阶段按需 |

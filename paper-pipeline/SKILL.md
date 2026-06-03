@@ -90,8 +90,12 @@ Phase 4: 跨论文整合（cross-paper LLM，最后执行）
 
 ## 语境自动读取
 
-自动加载 `exploration/` 下所有可见 `.md` 文件作为上下文（按文件名排序，排除隐藏文件）。
+自动加载 `exploration/` 下所有可见 `.md` 文件作为上下文（按文件名排序，排除隐藏文件和下游产物）。
 任一文件增删改都会导致 context hash 变化，触发 Phase 2+4 重生成。
+
+⚠️ **所有者边界**: `exploration/literature-digest.md` 由 topic-explorer 拥有，是 `literature/` 的下游产物。
+paper-pipeline 的上下文加载和 hash 计算均排除此文件，以防止 literature → digest → context_hash → literature 再生成循环。
+新增排除文件须在 `_PIPELINE_EXCLUDED_FILES` 中注册。
 
 ## 中断恢复
 
