@@ -102,6 +102,7 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 | 8 | **研究意义**：理论意义（含文献链论证）+ 实践意义 | ☐ |
 | 9 | **边界与风险**：命名具体的适用条件和局限性——不是"本文有局限性"的模板句 | ☐ |
 | 10 | **epoch ≥ 2 时**：新内容有机融入各节，而非单独成节。方案是独立自足的文档——不含"参见 epoch-1"、"继承不变"、"epoch-2 新增"等差分标记 | ☐ |
+| 11 | **新颖性定位**：明确说明相对于最接近 prior work，本研究是 extends（延伸）还是 fills gap（填补空白），给出具体差异点 | ☐ |
 
 #### 方案完成后 —— 自验证
 
@@ -400,7 +401,9 @@ PYTHONPATH=.claude/skills uv run python -m shared.scripts.collaboration_executor
 - **B. 变形了** → 问题重新表述，回到4a再验证
 - **C. 碎了** → 碎片指向更值得研究的问题，回到阶段1或3重新定位
 
-**红线**：攻核结果必须明确判定（扛住/变形/碎了），不允许含糊跳过。详见 [research-quality-gates.md](../shared/research-quality-gates.md)。
+**红线**：攻核结果必须明确判定（扛住/变形/碎了），不允许含糊跳过。
+
+攻核验证完成后增加一步 **对称性检查**：本研究对 prior work 提出的批评标准（如"缺乏操作化""没有处理非透明性"），是否也会击中自己的提案？若会，记录为 known_limitation 或调整批评措辞。不作为门禁阻断，但必须记录。详见 [research-quality-gates.md](../shared/research-quality-gates.md)。
 
 ## 关键设计原则
 
