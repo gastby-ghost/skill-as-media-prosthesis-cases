@@ -1,6 +1,6 @@
 ---
 name: topic-explorer
-description: 学术研究选题打磨系统，通过协作式批判对话探索和优化选题。使用场景：(1) 从模糊idea协作探索为有价值的研究问题，(2) 通过协作式批判对话优化选题，(3) 形成结构化研究方案，(4) 迭代选题（压缩已有信息为起点，从阶段1重新开始），(5) 接收 research-designer 的设计阶段反馈并同步修订 proposal、concept-boundary-ledger、optimization-notes，(6) 接收用户想法并通过统一的 insight 机制讨论、评估和路由。支持所有学科。触发命令：「选题探索 [想法]」「优化选题 [题目]」「继续选题」「迭代选题 [选题路径]」「迁移选题 [选题路径]」「盘查术语债务 [选题路径]」「接收设计反馈 [选题路径]」「讨论 [想法]」。调用关系：阶段1嵌入探索性圆桌，阶段2调用search-planner，阶段3调用paper-pipeline，阶段4嵌入验证性圆桌+攻核验证，阶段5嵌入方案审查圆桌，输出完整 exploration dossier 供 research-designer 使用，并可接收 design 阶段反写。引用 shared/roundtable-mechanism.md 和 shared/research-quality-gates.md。
+description: 学术研究选题打磨系统——从模糊想法协作探索到结构化研究方案。核心动作：(1) 把模糊idea打磨成有价值的研究问题（选题探索）；(2) 通过协作式批判对话优化已有选题（概念边界、方法论、研究对象一致性）；(3) 形成完整研究方案 research-proposal.md；(4) 迭代选题（压缩已有信息为起点重新开始）；(5) 接收 research-designer 设计反馈同步修订 proposal/ledger/optimization-notes。支持所有学科。触发命令：「选题探索 [想法]」「优化选题 [题目]」「继续选题」「选题状态」「迭代选题 [选题路径]」「旁注 [想法]」「盘查术语债务 [选题路径]」「接收设计反馈 [选题路径]」。不处理：论文写作（academic-writing-sop）、研究设计方法论操作化（research-designer）、单纯文献检索（search-planner）、产物形成后的修正想法（topic-aligner）、PDF转markdown（paper-pipeline）。
 ---
 
 # 选题探索与优化
@@ -332,7 +332,6 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 | 阶段5 | 方案形成 | [04-templates.md](references/04-templates.md) | 中 |
 | 原则框架 | 选题原则 | [02-principles.md](references/02-principles.md) | - |
 | 交互模式 | 上下文感知+阶段感知 | [05-interaction-patterns.md](references/05-interaction-patterns.md) | - |
-| 完整示例 | 工作流程 | [06-examples.md](references/06-examples.md) | - |
 | 迁移模式 | Normalizer | [07-legacy-migration.md](references/07-legacy-migration.md) | 中 |
 | 迭代机制 | 压缩→归档→重开 | [09-iteration.md](references/09-iteration.md) | 中 |
 | 概念边界迁移 | 全量数据→重走四问 | [08-concept-ledger-migration.md](references/08-concept-ledger-migration.md) | - |
@@ -343,9 +342,10 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 ## 协作 Skills
 
 - **调用**: search-planner (阶段2)、paper-pipeline (阶段3)
+- **嵌入圆桌**: 阶段1+（探索性圆桌）、阶段4a（验证性圆桌+攻核验证）、阶段5+（方案审查圆桌）
 - **引用**: [roundtable-mechanism.md](../shared/roundtable-mechanism.md)、[research-quality-gates.md](../shared/research-quality-gates.md)
 - **引用格式**: 文献引用格式遵循 [citation-standards.md](../shared/citation-standards.md)
-- **输出**: → research-designer（消费 exploration dossier）
+- **输出**: → research-designer（消费 exploration dossier）；← research-designer（design 阶段反写）
 
 ## 圆桌执行模式
 

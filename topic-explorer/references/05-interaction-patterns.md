@@ -49,9 +49,7 @@ Skill：【检测项目状态】
      ✓ 创建目录：topics/{选题}/
      ✓ 初始化项目目录结构
      ✓ 初始化 project.json
-
-     【添加时间线记录】
-     2026-02-01T10:00:00Z | 选题创建 | exploration | 从模糊idea出发
+     ✓ 初始化 exploration/idea-log.md（基于模板）
 
      【阶段 1：Idea 捕获】
 
@@ -72,9 +70,8 @@ Skill：【上下文加载】
      正在按优先级加载项目上下文...
      ✓ `exploration/research-proposal.md`
      ✓ `exploration/idea-log.md`
-     ✓ `literature/literature-matrix.md`
-     ✓ `design/research-plan.md`
-     ✓ `execution/iteration-history.md`
+     ✓ `exploration/concept-boundary-ledger.md`
+     ✓ `exploration/optimization-notes.md`
      ✓ 项目文件已初始化
 
      【当前项目状态】
@@ -1001,7 +998,3 @@ C. 保持原题，但加强论证
 - 2026-02-05: 文献对话完成
 ...
 ```
-
----
-
-更多完整工作流程示例，见 [06-examples.md](06-examples.md)
