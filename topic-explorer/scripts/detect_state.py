@@ -421,8 +421,10 @@ def _layer2_modifiers(
         if prov_count > 0:
             modifiers.append({
                 "type": "provisional_pending",
-                "message": f"ledger 中有 {prov_count} 个 provisional 项，进入 4a 前需逐条回访",
+                "message": f"ledger 中有 {prov_count} 个 provisional 项，进入 4a 前需逐条回访（此计数为正则匹配上界，Claude 必须交叉验证：仅统计每个概念条目的「当前状态」字段，排除 changelog / 对比表格中的历史状态文本）",
                 "provisional_count": prov_count,
+                "confidence": "upper_bound",
+                "cross_check_guidance": "Open concept-boundary-ledger.md, count only entries where 当前状态 == provisional; changelog and comparison tables are excluded.",
             })
 
     # --- Ledger vs literature staleness check ---

@@ -331,7 +331,7 @@ uv run python .claude/skills/topic-explorer/scripts/detect_state.py topics/<选�
 | 阶段4 | 选题优化 | 见阶段1文档（协作模式） | **高** |
 | 阶段5 | 方案形成 | [04-templates.md](references/04-templates.md) | 中 |
 | 原则框架 | 选题原则 | [02-principles.md](references/02-principles.md) | - |
-| 交互模式 | 上下文感知+阶段感知 | [05-interaction-patterns.md](references/05-interaction-patterns.md) | - |
+| 交互模式 | 上下文感知+阶段感知 | [05-interaction-patterns.md](references/05-interaction-patterns.md) ⚠️ 文件较大（~1000 行），仅当需要交互模式参考时按需深读，默认不加载 | - |
 | 迁移模式 | Normalizer | [07-legacy-migration.md](references/07-legacy-migration.md) | 中 |
 | 迭代机制 | 压缩→归档→重开 | [09-iteration.md](references/09-iteration.md) | 中 |
 | 概念边界迁移 | 全量数据→重走四问 | [08-concept-ledger-migration.md](references/08-concept-ledger-migration.md) | - |
